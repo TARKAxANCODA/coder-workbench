@@ -10,3 +10,4 @@ dist-ssr/
 coverage/
 .worktrees/
 .workspace-uploads/
+.dev-feedback/
