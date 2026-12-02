@@ -229,15 +229,15 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
   const busy = submitting !== null;
 
   return (
-    <div className="overflow-hidden rounded-lg border border-amber-500/35 bg-[#14120E]">
+    <div className="overflow-hidden rounded-lg border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)]">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-amber-500/20 bg-amber-500/[0.07] px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <ShieldAlert className="h-4 w-4 shrink-0 text-[#F59E0B]" />
-          <span className="truncate text-xs font-semibold tracking-tight text-amber-100">
+          <ShieldAlert className="h-4 w-4 shrink-0 text-[var(--state-warn)]" />
+          <span className="truncate text-xs font-semibold tracking-tight text-[var(--state-warn-text)]">
             Approval Required
           </span>
-          <span className="shrink-0 rounded border border-amber-500/30 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-amber-300">
+          <span className="shrink-0 rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--state-warn-text)]">
             {approval.tool}
           </span>
         </div>
@@ -247,8 +247,8 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
             <span
               className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
                 countdown.expired
-                  ? "border-red-500/30 bg-red-500/10 text-red-300"
-                  : "border-amber-500/25 bg-[#0B0D11]/70 text-amber-200/90"
+                  ? "border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err-text)]"
+                  : "border-[var(--state-warn-border)] bg-[var(--bg-inset)] text-[var(--state-warn-text)]"
               }`}
               title={`Expires at ${approval.expires_at}`}
             >
@@ -262,12 +262,12 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
       {/* Body */}
       <div className="space-y-2.5 p-3">
         {/* Exact command / formatted JSON arguments box */}
-        <div className="relative overflow-hidden rounded-md border border-white/[0.075] bg-[#0B0D11]">
-          <div className="flex items-center justify-between border-b border-white/[0.06] px-2.5 py-1">
-            <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+        <div className="relative overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-2.5 py-1">
+            <div className="flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               {primaryCommand ? (
                 <>
-                  <Terminal className="h-3 w-3 text-[#9AA2B1]" />
+                  <Terminal className="h-3 w-3 text-[var(--text-secondary)]" />
                   <span>Command</span>
                 </>
               ) : (
@@ -277,13 +277,13 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[#9AA2B1] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF]"
+              className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
               title="Copy arguments"
             >
               {copied ? (
                 <>
-                  <Check className="h-3 w-3 text-[#22C55E]" />
-                  <span className="text-[#22C55E]">Copied</span>
+                  <Check className="h-3 w-3 text-[var(--state-ok)]" />
+                  <span className="text-[var(--state-ok)]">Copied</span>
                 </>
               ) : (
                 <>
@@ -296,18 +296,18 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
 
           {primaryCommand ? (
             <div className="space-y-2 p-2.5">
-              <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[#E8EAEF]">
-                <span className="select-none text-[#687082]">$ </span>
+              <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-[var(--text-primary)]">
+                <span className="select-none text-[var(--text-muted)]">$ </span>
                 {primaryCommand}
               </pre>
               {Object.keys(extraArgs).length > 0 && (
-                <pre className="max-h-28 overflow-auto border-t border-white/[0.06] pt-2 font-mono text-[11px] leading-relaxed text-[#9AA2B1]">
+                <pre className="max-h-28 overflow-auto border-t border-[var(--border-hairline)] pt-2 font-mono text-[11px] leading-relaxed text-[var(--text-secondary)]">
                   {JSON.stringify(extraArgs, null, 2)}
                 </pre>
               )}
             </div>
           ) : (
-            <pre className="max-h-52 overflow-auto p-2.5 font-mono text-xs leading-relaxed text-[#E8EAEF]">
+            <pre className="max-h-52 overflow-auto p-2.5 font-mono text-xs leading-relaxed text-[var(--text-primary)]">
               {formattedArgs}
             </pre>
           )}
@@ -315,36 +315,36 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
 
         {/* SEC-39 Tainted workspace files warning */}
         {hasTaintWarning && (
-          <div className="rounded-md border border-red-500/30 bg-red-500/[0.07] px-2.5 py-2 text-xs">
-            <div className="flex items-center gap-1.5 font-medium text-red-200">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
+          <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2.5 py-2 text-xs">
+            <div className="flex items-center gap-1.5 font-medium text-[var(--state-err-text)]">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--state-err)]" />
               <span>Tainted Files Modified in Workspace</span>
             </div>
-            <p className="mt-1 text-[11px] leading-snug text-red-200/80">
+            <p className="mt-1 text-[11px] leading-snug text-[var(--state-err-text)]">
               This session processed outside content and modified files that this command may execute or read.
             </p>
 
             {approval.wrote && approval.wrote.length > 0 && (
-              <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded border border-red-500/20 bg-[#0B0D11]/80 p-1.5">
+              <ul className="mt-2 max-h-36 space-y-1 overflow-y-auto rounded border border-[var(--state-err-border)] bg-[var(--bg-inset)] p-1.5">
                 {approval.wrote.map((w, idx) => (
                   <li
                     key={`${w.path}_${idx}`}
                     className="flex items-center justify-between gap-2 px-1 py-0.5 font-mono text-[11px]"
                   >
-                    <span className="min-w-0 flex-1 truncate text-[#E8EAEF]" title={w.path}>
+                    <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]" title={w.path}>
                       {w.path}
                     </span>
                     <div className="flex shrink-0 items-center gap-1">
                       {w.link && (
-                        <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1 py-[1px] text-[9px] uppercase text-amber-300">
+                        <span className="rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1 py-[1px] text-[9px] uppercase text-[var(--state-warn-text)]">
                           link
                         </span>
                       )}
                       <span
                         className={`rounded border px-1.5 py-[1px] text-[10px] uppercase ${
                           w.how === "write"
-                            ? "border-red-500/30 bg-red-500/15 text-red-300"
-                            : "border-amber-500/30 bg-amber-500/15 text-amber-300"
+                            ? "border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err-text)]"
+                            : "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn-text)]"
                         }`}
                       >
                         {w.how}
@@ -356,19 +356,19 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
             )}
 
             {typeof approval.wrote_more === "number" && approval.wrote_more > 0 && (
-              <div className="mt-1.5 font-mono text-[11px] text-amber-300">
+              <div className="mt-1.5 font-mono text-[11px] text-[var(--state-warn-text)]">
                 +{approval.wrote_more} more modified file{approval.wrote_more === 1 ? "" : "s"}
               </div>
             )}
 
             {approval.wrote_incomplete && (
-              <div className="mt-1.5 text-[11px] font-medium text-red-300">
+              <div className="mt-1.5 text-[11px] font-medium text-[var(--state-err-text)]">
                 Warning: File list is incomplete — treat every workspace file as potentially modified.
               </div>
             )}
 
             {approval.shared_workspace && (
-              <div className="mt-1 text-[11px] text-amber-200/90">
+              <div className="mt-1 text-[11px] text-[var(--state-warn-text)]">
                 Shared workspace: other concurrent sessions may also have modified files here.
               </div>
             )}
@@ -376,31 +376,31 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
         )}
 
         {/* Verification metadata row */}
-        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#9AA2B1]">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
           <span
-            className="inline-flex items-center gap-1 rounded border border-white/[0.065] bg-[#0B0D11] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#9AA2B1]"
+            className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--text-secondary)]"
             title={`Verified args_hash: ${approval.args_hash}`}
           >
-            <Hash className="h-2.5 w-2.5 text-[#687082]" />
+            <Hash className="h-2.5 w-2.5 text-[var(--text-muted)]" />
             <span>{approval.args_hash.slice(0, 12)}</span>
           </span>
-          <span className="font-mono text-[10px] text-[#687082]">
+          <span className="font-mono text-[10px] text-[var(--text-muted)]">
             call {approval.call_id.slice(0, 12)}
           </span>
         </div>
 
         {/* Inline Edit Args editor */}
         {mode === "edit" && (
-          <div className="space-y-2 rounded-md border border-white/[0.09] bg-[#0B0D11] p-2.5">
+          <div className="space-y-2 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-[#E8EAEF]">Edit Tool Arguments (JSON)</span>
+              <span className="text-[11px] font-medium text-[var(--text-primary)]">Edit Tool Arguments (JSON)</span>
               <button
                 type="button"
                 onClick={() => {
                   setEditJson(JSON.stringify(approval.args ?? {}, null, 2));
                   setMode("default");
                 }}
-                className="text-[11px] text-[#687082] hover:text-[#E8EAEF]"
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -410,17 +410,17 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
               onChange={(e) => setEditJson(e.target.value)}
               rows={6}
               spellCheck={false}
-              className="w-full resize-y rounded border border-white/[0.09] bg-[#090A0D] p-2 font-mono text-xs text-[#E8EAEF] focus:border-[#3B82F6] focus:outline-none"
+              className="w-full resize-y rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--accent-cobalt)] focus:outline-none"
             />
             {!parsedEdit.ok && (
-              <div className="font-mono text-[11px] text-[#EF4444]">{parsedEdit.error}</div>
+              <div className="font-mono text-[11px] text-[var(--state-err)]">{parsedEdit.error}</div>
             )}
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => setMode("default")}
-                className="rounded-md border border-white/[0.09] bg-[#161921] px-2.5 py-1 text-xs text-[#9AA2B1] transition-colors hover:bg-[#1C202A] hover:text-[#E8EAEF] disabled:opacity-50"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -428,7 +428,7 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
                 type="button"
                 disabled={busy || !parsedEdit.ok}
                 onClick={handleSubmitEdit}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#22C55E] px-2.5 py-1 text-xs font-medium text-[#06120A] transition-colors hover:bg-[#16A34A] disabled:cursor-not-allowed disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--state-ok)] px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-[var(--state-ok)] disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {submitting === "edit" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -443,13 +443,13 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
 
         {/* Inline Deny Reason box */}
         {mode === "deny" && (
-          <div className="space-y-2 rounded-md border border-red-500/25 bg-[#0B0D11] p-2.5">
+          <div className="space-y-2 rounded-md border border-[var(--state-err-border)] bg-[var(--bg-inset)] p-2.5">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] font-medium text-red-200">Deny Tool Call</span>
+              <span className="text-[11px] font-medium text-[var(--state-err-text)]">Deny Tool Call</span>
               <button
                 type="button"
                 onClick={() => setMode("default")}
-                className="text-[11px] text-[#687082] hover:text-[#E8EAEF]"
+                className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -468,14 +468,14 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
               }}
               placeholder="Optional reason for the agent (e.g. run unit tests only, skip push)..."
               autoFocus
-              className="w-full rounded border border-white/[0.09] bg-[#090A0D] px-2.5 py-1.5 text-xs text-[#E8EAEF] placeholder:text-[#4B5263] focus:border-red-400/60 focus:outline-none"
+              className="w-full rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:border-red-400/60 focus:outline-none"
             />
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
                 disabled={busy}
                 onClick={() => setMode("default")}
-                className="rounded-md border border-white/[0.09] bg-[#161921] px-2.5 py-1 text-xs text-[#9AA2B1] transition-colors hover:bg-[#1C202A] hover:text-[#E8EAEF]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-xs text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -483,7 +483,7 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={handleConfirmDeny}
-                className="inline-flex items-center gap-1.5 rounded-md border border-red-500/40 bg-red-500/15 px-2.5 py-1 text-xs font-medium text-red-200 transition-colors hover:bg-red-500/25 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2.5 py-1 text-xs font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)] disabled:opacity-50"
               >
                 {submitting === "deny" ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -503,7 +503,7 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
               type="button"
               disabled={busy}
               onClick={() => handleApprove("once")}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#22C55E] px-2.5 py-1.5 text-xs font-semibold text-[#05120A] transition-colors hover:bg-[#16A34A] active:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--state-ok)] px-2.5 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[var(--state-ok)] active:bg-[#15803D] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting === "approve" ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -522,12 +522,12 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
                   ? `Allow "${commandPrefix}" in this project without asking again`
                   : `Allow ${approval.tool} in this project without asking again`
               }
-              className="inline-flex items-center gap-1 rounded-md border border-[#22C55E]/35 bg-[#22C55E]/12 px-2 py-1.5 text-[11.5px] font-medium text-[#86EFAC] transition-colors hover:bg-[#22C55E]/20 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 py-1.5 text-[11.5px] font-medium text-[var(--state-ok-text)] transition-colors hover:bg-[var(--state-ok-bg)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting === "approve_workspace" && <Loader2 className="h-3 w-3 animate-spin" />}
               <span>Allow for Project</span>
               {commandPrefix && (
-                <span className="font-mono text-[10px] text-[#86EFAC]/75">({commandPrefix})</span>
+                <span className="font-mono text-[10px] text-[var(--state-ok-text)]/75">({commandPrefix})</span>
               )}
             </button>
 
@@ -540,7 +540,7 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
                   ? `Always allow "${commandPrefix}" across all your projects (bounded by group admin deny rules)`
                   : `Always allow ${approval.tool} across all your projects`
               }
-              className="inline-flex items-center gap-1 rounded-md border border-white/[0.1] bg-[#161921] px-2 py-1.5 text-[11.5px] font-medium text-[#E8EAEF] transition-colors hover:border-white/[0.18] hover:bg-[#1C202A] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1.5 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {submitting === "approve_always" && <Loader2 className="h-3 w-3 animate-spin" />}
               <span>Always Allow</span>
@@ -555,8 +555,8 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
                 onClick={() => setMode((m) => (m === "edit" ? "default" : "edit"))}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                   mode === "edit"
-                    ? "border-[#3B82F6]/50 bg-[#3B82F6]/15 text-[#E8EAEF]"
-                    : "border-white/[0.08] bg-[#161921] text-[#9AA2B1] hover:bg-[#1C202A] hover:text-[#E8EAEF]"
+                    ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <Edit3 className="h-3 w-3" />
@@ -569,8 +569,8 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
                 onClick={() => setMode((m) => (m === "deny" ? "default" : "deny"))}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors disabled:opacity-50 ${
                   mode === "deny"
-                    ? "border-red-500/45 bg-red-500/15 text-red-200"
-                    : "border-white/[0.08] bg-[#161921] text-[#9AA2B1] hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-200"
+                    ? "border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err-text)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:border-[var(--state-err-border)] hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)]"
                 }`}
               >
                 <X className="h-3 w-3" />
@@ -582,7 +582,7 @@ const SingleApprovalCard: React.FC<SingleApprovalCardProps> = ({
               type="button"
               disabled={busy || !api || !effectiveRunId}
               onClick={() => void handleAbort()}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-red-400 transition-colors hover:bg-red-500/10 hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)] disabled:cursor-not-allowed disabled:opacity-40"
               title="Abort this agent run immediately"
             >
               {submitting === "abort" ? (

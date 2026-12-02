@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AtSign, GitBranch, Loader2, Send, X } from "lucide-react";
+import { getPreferredDefaultTier } from "../../lib/format";
 import type { ModelTier, Thread } from "../../lib/types";
 
 export interface SwarmCommandBarProps {
@@ -17,18 +18,18 @@ export interface SwarmCommandBarProps {
 function getStateDotClass(state: Thread["state"]): string {
   switch (state) {
     case "working":
-      return "bg-[#22C55E] animate-pulse-dot";
+      return "bg-[var(--state-ok)] animate-pulse-dot";
     case "waiting_approval":
-      return "bg-[#F59E0B]";
+      return "bg-[var(--state-warn)]";
     case "waiting_user":
-      return "bg-[#3B82F6]";
+      return "bg-[var(--accent-cobalt)]";
     case "completed":
-      return "bg-[#22C55E]";
+      return "bg-[var(--state-ok)]";
     case "failed":
     case "budget_blocked":
-      return "bg-[#EF4444]";
+      return "bg-[var(--state-err)]";
     default:
-      return "bg-[#687082]";
+      return "bg-[var(--text-muted)]";
   }
 }
 
@@ -41,7 +42,15 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
   const [prompt, setPrompt] = useState("");
   const [targetThreadId, setTargetThreadId] = useState<string | null>(null);
   const [delivery, setDelivery] = useState<"queue" | "steer">("queue");
-  const [selectedTierSlug, setSelectedTierSlug] = useState<string>(() => tiers[0]?.slug ?? "");
+  const sortedTiers = useMemo(() => {
+    const rank = (slug: string) =>
+      slug === "standard" ? 0 : slug === "economy" ? 1 : slug === "premium" ? 2 : 3;
+    return [...tiers].sort((a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug));
+  }, [tiers]);
+
+  const [selectedTierSlug, setSelectedTierSlug] = useState<string>(
+    () => getPreferredDefaultTier(sortedTiers)?.slug ?? "",
+  );
   const [sending, setSending] = useState(false);
 
   // @mention autocomplete state
@@ -52,7 +61,7 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
 
   useEffect(() => {
     if (!selectedTierSlug && tiers.length > 0) {
-      setSelectedTierSlug(tiers[0].slug);
+      setSelectedTierSlug(getPreferredDefaultTier(tiers)?.slug ?? tiers[0].slug);
     }
   }, [tiers, selectedTierSlug]);
 
@@ -200,19 +209,19 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
   const canSend = !disabled && !sending && threads.length > 0 && prompt.trim().length > 0;
 
   return (
-    <div className="shrink-0 relative bg-[#0F1116] border-t border-white/[0.065] px-4 py-2.5">
+    <div className="shrink-0 relative bg-[var(--bg-pane)] border-t border-[var(--border-hairline)] px-4 py-2.5">
       {/* Inline @agent Mention Autocomplete Dropdown */}
       {isMenuOpen && (
-        <div className="absolute left-4 right-4 sm:right-auto sm:w-96 bottom-full mb-2 z-30 rounded-lg bg-[#141720] border border-white/[0.1] shadow-2xl overflow-hidden">
-          <div className="px-2.5 py-1.5 border-b border-white/[0.065] flex items-center justify-between text-[10.5px] text-[#687082]">
+        <div className="absolute left-4 right-4 sm:right-auto sm:w-96 bottom-full mb-2 z-30 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-2xl overflow-hidden">
+          <div className="px-2.5 py-1.5 border-b border-[var(--border-hairline)] flex items-center justify-between text-[10.5px] text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1 uppercase tracking-wider font-medium">
-              <AtSign className="h-3 w-3 text-[#3B82F6]" />
+              <AtSign className="h-3 w-3 text-[var(--state-accent-text)]" />
               Direct Agent
             </span>
             <span className="font-mono">↑↓ · Enter</span>
           </div>
           {mentionMatches.length === 0 ? (
-            <div className="px-3 py-2.5 text-[12px] text-[#687082]">
+            <div className="px-3 py-2.5 text-[12px] text-[var(--text-muted)]">
               No matching agent in this swarm.
             </div>
           ) : (
@@ -229,8 +238,8 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
                       }}
                       className={`w-full px-2.5 py-1.5 flex items-center justify-between gap-2 text-left text-[12px] transition-colors cursor-pointer ${
                         active
-                          ? "bg-[#3B82F6]/15 text-[#E8EAEF]"
-                          : "text-[#C7CCD8] hover:bg-white/[0.04]"
+                          ? "bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                          : "text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
                       }`}
                     >
                       <div className="flex items-center gap-2 min-w-0">
@@ -240,7 +249,7 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
                         <span className="font-medium truncate">{th.title}</span>
                       </div>
                       {th.git_branch && (
-                        <span className="shrink-0 inline-flex items-center gap-1 font-mono text-[10.5px] text-[#687082] max-w-[130px] truncate">
+                        <span className="shrink-0 inline-flex items-center gap-1 font-mono text-[10.5px] text-[var(--text-muted)] max-w-[130px] truncate">
                           <GitBranch className="h-2.5 w-2.5 shrink-0" />
                           <span className="truncate">{th.git_branch}</span>
                         </span>
@@ -256,9 +265,9 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
 
       <form onSubmit={(e) => void handleSubmit(e)} className="flex flex-wrap sm:flex-nowrap items-center gap-2">
         {/* Input Container with Optional @Agent Target Chip */}
-        <div className="flex-1 min-w-[200px] flex items-center gap-1.5 rounded-lg bg-[#0B0D11] border border-white/[0.08] focus-within:border-[#3B82F6]/55 px-2.5 h-9 transition-colors">
+        <div className="flex-1 min-w-[200px] flex items-center gap-1.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] focus-within:border-[var(--state-accent-border)] px-2.5 h-9 transition-colors">
           {targetThread && (
-            <span className="shrink-0 inline-flex items-center gap-1 rounded bg-[#3B82F6]/15 border border-[#3B82F6]/35 px-1.5 py-0.5 text-[11px] font-medium text-[#93C5FD]">
+            <span className="shrink-0 inline-flex items-center gap-1 rounded bg-[var(--state-accent-bg)] border border-[var(--state-accent-border)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--state-accent-text)]">
               <span>@{targetThread.title}</span>
               <button
                 type="button"
@@ -287,7 +296,7 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
                     ? `Direct instruction to ${targetThread.title}...`
                     : "Broadcast instruction to all agents, or type @agent to direct one..."
             }
-            className="flex-1 min-w-0 bg-transparent text-[12.5px] text-[#E8EAEF] placeholder:text-[#687082] focus:outline-none disabled:opacity-50"
+            className="flex-1 min-w-0 bg-transparent text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none disabled:opacity-50"
           />
         </div>
 
@@ -297,7 +306,7 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
           <div
             role="group"
             aria-label="Delivery mode"
-            className="inline-flex items-center rounded-md bg-[#0B0D11] border border-white/[0.065] p-0.5 h-9"
+            className="inline-flex items-center rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-0.5 h-9"
           >
             <button
               type="button"
@@ -305,8 +314,8 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
               title="Queue instruction after current tool call completes"
               className={`h-full px-2 rounded-[5px] text-[11px] font-medium transition-colors cursor-pointer ${
                 delivery === "queue"
-                  ? "bg-[#1C202A] text-[#E8EAEF]"
-                  : "text-[#687082] hover:text-[#9AA2B1]"
+                  ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               Queue
@@ -317,8 +326,8 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
               title="Steer active run immediately with new instruction"
               className={`h-full px-2 rounded-[5px] text-[11px] font-medium transition-colors cursor-pointer ${
                 delivery === "steer"
-                  ? "bg-[#1C202A] text-[#E8EAEF]"
-                  : "text-[#687082] hover:text-[#9AA2B1]"
+                  ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               Steer
@@ -332,10 +341,10 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
               value={selectedTierSlug}
               onChange={(e) => setSelectedTierSlug(e.target.value)}
               disabled={disabled || sending}
-              className="h-9 max-w-[205px] rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] px-2.5 text-[11.5px] font-medium text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60 cursor-pointer disabled:opacity-50"
+              className="h-9 max-w-[205px] rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] px-2.5 text-[11.5px] font-medium text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)] cursor-pointer disabled:opacity-50"
             >
-              {tiers.map((tier) => (
-                <option key={tier.slug} value={tier.slug} className="bg-[#141720] text-[#E8EAEF]">
+              {sortedTiers.map((tier) => (
+                <option key={tier.slug} value={tier.slug} className="bg-[var(--bg-elevated)] text-[var(--text-primary)]">
                   {tier.display_name} · {tier.default_model}
                 </option>
               ))}
@@ -351,7 +360,7 @@ export const SwarmCommandBar: React.FC<SwarmCommandBarProps> = ({
                 ? `Send to ${targetThread.title} (${delivery})`
                 : `Broadcast to all ${threads.length} agents (${delivery})`
             }
-            className="h-9 px-3 rounded-md bg-[#3B82F6] hover:bg-[#2563EB] active:bg-[#1D4ED8] text-white text-[12px] font-medium inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+            className="studio-btn-cobalt h-9 px-4 rounded-full text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           >
             {sending ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin" />

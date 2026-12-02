@@ -77,20 +77,20 @@ const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, cod
   };
 
   return (
-    <div className="my-2 overflow-hidden rounded-md border border-white/[0.065] bg-[#0B0D11]">
-      <div className="flex items-center justify-between border-b border-white/[0.06] bg-[#0F1116]/70 px-2.5 py-1">
-        <span className="font-mono text-[10px] uppercase tracking-wider text-[#687082]">
+    <div className="my-2 overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
+      <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-2.5 py-1">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-[var(--text-muted)]">
           {language || "text"}
         </span>
         <button
           type="button"
           onClick={() => void handleCopy()}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[#9AA2B1] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF]"
+          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
         >
           {copied ? (
             <>
-              <Check className="h-3 w-3 text-[#22C55E]" />
-              <span className="text-[#22C55E]">Copied</span>
+              <Check className="h-3 w-3 text-[var(--state-ok)]" />
+              <span className="text-[var(--state-ok)]">Copied</span>
             </>
           ) : (
             <>
@@ -100,7 +100,7 @@ const CodeBlock: React.FC<{ language: string; code: string }> = ({ language, cod
           )}
         </button>
       </div>
-      <pre className="overflow-x-auto p-2.5 font-mono text-[12px] leading-relaxed text-[#E8EAEF]">
+      <pre className="overflow-x-auto p-2.5 font-mono text-[12px] leading-relaxed text-[var(--text-primary)]">
         <code>{code}</code>
       </pre>
     </div>
@@ -129,7 +129,7 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
       nodes.push(
         <code
           key={key}
-          className="rounded border border-white/[0.07] bg-[#161921] px-1 py-[1px] font-mono text-[11.5px] text-[#E8EAEF]"
+          className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1 py-[1px] font-mono text-[11.5px] text-[var(--text-primary)]"
         >
           {full.slice(1, -1)}
         </code>,
@@ -141,26 +141,26 @@ function renderInlineMarkdown(text: string, keyPrefix: string): React.ReactNode[
           href={match[4]}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-[#60A5FA] underline decoration-[#60A5FA]/40 underline-offset-2 transition-colors hover:text-[#93C5FD]"
+          className="text-[var(--state-accent-text)] underline decoration-[#60A5FA]/40 underline-offset-2 transition-colors hover:text-[var(--state-accent-text)]"
         >
           {match[3]}
         </a>,
       );
     } else if (match[5] || match[6]) {
       nodes.push(
-        <strong key={key} className="font-semibold text-[#F3F4F6]">
+        <strong key={key} className="font-semibold text-[var(--text-primary)]">
           {full.slice(2, -2)}
         </strong>,
       );
     } else if (match[7]) {
       nodes.push(
-        <del key={key} className="text-[#687082]">
+        <del key={key} className="text-[var(--text-muted)]">
           {full.slice(2, -2)}
         </del>,
       );
     } else if (match[8]) {
       nodes.push(
-        <em key={key} className="italic text-[#D3D8E3]">
+        <em key={key} className="italic text-[var(--text-primary)]">
           {full.slice(1, -1)}
         </em>,
       );
@@ -243,10 +243,10 @@ function renderTextSegment(text: string, segIdx: number): React.ReactNode[] {
       const body = renderInlineMarkdown(headingMatch[2], `h_${segIdx}_${i}`);
       const cls =
         level === 1
-          ? "mt-3 mb-1.5 text-sm font-semibold text-[#F3F4F6]"
+          ? "mt-3 mb-1.5 text-sm font-semibold text-[var(--text-primary)]"
           : level === 2
-            ? "mt-2.5 mb-1 text-[13px] font-semibold text-[#F3F4F6]"
-            : "mt-2 mb-1 text-xs font-semibold uppercase tracking-wide text-[#CBD2E0]";
+            ? "mt-2.5 mb-1 text-[13px] font-semibold text-[var(--text-primary)]"
+            : "mt-2 mb-1 text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]";
       blocks.push(
         <div key={`h_${segIdx}_${i}`} className={cls}>
           {body}
@@ -258,7 +258,7 @@ function renderTextSegment(text: string, segIdx: number): React.ReactNode[] {
 
     // Horizontal rule
     if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(line.trim())) {
-      blocks.push(<hr key={`hr_${segIdx}_${i}`} className="my-2.5 border-white/[0.08]" />);
+      blocks.push(<hr key={`hr_${segIdx}_${i}`} className="my-2.5 border-[var(--border-subtle)]" />);
       i++;
       continue;
     }
@@ -274,7 +274,7 @@ function renderTextSegment(text: string, segIdx: number): React.ReactNode[] {
       blocks.push(
         <blockquote
           key={`bq_${segIdx}_${start}`}
-          className="my-1.5 border-l-2 border-white/[0.16] pl-2.5 text-xs text-[#9AA2B1]"
+          className="my-1.5 border-l-2 border-[var(--border-strong)] pl-2.5 text-xs text-[var(--text-secondary)]"
         >
           {quoteLines.map((ql, idx) => (
             <p key={idx} className="leading-relaxed">
@@ -295,9 +295,9 @@ function renderTextSegment(text: string, segIdx: number): React.ReactNode[] {
         i++;
       }
       blocks.push(
-        <ul key={`ul_${segIdx}_${start}`} className="my-1.5 space-y-1 pl-4 text-[13px] text-[#E8EAEF]">
+        <ul key={`ul_${segIdx}_${start}`} className="my-1.5 space-y-1 pl-4 text-[13px] text-[var(--text-primary)]">
           {items.map((item, idx) => (
-            <li key={idx} className="list-disc leading-relaxed marker:text-[#687082]">
+            <li key={idx} className="list-disc leading-relaxed marker:text-[var(--text-muted)]">
               {renderInlineMarkdown(item, `ul_${segIdx}_${start}_${idx}`)}
             </li>
           ))}
@@ -315,9 +315,9 @@ function renderTextSegment(text: string, segIdx: number): React.ReactNode[] {
         i++;
       }
       blocks.push(
-        <ol key={`ol_${segIdx}_${start}`} className="my-1.5 space-y-1 pl-4 text-[13px] text-[#E8EAEF]">
+        <ol key={`ol_${segIdx}_${start}`} className="my-1.5 space-y-1 pl-4 text-[13px] text-[var(--text-primary)]">
           {items.map((item, idx) => (
-            <li key={idx} className="list-decimal leading-relaxed marker:font-mono marker:text-[11px] marker:text-[#687082]">
+            <li key={idx} className="list-decimal leading-relaxed marker:font-mono marker:text-[11px] marker:text-[var(--text-muted)]">
               {renderInlineMarkdown(item, `ol_${segIdx}_${start}_${idx}`)}
             </li>
           ))}
@@ -343,7 +343,7 @@ function renderTextSegment(text: string, segIdx: number): React.ReactNode[] {
     }
 
     blocks.push(
-      <p key={`p_${segIdx}_${start}`} className="my-1.5 leading-relaxed text-[13px] text-[#E8EAEF]">
+      <p key={`p_${segIdx}_${start}`} className="my-1.5 leading-relaxed text-[13px] text-[var(--text-primary)]">
         {paraLines.map((pl, idx) => (
           <React.Fragment key={idx}>
             {idx > 0 && <br />}
@@ -372,7 +372,7 @@ const LightweightMarkdown: React.FC<{ content: string; streaming?: boolean }> = 
         )}
         {streaming && (
           <span
-            className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-[#3B82F6] animate-pulse-dot"
+            className="ml-0.5 inline-block h-3.5 w-1.5 align-middle bg-[var(--accent-cobalt)] animate-pulse-dot"
             aria-hidden="true"
           />
         )}
@@ -394,28 +394,28 @@ const ReasoningAccordion: React.FC<{ reasoning: string; isStreaming?: boolean }>
   if (charCount === 0) return null;
 
   return (
-    <div className="mb-2 overflow-hidden rounded-md border border-white/[0.065] bg-[#0B0D11]">
+    <div className="mb-2 overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-[11px] text-[#9AA2B1] transition-colors hover:bg-white/[0.03] hover:text-[#E8EAEF]"
+        className="flex w-full items-center gap-1.5 px-2.5 py-1.5 text-left text-[11px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
       >
         {open ? (
-          <ChevronDown className="h-3 w-3 shrink-0 text-[#687082]" />
+          <ChevronDown className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
         ) : (
-          <ChevronRight className="h-3 w-3 shrink-0 text-[#687082]" />
+          <ChevronRight className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
         )}
-        <Brain className={`h-3 w-3 shrink-0 ${isStreaming ? "text-[#3B82F6]" : "text-[#687082]"}`} />
+        <Brain className={`h-3 w-3 shrink-0 ${isStreaming ? "text-[var(--state-accent-text)]" : "text-[var(--text-muted)]"}`} />
         <span className="font-medium">
           {isStreaming ? "Reasoning..." : "Reasoning"}
         </span>
-        <span className="ml-auto font-mono text-[10px] tabular-nums text-[#687082]">
+        <span className="ml-auto font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
           {charCount.toLocaleString()} chars
         </span>
       </button>
       {open && (
-        <div className="max-h-60 overflow-y-auto border-t border-white/[0.065] px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-[#9AA2B1]">
+        <div className="max-h-60 overflow-y-auto border-t border-[var(--border-hairline)] px-2.5 py-2 font-mono text-[11px] leading-relaxed whitespace-pre-wrap break-words text-[var(--text-secondary)]">
           {reasoning}
         </div>
       )}
@@ -443,24 +443,24 @@ interface ToolExecutionModel {
 function getToolIcon(toolName: string): React.ReactNode {
   const lower = toolName.toLowerCase();
   if (lower.includes("bash") || lower.includes("shell") || lower.includes("exec") || lower.includes("cmd")) {
-    return <Terminal className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+    return <Terminal className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
   }
   if (lower.includes("write") || lower.includes("edit") || lower.includes("patch") || lower.includes("apply")) {
-    return <FilePenLine className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+    return <FilePenLine className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
   }
   if (lower.includes("read") || lower.includes("file") || lower.includes("view")) {
-    return <FileCode2 className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+    return <FileCode2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
   }
   if (lower.includes("grep") || lower.includes("glob") || lower.includes("search") || lower.includes("find")) {
-    return <Search className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+    return <Search className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
   }
   if (lower.includes("git")) {
-    return <GitBranch className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+    return <GitBranch className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
   }
   if (lower.includes("plan") || lower.includes("todo")) {
-    return <ListChecks className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+    return <ListChecks className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
   }
-  return <Wrench className="h-3.5 w-3.5 text-[#9AA2B1]" />;
+  return <Wrench className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
 }
 
 function summarizeToolArgs(args: Record<string, unknown>): string {
@@ -521,25 +521,25 @@ const ToolExecutionCard: React.FC<{
     switch (item.status) {
       case "ok":
         return (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#22C55E]/25 bg-[#22C55E]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#22C55E]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--state-ok)]">
             ok
           </span>
         );
       case "denied":
         return (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#EF4444]/30 bg-[#EF4444]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#EF4444]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--state-err)]">
             denied
           </span>
         );
       case "error":
         return (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#EF4444]/30 bg-[#EF4444]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#EF4444]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--state-err)]">
             error
           </span>
         );
       case "waiting_approval":
         return (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#F59E0B]">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--state-warn)]">
             <ShieldAlert className="h-2.5 w-2.5" />
             hold
           </span>
@@ -547,8 +547,8 @@ const ToolExecutionCard: React.FC<{
       case "running":
       default:
         return (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#3B82F6]/30 bg-[#3B82F6]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#60A5FA]">
-            <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[var(--state-accent-text)]">
+            <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[var(--accent-cobalt)]" />
             running
           </span>
         );
@@ -556,27 +556,27 @@ const ToolExecutionCard: React.FC<{
   }, [item.status]);
 
   return (
-    <div className="overflow-hidden rounded-md border border-white/[0.065] bg-[#0F1116]">
+    <div className="overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
       {/* Compact single-line header */}
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-[#161921] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6]/60"
+        className="flex w-full items-center gap-2 px-2.5 py-1.5 text-left transition-colors hover:bg-[var(--bg-surface)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6]/60"
       >
-        <span className="shrink-0 text-[#687082]">
+        <span className="shrink-0 text-[var(--text-muted)]">
           {expanded ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
         </span>
 
         <span className="shrink-0">{getToolIcon(item.tool)}</span>
 
-        <span className="shrink-0 font-mono text-[11.5px] font-medium text-[#E8EAEF]">
+        <span className="shrink-0 font-mono text-[11.5px] font-medium text-[var(--text-primary)]">
           {item.tool}
         </span>
 
         {argSummary && (
           <span
-            className="min-w-0 flex-1 truncate font-mono text-[11px] text-[#9AA2B1]"
+            className="min-w-0 flex-1 truncate font-mono text-[11px] text-[var(--text-secondary)]"
             title={argSummary}
           >
             {argSummary}
@@ -585,13 +585,13 @@ const ToolExecutionCard: React.FC<{
         {!argSummary && <span className="flex-1" />}
 
         {hasLiveOutput && item.status === "running" && (
-          <span className="hidden shrink-0 rounded bg-white/[0.05] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA2B1] sm:inline">
+          <span className="hidden shrink-0 rounded bg-[var(--hover-wash)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:inline">
             logs
           </span>
         )}
 
         {item.durationMs !== undefined && item.durationMs > 0 && (
-          <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#687082]">
+          <span className="shrink-0 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
             {formatDurationMs(item.durationMs)}
           </span>
         )}
@@ -601,20 +601,20 @@ const ToolExecutionCard: React.FC<{
 
       {/* Clickable Diff Chip (always visible when tool produced a FileDiffData) */}
       {item.diffData && (
-        <div className="border-t border-white/[0.06] bg-[#0B0D11]/70 px-2.5 py-1.5">
+        <div className="border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 py-1.5">
           <button
             type="button"
             onClick={() => openFileInDiffs(item.diffData!.path, threadId)}
-            className="group inline-flex max-w-full items-center gap-2 rounded border border-white/[0.08] bg-[#161921] px-2 py-1 text-left transition-colors hover:border-[#3B82F6]/45 hover:bg-[#1C202A]"
+            className="group inline-flex max-w-full items-center gap-2 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-left transition-colors hover:border-[var(--state-accent-border)] hover:bg-[var(--bg-surface-hover)]"
             title={`Inspect diff for ${item.diffData.path}`}
           >
-            <FileDiff className="h-3.5 w-3.5 shrink-0 text-[#3B82F6]" />
-            <span className="min-w-0 truncate font-mono text-[11px] text-[#E8EAEF] group-hover:text-white">
+            <FileDiff className="h-3.5 w-3.5 shrink-0 text-[var(--state-accent-text)]" />
+            <span className="min-w-0 truncate font-mono text-[11px] text-[var(--text-primary)] group-hover:text-white">
               {item.diffData.path}
             </span>
             <span className="flex shrink-0 items-center gap-1 font-mono text-[11px] tabular-nums">
-              <span className="text-[#22C55E]">+{item.diffData.added}</span>
-              <span className="text-[#EF4444]">-{item.diffData.removed}</span>
+              <span className="text-[var(--state-ok)]">+{item.diffData.added}</span>
+              <span className="text-[var(--state-err)]">-{item.diffData.removed}</span>
             </span>
           </button>
         </div>
@@ -622,19 +622,19 @@ const ToolExecutionCard: React.FC<{
 
       {/* Expandable body: arguments, live stdout/stderr, and truncated result */}
       {expanded && (
-        <div className="space-y-2 border-t border-white/[0.065] bg-[#0B0D11] p-2.5 text-xs">
+        <div className="space-y-2 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] p-2.5 text-xs">
           {item.reason && (
-            <div className="rounded border border-amber-500/25 bg-amber-500/[0.07] px-2 py-1 text-[11px] text-amber-200">
+            <div className="rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-2 py-1 text-[11px] text-[var(--state-warn-text)]">
               {item.reason}
             </div>
           )}
 
           {hasArgs && (
             <div>
-              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+              <div className="mb-1 text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 Arguments
               </div>
-              <pre className="max-h-44 overflow-auto rounded border border-white/[0.065] bg-[#090A0D] p-2 font-mono text-[11px] leading-relaxed text-[#CBD2E0]">
+              <pre className="max-h-44 overflow-auto rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
                 {JSON.stringify(item.args, null, 2)}
               </pre>
             </div>
@@ -642,20 +642,20 @@ const ToolExecutionCard: React.FC<{
 
           {hasLiveOutput && liveOutput && (
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+              <div className="mb-1 flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 <span>Live Output</span>
                 {item.status === "running" && (
-                  <span className="font-mono text-[10px] lowercase text-[#3B82F6]">streaming</span>
+                  <span className="font-mono text-[10px] lowercase text-[var(--state-accent-text)]">streaming</span>
                 )}
               </div>
-              <div className="max-h-56 overflow-auto rounded border border-white/[0.065] bg-[#090A0D] p-2 font-mono text-[11px] leading-relaxed">
+              <div className="max-h-56 overflow-auto rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 font-mono text-[11px] leading-relaxed">
                 {liveOutput.stdout && (
-                  <pre className="whitespace-pre-wrap break-all text-[#D3D8E3]">
+                  <pre className="whitespace-pre-wrap break-all text-[var(--text-primary)]">
                     {liveOutput.stdout}
                   </pre>
                 )}
                 {liveOutput.stderr && (
-                  <pre className="mt-1 whitespace-pre-wrap break-all text-[#FCA5A5]">
+                  <pre className="mt-1 whitespace-pre-wrap break-all text-[var(--state-err-text)]">
                     {liveOutput.stderr}
                   </pre>
                 )}
@@ -665,13 +665,13 @@ const ToolExecutionCard: React.FC<{
 
           {item.resultContent && (
             <div>
-              <div className="mb-1 flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+              <div className="mb-1 flex items-center justify-between text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                 <span>Result</span>
-                <span className="font-mono text-[10px] tabular-nums text-[#4B5263]">
+                <span className="font-mono text-[10px] tabular-nums text-[var(--text-faint)]">
                   {item.resultContent.length.toLocaleString()} chars
                 </span>
               </div>
-              <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded border border-white/[0.065] bg-[#090A0D] p-2 font-mono text-[11px] leading-relaxed text-[#CBD2E0]">
+              <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-words rounded border border-[var(--border-hairline)] bg-[var(--bg-canvas)] p-2 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
                 {truncatedResult.text}
                 {truncatedResult.isTruncated ? "\n…" : ""}
               </pre>
@@ -679,7 +679,7 @@ const ToolExecutionCard: React.FC<{
                 <button
                   type="button"
                   onClick={() => setShowFullResult(true)}
-                  className="mt-1 text-[11px] font-medium text-[#60A5FA] hover:text-[#93C5FD]"
+                  className="mt-1 text-[11px] font-medium text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)]"
                 >
                   Show full output ({item.resultContent.length.toLocaleString()} chars)
                 </button>
@@ -688,7 +688,7 @@ const ToolExecutionCard: React.FC<{
           )}
 
           {!hasArgs && !hasLiveOutput && !item.resultContent && (
-            <div className="font-mono text-[11px] text-[#687082]">No output recorded yet.</div>
+            <div className="font-mono text-[11px] text-[var(--text-muted)]">No output recorded yet.</div>
           )}
         </div>
       )}
@@ -722,23 +722,23 @@ const QuestionAskedCard: React.FC<{
   };
 
   return (
-    <div className="overflow-hidden rounded-lg border border-indigo-400/35 bg-[#101324]">
-      <div className="flex items-center justify-between gap-2 border-b border-indigo-400/20 bg-indigo-500/[0.09] px-3 py-2">
+    <div className="overflow-hidden rounded-lg border border-[var(--state-info-border)] bg-[var(--state-info-bg)]">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--state-info-border)] bg-[var(--state-info-bg)] px-3 py-2">
         <div className="flex items-center gap-2">
-          <HelpCircle className="h-4 w-4 shrink-0 text-[#818CF8]" />
-          <span className="text-xs font-semibold text-indigo-100">Agent Question</span>
+          <HelpCircle className="h-4 w-4 shrink-0 text-[var(--state-info-text)]" />
+          <span className="text-xs font-semibold text-[var(--state-info-text)]">Agent Question</span>
         </div>
         <div className="flex items-center gap-2">
           {createdAt && (
-            <span className="font-mono text-[10px] tabular-nums text-indigo-200/60">
+            <span className="font-mono text-[10px] tabular-nums text-[var(--state-info-text)]">
               {formatRelativeTime(createdAt)}
             </span>
           )}
           <span
             className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
               answered
-                ? "border-[#22C55E]/25 bg-[#22C55E]/10 text-[#22C55E]"
-                : "border-indigo-400/35 bg-indigo-500/15 text-indigo-200"
+                ? "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
+                : "border-[var(--state-info-border)] bg-[var(--state-info-bg)] text-[var(--state-info-text)]"
             }`}
           >
             {answered ? "answered" : "awaiting reply"}
@@ -747,7 +747,7 @@ const QuestionAskedCard: React.FC<{
       </div>
 
       <div className="space-y-2.5 p-3">
-        <div className="text-[13px] text-[#E8EAEF]">
+        <div className="text-[13px] text-[var(--text-primary)]">
           <LightweightMarkdown content={question} />
         </div>
 
@@ -758,7 +758,7 @@ const QuestionAskedCard: React.FC<{
               value={reply}
               onChange={(e) => setReply(e.target.value)}
               placeholder="Type your answer and press Enter..."
-              className="min-w-0 flex-1 rounded-md border border-indigo-400/30 bg-[#0B0D11] px-2.5 py-1.5 text-xs text-[#E8EAEF] placeholder:text-[#687082] focus:border-[#818CF8] focus:outline-none"
+              className="min-w-0 flex-1 rounded-md border border-[var(--state-info-border)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--state-info)] focus:outline-none"
             />
             <button
               type="submit"
@@ -813,26 +813,27 @@ const RunFinishedDivider: React.FC<{ payload: RunFinishedPayload }> = ({ payload
 
   const statusMeta = isError
     ? {
-        icon: <XCircle className="h-3 w-3 text-[#EF4444]" />,
+        icon: <XCircle className="h-3 w-3 text-[var(--state-err)]" />,
         label: status === "limit_reached" ? "Limit reached" : "Run failed",
-        tone: "text-red-300 border-red-500/25 bg-red-500/[0.08]",
+        tone: "text-[var(--state-err-text)] border-[var(--state-err-border)] bg-[var(--state-err-bg)]",
       }
     : isWaitingApproval
       ? {
-          icon: <ShieldAlert className="h-3 w-3 text-[#F59E0B]" />,
+          icon: <ShieldAlert className="h-3 w-3 text-[var(--state-warn)]" />,
           label: "Paused for approval",
-          tone: "text-amber-300 border-amber-500/25 bg-amber-500/[0.08]",
+          tone: "text-[var(--state-warn-text)] border-[var(--state-warn-border)] bg-[var(--state-warn-bg)]",
         }
       : isWaitingUser
         ? {
-            icon: <HelpCircle className="h-3 w-3 text-[#818CF8]" />,
+            icon: <HelpCircle className="h-3 w-3 text-[var(--state-info-text)]" />,
             label: "Waiting for user",
-            tone: "text-indigo-300 border-indigo-400/25 bg-indigo-500/[0.08]",
+            tone: "text-[var(--state-info-text)] border-[var(--state-info-border)] bg-[var(--state-info-bg)]",
           }
         : {
-            icon: <CheckCircle2 className="h-3 w-3 text-[#22C55E]" />,
+            icon: <CheckCircle2 className="h-3.5 w-3.5 text-[#86EFAC]" />,
             label: "Completed",
-            tone: "text-[#9AA2B1] border-white/[0.065] bg-[#0F1116]",
+            tone: "studio-pill-navy",
+            isNavy: true,
           };
 
   const summaryParts: string[] = [];
@@ -852,30 +853,36 @@ const RunFinishedDivider: React.FC<{ payload: RunFinishedPayload }> = ({ payload
     ? payload.error?.message || payload.reason || null
     : null;
 
+  const isNavy = "isNavy" in statusMeta && statusMeta.isNavy;
+
   return (
-    <div className="my-2 space-y-1.5">
+    <div className="my-2.5 space-y-1.5">
       <div className="flex items-center gap-2">
-        <div className="h-px flex-1 bg-white/[0.065]" />
+        <div className="h-px flex-1 bg-[var(--border-hairline)]" />
         <div
-          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[10.5px] ${statusMeta.tone}`}
+          className={`inline-flex max-w-full items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] ${statusMeta.tone}`}
         >
           {statusMeta.icon}
-          <span className="font-medium">{statusMeta.label}</span>
+          <span className="font-semibold">{statusMeta.label}</span>
           {summaryParts.length > 0 && (
             <>
-              <span className="text-white/20">·</span>
-              <span className="truncate font-mono text-[10px] tabular-nums text-[#687082]">
+              <span className={isNavy ? "text-white/40" : "opacity-40"}>·</span>
+              <span
+                className={`truncate font-mono text-[10px] tabular-nums ${
+                  isNavy ? "text-white/80" : "text-[var(--text-muted)]"
+                }`}
+              >
                 {summaryParts.join(" · ")}
               </span>
             </>
           )}
         </div>
-        <div className="h-px flex-1 bg-white/[0.065]" />
+        <div className="h-px flex-1 bg-[var(--border-hairline)]" />
       </div>
 
       {errorText && (
-        <div className="flex items-start gap-2 rounded-md border border-red-500/25 bg-red-500/[0.07] px-2.5 py-1.5 text-xs text-red-200">
-          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
+        <div className="flex items-start gap-2 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2.5 py-1.5 text-xs text-[var(--state-err-text)]">
+          <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--state-err)]" />
           <span className="min-w-0 flex-1 break-words font-mono text-[11px]">{errorText}</span>
         </div>
       )}
@@ -1259,6 +1266,212 @@ function buildTimelineNodes(
   return nodes;
 }
 
+// ---- Grouped Agent Activity Card (Collapses noisy tool chains into 1 calm studio card) ----
+
+type RenderTimelineNode =
+  | TimelineNode
+  | {
+      type: "tool_group";
+      key: string;
+      tools: ToolExecutionModel[];
+      approvalPauses: number;
+    };
+
+function groupTimelineNodes(nodes: TimelineNode[]): RenderTimelineNode[] {
+  const out: RenderTimelineNode[] = [];
+  let i = 0;
+
+  while (i < nodes.length) {
+    const cur = nodes[i];
+    const isResolvedApprovalPause = (n: TimelineNode, idx: number) =>
+      n.type === "run_finished" &&
+      n.payload.status === "waiting_approval" &&
+      idx < nodes.length - 1;
+
+    if (cur.type === "tool" || isResolvedApprovalPause(cur, i)) {
+      const tools: ToolExecutionModel[] = [];
+      let approvalPauses = 0;
+      const startKey = cur.key;
+      let j = i;
+      while (j < nodes.length) {
+        const next = nodes[j];
+        if (next.type === "tool") {
+          tools.push(next.tool);
+          j++;
+        } else if (isResolvedApprovalPause(next, j)) {
+          approvalPauses++;
+          j++;
+        } else {
+          break;
+        }
+      }
+
+      if (tools.length >= 2) {
+        out.push({
+          type: "tool_group",
+          key: `group_${startKey}_${tools.length}`,
+          tools,
+          approvalPauses,
+        });
+        i = j;
+        continue;
+      }
+      if (tools.length === 1) {
+        out.push({ type: "tool", key: `tool_${tools[0].callId}`, tool: tools[0] });
+        i = j;
+        continue;
+      }
+    }
+
+    out.push(cur);
+    i++;
+  }
+
+  return out;
+}
+
+const ToolActivityGroupCard: React.FC<{
+  tools: ToolExecutionModel[];
+  approvalPauses: number;
+  streamingToolOutputs: Record<string, StreamingToolOutputBuffer>;
+  threadId: string;
+}> = ({ tools, approvalPauses, streamingToolOutputs, threadId }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  const activeTool = useMemo(
+    () => tools.find((t) => t.status === "running" || t.status === "waiting_approval") ?? null,
+    [tools],
+  );
+  const doneCount = useMemo(
+    () => tools.filter((t) => t.status === "ok" || t.status === "error" || t.status === "denied").length,
+    [tools],
+  );
+  const errorCount = useMemo(
+    () => tools.filter((t) => t.status === "error" || t.status === "denied").length,
+    [tools],
+  );
+  const totalDurationMs = useMemo(
+    () => tools.reduce((acc, t) => acc + (t.durationMs ?? 0), 0),
+    [tools],
+  );
+  const toolCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const t of tools) {
+      counts.set(t.tool, (counts.get(t.tool) ?? 0) + 1);
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+  }, [tools]);
+  const editedFiles = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const t of tools) {
+      if (t.diffData?.path && !seen.has(t.diffData.path)) {
+        seen.add(t.diffData.path);
+        list.push(t.diffData.path);
+      }
+    }
+    return list;
+  }, [tools]);
+
+  const progressPct = Math.min(96, Math.max(18, Math.round((doneCount / Math.max(tools.length, 1)) * 100)));
+
+  return (
+    <div className="studio-card overflow-hidden">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-[var(--hover-wash)] cursor-pointer"
+      >
+        <div className="flex min-w-0 flex-1 items-center gap-2">
+          {expanded ? (
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+          ) : (
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+          )}
+          {activeTool ? (
+            <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent-orange)]" />
+          ) : errorCount > 0 ? (
+            <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
+          ) : (
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-ok)]" />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="truncate text-[12px] font-bold text-[var(--text-primary)]">
+                {activeTool
+                  ? `On it! Running ${activeTool.tool}...`
+                  : `Completed ${tools.length} actions`}
+              </span>
+              <span className="studio-pill-lilac shrink-0 px-1.5 py-0 font-mono text-[9.5px] leading-4">
+                {activeTool ? `${doneCount}/${tools.length}` : `${tools.length} steps`}
+              </span>
+            </div>
+            <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[10px] text-[var(--text-muted)]">
+              {toolCounts.map(([name, count]) => (
+                <span key={name}>
+                  {name} ×{count}
+                </span>
+              ))}
+              {approvalPauses > 0 && (
+                <span>
+                  · {approvalPauses} {approvalPauses === 1 ? "approval" : "approvals"}
+                </span>
+              )}
+              {totalDurationMs > 0 && <span>· {formatDurationMs(totalDurationMs)}</span>}
+            </div>
+          </div>
+        </div>
+        <span className="shrink-0 font-mono text-[10px] font-semibold text-[var(--state-accent-text)]">
+          {expanded ? "Hide" : "Details"}
+        </span>
+      </button>
+
+      {activeTool && (
+        <div className="px-3 pb-2.5">
+          <div className="studio-progress-track">
+            <div className="studio-progress-bar" style={{ width: `${progressPct}%` }} />
+          </div>
+        </div>
+      )}
+
+      {!expanded && editedFiles.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-1.5">
+          {editedFiles.slice(0, 4).map((fp) => (
+            <span
+              key={fp}
+              className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-primary)]"
+              title={fp}
+            >
+              <FilePenLine className="h-2.5 w-2.5 text-[var(--accent-cobalt)]" />
+              <span className="max-w-[150px] truncate">{fp.split("/").pop() || fp}</span>
+            </span>
+          ))}
+          {editedFiles.length > 4 && (
+            <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              +{editedFiles.length - 4} more
+            </span>
+          )}
+        </div>
+      )}
+
+      {expanded && (
+        <div className="space-y-1.5 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] p-2">
+          {tools.map((tool) => (
+            <ToolExecutionCard
+              key={tool.callId}
+              item={tool}
+              liveOutput={streamingToolOutputs[tool.callId]}
+              threadId={threadId}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
 // ---- Main EventTimeline Component ----
 
 export const EventTimeline: React.FC<EventTimelineProps> = ({
@@ -1282,6 +1495,8 @@ export const EventTimeline: React.FC<EventTimelineProps> = ({
     () => buildTimelineNodes(events, streamingAssistant, optimisticMessages),
     [events, streamingAssistant, optimisticMessages],
   );
+
+  const renderNodes = useMemo(() => groupTimelineNodes(nodes), [nodes]);
 
   // Compute a lightweight fingerprint for auto-scroll triggers during live streaming
   const streamScrollKey = useMemo(() => {
@@ -1330,55 +1545,55 @@ export const EventTimeline: React.FC<EventTimelineProps> = ({
   const hasContent = nodes.length > 0 || pendingApprovals.length > 0;
 
   return (
-    <div className="relative min-h-0 flex-1 bg-[#090A0D]">
+    <div className="relative min-h-0 flex-1 bg-[var(--bg-canvas)]">
       <div
         ref={scrollRef}
         onScroll={handleScroll}
         className="h-full overflow-y-auto px-3 py-3"
       >
         {isLoadingHistory && !hasContent ? (
-          <div className="flex h-full items-center justify-center gap-2 text-xs text-[#687082]">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[#3B82F6]" />
+          <div className="flex h-full items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--state-accent-text)]" />
             <span>Replaying thread timeline...</span>
           </div>
         ) : !hasContent ? (
           <div className="flex h-full flex-col items-center justify-center px-6 text-center">
-            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg border border-white/[0.065] bg-[#0F1116]">
-              <Terminal className="h-4 w-4 text-[#687082]" />
+            <div className="mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+              <Terminal className="h-4 w-4 text-[var(--text-muted)]" />
             </div>
-            <div className="text-xs font-medium text-[#E8EAEF]">Ready for instructions</div>
-            <p className="mt-1 max-w-[260px] text-[11.5px] leading-relaxed text-[#687082]">
+            <div className="text-xs font-medium text-[var(--text-primary)]">Ready for instructions</div>
+            <p className="mt-1 max-w-[260px] text-[11.5px] leading-relaxed text-[var(--text-muted)]">
               Describe a task below, drop files or screenshots onto the composer, or press{" "}
               <kbd className="kbd">⌘↵</kbd> to steer mid-flight.
             </p>
           </div>
         ) : (
           <div className="space-y-3 pb-2">
-            {nodes.map((node) => {
+            {renderNodes.map((node) => {
               if (node.type === "user") {
                 return (
                   <div key={node.key} className="flex justify-end">
                     <div
-                      className={`max-w-[92%] rounded-lg border border-white/[0.075] border-r-2 border-r-[#3B82F6] bg-[#141822] px-3 py-2 ${
+                      className={`max-w-[92%] rounded-2xl rounded-tr-sm border-[1.5px] border-[var(--border-ink)] bg-[var(--accent-cobalt)] px-3.5 py-2.5 text-white shadow-[0_2.5px_0_var(--border-ink)] ${
                         node.optimistic ? "opacity-80" : ""
                       }`}
                     >
                       <div className="mb-1 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-1.5">
-                          <span className="text-[10px] font-medium uppercase tracking-wider text-[#9AA2B1]">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
                             You
                           </span>
                           {node.delivery === "steer" && (
-                            <span className="rounded border border-[#3B82F6]/35 bg-[#3B82F6]/15 px-1 py-[1px] font-mono text-[9.5px] text-[#60A5FA]">
+                            <span className="rounded-full border border-white/35 bg-white/15 px-1.5 py-[1px] font-mono text-[9.5px] text-white">
                               steer
                             </span>
                           )}
                         </div>
-                        <span className="font-mono text-[10px] tabular-nums text-[#687082]">
+                        <span className="font-mono text-[10px] tabular-nums text-white/75">
                           {node.optimistic ? "sending..." : formatRelativeTime(node.createdAt)}
                         </span>
                       </div>
-                      <div className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[#E8EAEF]">
+                      <div className="whitespace-pre-wrap break-words text-[13px] font-medium leading-relaxed text-white">
                         {node.text}
                       </div>
                     </div>
@@ -1390,18 +1605,35 @@ export const EventTimeline: React.FC<EventTimelineProps> = ({
                 return (
                   <div
                     key={node.key}
-                    className="rounded-lg border border-white/[0.065] bg-[#0F1116] px-3 py-2.5"
+                    className="rounded-2xl rounded-tl-sm border-[1.5px] border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3.5 py-2.5 shadow-[0_2px_0_var(--border-hairline)]"
                   >
                     <ReasoningAccordion reasoning={node.reasoning} isStreaming={node.streaming} />
                     {node.content.trim().length > 0 ? (
                       <LightweightMarkdown content={node.content} streaming={node.streaming} />
                     ) : node.streaming ? (
-                      <div className="flex items-center gap-2 text-xs text-[#9AA2B1]">
-                        <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#3B82F6]" />
-                        <span>Thinking...</span>
+                      <div className="space-y-2 py-0.5">
+                        <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                          <span className="animate-pulse-dot h-2 w-2 rounded-full bg-[var(--accent-orange)]" />
+                          <span>On it! Thinking through the next step...</span>
+                        </div>
+                        <div className="studio-progress-track">
+                          <div className="studio-progress-bar w-2/3" />
+                        </div>
                       </div>
                     ) : null}
                   </div>
+                );
+              }
+
+              if (node.type === "tool_group") {
+                return (
+                  <ToolActivityGroupCard
+                    key={node.key}
+                    tools={node.tools}
+                    approvalPauses={node.approvalPauses}
+                    streamingToolOutputs={streamingToolOutputs}
+                    threadId={threadId}
+                  />
                 );
               }
 
@@ -1432,7 +1664,7 @@ export const EventTimeline: React.FC<EventTimelineProps> = ({
                 return (
                   <div
                     key={node.key}
-                    className="rounded-md border border-white/[0.065] bg-[#161921]/70 px-2.5 py-1.5 text-[11.5px] text-[#9AA2B1]"
+                    className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-2 text-[11.5px] text-[var(--text-secondary)]"
                   >
                     {node.text}
                   </div>
@@ -1442,13 +1674,18 @@ export const EventTimeline: React.FC<EventTimelineProps> = ({
               return <RunFinishedDivider key={node.key} payload={node.payload} />;
             })}
 
-            {/* Subtle working pulse indicator when working without active delta yet */}
+            {/* Studio Working Card with Tangerine Progress Bar */}
             {threadState === "working" &&
               Object.keys(streamingAssistant).length === 0 &&
               pendingApprovals.length === 0 && (
-                <div className="flex items-center gap-2 px-1 py-1 text-xs text-[#687082]">
-                  <span className="animate-pulse-dot h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
-                  <span>Agent working...</span>
+                <div className="studio-card px-3 py-2.5 space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+                    <span className="animate-pulse-dot h-2 w-2 rounded-full bg-[var(--accent-orange)]" />
+                    <span>On it! Working on your task...</span>
+                  </div>
+                  <div className="studio-progress-track">
+                    <div className="studio-progress-bar w-3/5" />
+                  </div>
                 </div>
               )}
 
@@ -1470,9 +1707,9 @@ export const EventTimeline: React.FC<EventTimelineProps> = ({
         <button
           type="button"
           onClick={jumpToLatest}
-          className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#161921]/95 px-3 py-1 text-[11px] font-medium text-[#E8EAEF] shadow-md backdrop-blur-sm transition-colors hover:border-[#3B82F6]/50 hover:bg-[#1C202A]"
+          className="absolute bottom-3 left-1/2 z-10 inline-flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-1 text-[11px] font-medium text-[var(--text-primary)] shadow-md backdrop-blur-sm transition-colors hover:border-[var(--state-accent-border)] hover:bg-[var(--bg-surface-hover)]"
         >
-          <ArrowDown className="h-3 w-3 text-[#3B82F6]" />
+          <ArrowDown className="h-3 w-3 text-[var(--state-accent-text)]" />
           <span>Jump to latest</span>
         </button>
       )}

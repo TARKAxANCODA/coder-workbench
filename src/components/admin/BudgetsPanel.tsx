@@ -335,10 +335,10 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
 
   const spendBarColor =
     kpi.spendPct >= 100
-      ? "bg-[#EF4444]"
+      ? "bg-[var(--state-err)]"
       : kpi.spendPct >= 80
-        ? "bg-[#F59E0B]"
-        : "bg-[#22C55E]";
+        ? "bg-[var(--state-warn)]"
+        : "bg-[var(--state-ok)]";
 
   const altCurrency: "NPR" | "USD" = displayCurrency === "NPR" ? "USD" : "NPR";
   const fxRate =
@@ -351,39 +351,39 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
       {/* Top 3 KPI Summary Cards */}
       <div className="grid grid-cols-1 gap-3.5 md:grid-cols-3">
         {/* Card 1: Monthly Org Spend */}
-        <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4">
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#9AA2B1]">Monthly Org Spend</span>
-            <Coins className="h-3.5 w-3.5 text-[#687082]" />
+            <span className="text-[12px] font-medium text-[var(--text-secondary)]">Monthly Org Spend</span>
+            <Coins className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           </div>
           <div className="mt-2 flex items-baseline gap-1.5 font-mono tabular-nums">
-            <span className="text-[20px] font-semibold tracking-tight text-[#E8EAEF]">
+            <span className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
               {formatCurrency(kpi.effectiveSpendMicrocents, effectiveTenant, displayCurrency)}
             </span>
-            <span className="text-[12px] text-[#687082]">
+            <span className="text-[12px] text-[var(--text-muted)]">
               /{" "}
               {kpi.hardLimitMicrocents > 0
                 ? formatCurrency(kpi.hardLimitMicrocents, effectiveTenant, displayCurrency)
                 : "No cap"}
             </span>
           </div>
-          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.065]">
+          <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
             <div
               className={`h-full rounded-full transition-all duration-300 ${spendBarColor}`}
               style={{ width: `${clamp(kpi.spendPct, 0, 100)}%` }}
             />
           </div>
           <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono tabular-nums">
-            <span className="text-[#687082]">
+            <span className="text-[var(--text-muted)]">
               Retail across {kpi.totalRuns} {kpi.totalRuns === 1 ? "run" : "runs"}
             </span>
             <span
               className={
                 kpi.spendPct >= 100
-                  ? "text-[#EF4444]"
+                  ? "text-[var(--state-err)]"
                   : kpi.spendPct >= 80
-                    ? "text-[#F59E0B]"
-                    : "text-[#9AA2B1]"
+                    ? "text-[var(--state-warn)]"
+                    : "text-[var(--text-secondary)]"
               }
             >
               {kpi.hardLimitMicrocents > 0 ? `${kpi.spendPct}%` : "Uncapped"}
@@ -392,31 +392,31 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
         </div>
 
         {/* Card 2: Active Scopes & Budgets */}
-        <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4">
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#9AA2B1]">Active Scopes & Budgets</span>
-            <Layers className="h-3.5 w-3.5 text-[#687082]" />
+            <span className="text-[12px] font-medium text-[var(--text-secondary)]">Active Scopes & Budgets</span>
+            <Layers className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-[20px] font-semibold tracking-tight text-[#E8EAEF]">
+            <span className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
               {budgets.length} {budgets.length === 1 ? "budget" : "budgets"}
             </span>
-            <span className="text-[13px] text-[#687082]">·</span>
-            <span className="text-[16px] font-medium text-[#9AA2B1]">
+            <span className="text-[13px] text-[var(--text-muted)]">·</span>
+            <span className="text-[16px] font-medium text-[var(--text-secondary)]">
               {groups.length} {groups.length === 1 ? "group" : "groups"}
             </span>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px]">
-            <span className="inline-flex items-center gap-1 rounded-full border border-white/[0.08] bg-[#161921] px-2 py-0.5 font-mono tabular-nums text-[#9AA2B1]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono tabular-nums text-[var(--text-secondary)]">
               {kpi.softFallbackCount} soft-cap fallback
             </span>
             {kpi.overCapCount > 0 ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#EF4444]/30 bg-[#EF4444]/[0.1] px-2 py-0.5 font-mono tabular-nums text-[#EF4444]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 py-0.5 font-mono tabular-nums text-[var(--state-err)]">
                 <AlertTriangle className="h-3 w-3" />
                 {kpi.overCapCount} at cap
               </span>
             ) : (
-              <span className="font-mono tabular-nums text-[#687082]">
+              <span className="font-mono tabular-nums text-[var(--text-muted)]">
                 {budgets.length - kpi.softFallbackCount} hard-stop only
               </span>
             )}
@@ -424,24 +424,24 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
         </div>
 
         {/* Card 3: Prompt Cache Efficiency */}
-        <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4">
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4">
           <div className="flex items-center justify-between">
-            <span className="text-[12px] font-medium text-[#9AA2B1]">Prompt Cache Efficiency</span>
-            <Sparkles className="h-3.5 w-3.5 text-[#687082]" />
+            <span className="text-[12px] font-medium text-[var(--text-secondary)]">Prompt Cache Efficiency</span>
+            <Sparkles className="h-3.5 w-3.5 text-[var(--text-muted)]" />
           </div>
           <div className="mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-            <span className="text-[20px] font-semibold tracking-tight text-[#E8EAEF]">
+            <span className="text-[20px] font-semibold tracking-tight text-[var(--text-primary)]">
               {kpi.totalInputTokens > 0
                 ? `${kpi.cacheHitPct.toFixed(kpi.cacheHitPct >= 10 ? 0 : 1)}%`
                 : "0%"}
             </span>
-            <span className="font-sans text-[12px] text-[#9AA2B1]">hit rate</span>
+            <span className="font-sans text-[12px] text-[var(--text-secondary)]">hit rate</span>
           </div>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
-            <span className={kpi.totalCachedTokens > 0 ? "text-[#22C55E]" : "text-[#687082]"}>
+            <span className={kpi.totalCachedTokens > 0 ? "text-[var(--state-ok)]" : "text-[var(--text-muted)]"}>
               {formatTokens(kpi.totalCachedTokens)} cached
             </span>
-            <span className="text-[#687082]">
+            <span className="text-[var(--text-muted)]">
               {formatTokens(kpi.totalInputTokens + kpi.totalOutputTokens)} total tokens
             </span>
           </div>
@@ -451,28 +451,28 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
       {/* Budgets Table + Create/Update Form */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         {/* Budgets & Caps Table */}
-        <div className="flex flex-col overflow-hidden rounded-lg border border-white/[0.065] bg-[#0F1116] xl:col-span-8">
-          <div className="flex items-center justify-between border-b border-white/[0.065] px-4 py-3">
+        <div className="flex flex-col overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] xl:col-span-8">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Budgets & Caps
               </h2>
-              <span className="rounded bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#687082]">
+              <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                 {budgets.length}
               </span>
             </div>
-            <span className="font-mono text-[11px] text-[#687082]">
+            <span className="font-mono text-[11px] text-[var(--text-muted)]">
               Display: {displayCurrency}
             </span>
           </div>
 
           {budgets.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
-              <Coins className="h-6 w-6 text-[#4B5263]" />
-              <p className="mt-2.5 text-[13px] font-medium text-[#E8EAEF]">
+              <Coins className="h-6 w-6 text-[var(--text-faint)]" />
+              <p className="mt-2.5 text-[13px] font-medium text-[var(--text-primary)]">
                 No spend budgets configured
               </p>
-              <p className="mt-1 max-w-xs text-[12px] text-[#687082]">
+              <p className="mt-1 max-w-xs text-[12px] text-[var(--text-muted)]">
                 Set a tenant, group, or developer cap on the right to enforce hard limits and
                 automatic soft-cap tier downgrades.
               </p>
@@ -481,7 +481,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-white/[0.065] bg-[#0B0D11] text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+                  <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                     <th className="px-4 py-2.5">Scope</th>
                     <th className="px-3 py-2.5">Period</th>
                     <th className="px-3 py-2.5">Spend / Hard Limit</th>
@@ -489,7 +489,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                     <th className="px-3 py-2.5 text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.05] text-[12px]">
+                <tbody className="divide-y divide-[var(--border-hairline)] text-[12px]">
                   {budgets.map((b) => {
                     const scopeInfo = resolveScopeDisplay(b);
                     const pct =
@@ -501,31 +501,31 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                       b.spent_microcents >= (b.soft_limit_microcents ?? 0);
                     const barClass =
                       pct >= 100
-                        ? "bg-[#EF4444]"
+                        ? "bg-[var(--state-err)]"
                         : pct >= 80 || softHit
-                          ? "bg-[#F59E0B]"
-                          : "bg-[#22C55E]";
+                          ? "bg-[var(--state-warn)]"
+                          : "bg-[var(--state-ok)]";
                     const isEditing = editingBudgetId === b.id;
 
                     return (
                       <tr
                         key={b.id}
-                        className={`transition-colors hover:bg-[#161921]/70 ${
-                          isEditing ? "bg-[#3B82F6]/[0.07]" : ""
+                        className={`transition-colors hover:bg-[var(--bg-surface)] ${
+                          isEditing ? "bg-[var(--state-accent-bg)]" : ""
                         }`}
                       >
                         <td className="px-3 py-3 align-middle">
                           <div className="flex items-center gap-2">
-                            <span className="shrink-0 rounded border border-white/[0.08] bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#9AA2B1]">
+                            <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--text-secondary)]">
                               {b.scope_type}
                             </span>
                             <div className="min-w-0">
-                              <div className="max-w-[136px] truncate font-medium text-[#E8EAEF]">
+                              <div className="max-w-[136px] truncate font-medium text-[var(--text-primary)]">
                                 {scopeInfo.primary}
                               </div>
                               {scopeInfo.secondary && (
                                 <div
-                                  className="max-w-[136px] truncate font-mono text-[10px] text-[#687082]"
+                                  className="max-w-[136px] truncate font-mono text-[10px] text-[var(--text-muted)]"
                                   title={scopeInfo.secondary}
                                 >
                                   {scopeInfo.secondary}
@@ -535,21 +535,21 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                           </div>
                         </td>
                         <td className="px-2.5 py-3 align-middle whitespace-nowrap">
-                          <span className="font-mono text-[11px] capitalize text-[#9AA2B1]">
+                          <span className="font-mono text-[11px] capitalize text-[var(--text-secondary)]">
                             {b.period}
                           </span>
                           {b.updated_at && (
-                            <div className="font-mono text-[10px] text-[#687082]">
+                            <div className="font-mono text-[10px] text-[var(--text-muted)]">
                               {formatRelativeTime(b.updated_at)}
                             </div>
                           )}
                         </td>
                         <td className="min-w-[156px] px-2.5 py-3 align-middle">
                           <div className="flex items-baseline justify-between gap-2 font-mono text-[11.5px] tabular-nums">
-                            <span className="font-medium text-[#E8EAEF]">
+                            <span className="font-medium text-[var(--text-primary)]">
                               {formatCurrency(b.spent_microcents, effectiveTenant, displayCurrency)}
                             </span>
-                            <span className="text-[#687082]">
+                            <span className="text-[var(--text-muted)]">
                               /{" "}
                               {formatCurrency(
                                 b.hard_limit_microcents,
@@ -558,14 +558,14 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                               )}
                             </span>
                           </div>
-                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.065]">
+                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-hairline)]">
                             <div
                               className={`h-full rounded-full ${barClass}`}
                               style={{ width: `${clamp(pct, 0, 100)}%` }}
                             />
                           </div>
                           {b.reserved_microcents > 0 && (
-                            <div className="mt-1 font-mono text-[10px] tabular-nums text-[#687082]">
+                            <div className="mt-1 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                               +{formatCurrency(b.reserved_microcents, effectiveTenant, displayCurrency)}{" "}
                               reserved
                             </div>
@@ -574,10 +574,10 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                         <td className="px-2.5 py-3 align-middle whitespace-nowrap">
                           {(b.soft_limit_microcents ?? 0) > 0 && b.fallback_tier_slug ? (
                             <div className="space-y-1">
-                              <span className="inline-flex items-center whitespace-nowrap rounded-full border border-white/[0.1] bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] text-[#E8EAEF]">
+                              <span className="inline-flex items-center whitespace-nowrap rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-primary)]">
                                 Auto → {b.fallback_tier_slug}
                               </span>
-                              <div className="font-mono text-[10px] tabular-nums text-[#687082]">
+                              <div className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                                 Soft @{" "}
                                 {formatCurrency(
                                   b.soft_limit_microcents ?? 0,
@@ -588,10 +588,10 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                             </div>
                           ) : (b.soft_limit_microcents ?? 0) > 0 ? (
                             <div className="space-y-1">
-                              <span className="inline-flex items-center rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/[0.1] px-2 py-0.5 font-mono text-[10.5px] text-[#F59E0B]">
+                              <span className="inline-flex items-center rounded-full border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--state-warn)]">
                                 Soft alert
                               </span>
-                              <div className="font-mono text-[10px] tabular-nums text-[#687082]">
+                              <div className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                                 @{" "}
                                 {formatCurrency(
                                   b.soft_limit_microcents ?? 0,
@@ -601,7 +601,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                               </div>
                             </div>
                           ) : (
-                            <span className="inline-flex items-center rounded-full border border-[#EF4444]/30 bg-[#EF4444]/[0.1] px-2 py-0.5 font-mono text-[10.5px] text-[#EF4444]">
+                            <span className="inline-flex items-center rounded-full border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--state-err)]">
                               Hard stop
                             </span>
                           )}
@@ -610,7 +610,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                           <button
                             type="button"
                             onClick={() => handleEditBudget(b)}
-                            className="inline-flex items-center gap-1 rounded border border-white/[0.065] bg-[#161921] px-2 py-1 text-[11px] text-[#9AA2B1] transition-colors hover:border-white/[0.14] hover:text-[#E8EAEF]"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                           >
                             <Pencil className="h-3 w-3" />
                             Edit
@@ -626,11 +626,11 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
         </div>
 
         {/* Create / Update Budget Form */}
-        <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4 xl:col-span-4">
-          <div className="flex items-center justify-between border-b border-white/[0.065] pb-3">
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4 xl:col-span-4">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
             <div className="flex items-center gap-2">
-              <Plus className="h-3.5 w-3.5 text-[#9AA2B1]" />
-              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+              <Plus className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {editingBudgetId ? "Update Budget Cap" : "Create / Update Budget"}
               </h2>
             </div>
@@ -638,7 +638,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
               <button
                 type="button"
                 onClick={handleResetForm}
-                className="inline-flex items-center gap-1 text-[11px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <RotateCcw className="h-3 w-3" />
                 Reset
@@ -649,10 +649,10 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
           <form onSubmit={(e) => void handleSubmitBudget(e)} className="mt-3.5 space-y-3">
             {/* Scope Type */}
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+              <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                 Scope Type
               </label>
-              <div className="grid grid-cols-3 gap-1 rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5">
+              <div className="grid grid-cols-3 gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
                 {(["tenant", "group", "user"] as const).map((st) => (
                   <button
                     key={st}
@@ -660,8 +660,8 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                     onClick={() => handleScopeTypeChange(st)}
                     className={`rounded-[4px] py-1 text-[11.5px] font-medium capitalize transition-colors ${
                       scopeType === st
-                        ? "bg-[#212633] text-[#E8EAEF]"
-                        : "text-[#687082] hover:text-[#9AA2B1]"
+                        ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                     }`}
                   >
                     {st}
@@ -673,7 +673,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
             {/* Scope ID */}
             <div>
               <div className="mb-1 flex items-center justify-between">
-                <label className="text-[11px] font-medium text-[#9AA2B1]">
+                <label className="text-[11px] font-medium text-[var(--text-secondary)]">
                   {scopeType === "tenant"
                     ? "Tenant ID"
                     : scopeType === "group"
@@ -684,7 +684,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setScopeId(currentUserId)}
-                    className="font-mono text-[10.5px] text-[#3B82F6] hover:underline"
+                    className="font-mono text-[10.5px] text-[var(--state-accent-text)] hover:underline"
                   >
                     Use my ID
                   </button>
@@ -695,7 +695,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                 <select
                   value={scopeId}
                   onChange={(e) => setScopeId(e.target.value)}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                 >
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -715,7 +715,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                         ? "Group ID (no groups created yet)"
                         : "usr_..."
                   }
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                 />
               )}
             </div>
@@ -723,11 +723,11 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
             {/* Period + Fallback Tier */}
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">Period</label>
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">Period</label>
                 <select
                   value={period}
                   onChange={(e) => setPeriod(e.target.value as BudgetPeriod)}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                 >
                   <option value="monthly">Monthly</option>
                   <option value="weekly">Weekly</option>
@@ -735,13 +735,13 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Soft-Cap Fallback Tier
                 </label>
                 <select
                   value={fallbackTierSlug}
                   onChange={(e) => setFallbackTierSlug(e.target.value)}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                 >
                   <option value="">None (Hard stop)</option>
                   {tierOptions.map((slug) => (
@@ -756,11 +756,11 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
             {/* Hard Limit & Soft Limit */}
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Hard Limit ({displayCurrency})
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#687082]">
+                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[var(--text-muted)]">
                     {displayCurrency === "NPR" ? "NPR" : "$"}
                   </span>
                   <input
@@ -771,24 +771,24 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                     value={hardLimitInput}
                     onChange={(e) => setHardLimitInput(e.target.value)}
                     placeholder={displayCurrency === "NPR" ? "50000" : "250"}
-                    className={`w-full rounded-md border border-white/[0.08] bg-[#0B0D11] py-1.5 pr-2.5 font-mono text-[12px] tabular-nums text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6] ${
+                    className={`w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] py-1.5 pr-2.5 font-mono text-[12px] tabular-nums text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)] ${
                       displayCurrency === "NPR" ? "pl-11" : "pl-6"
                     }`}
                   />
                 </div>
                 {hardMicrocentsPreview > 0 && (
-                  <p className="mt-1 font-mono text-[10px] tabular-nums text-[#687082]">
+                  <p className="mt-1 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                     ≈ {formatCurrency(hardMicrocentsPreview, effectiveTenant, altCurrency)}
                   </p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Soft Limit ({displayCurrency}, opt.)
                 </label>
                 <div className="relative">
-                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#687082]">
+                  <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[var(--text-muted)]">
                     {displayCurrency === "NPR" ? "NPR" : "$"}
                   </span>
                   <input
@@ -798,13 +798,13 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                     value={softLimitInput}
                     onChange={(e) => setSoftLimitInput(e.target.value)}
                     placeholder={displayCurrency === "NPR" ? "40000" : "200"}
-                    className={`w-full rounded-md border border-white/[0.08] bg-[#0B0D11] py-1.5 pr-2.5 font-mono text-[12px] tabular-nums text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6] ${
+                    className={`w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] py-1.5 pr-2.5 font-mono text-[12px] tabular-nums text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)] ${
                       displayCurrency === "NPR" ? "pl-11" : "pl-6"
                     }`}
                   />
                 </div>
                 {softMicrocentsPreview > 0 && (
-                  <p className="mt-1 font-mono text-[10px] tabular-nums text-[#687082]">
+                  <p className="mt-1 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                     ≈ {formatCurrency(softMicrocentsPreview, effectiveTenant, altCurrency)}
                   </p>
                 )}
@@ -812,7 +812,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
             </div>
 
             {formError && (
-              <div className="rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+              <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                 {formError}
               </div>
             )}
@@ -820,7 +820,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-1.5 rounded-md bg-[#E8EAEF] px-3 py-2 text-[12px] font-medium text-[#090A0D] transition-colors hover:bg-white disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3 py-2 text-[12px] font-medium text-[var(--bg-canvas)] transition-colors hover:bg-white disabled:opacity-50"
             >
               {submitting ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -834,26 +834,26 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
       </div>
 
       {/* Dual-Ledger Usage Summary */}
-      <div className="overflow-hidden rounded-lg border border-white/[0.065] bg-[#0F1116]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.065] px-4 py-3">
+      <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <BarChart3 className="h-4 w-4 text-[#9AA2B1]" />
+            <BarChart3 className="h-4 w-4 text-[var(--text-secondary)]" />
             <div>
-              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Dual-Ledger Usage Summary
               </h2>
-              <p className="font-mono text-[10.5px] text-[#687082]">
+              <p className="font-mono text-[10.5px] text-[var(--text-muted)]">
                 Wholesale vs. Retail ledger · 1 USD = {fxRate.toFixed(fxRate % 1 === 0 ? 0 : 2)} NPR
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            {usageLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#687082]" />}
+            {usageLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--text-muted)]" />}
             <div
               role="group"
               aria-label="Group usage by"
-              className="inline-flex rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5"
+              className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
             >
               {GROUP_BY_OPTIONS.map((opt) => (
                 <button
@@ -862,8 +862,8 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                   onClick={() => onChangeUsageGroupBy(opt.value)}
                   className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     usageGroupBy === opt.value
-                      ? "bg-[#212633] text-[#E8EAEF]"
-                      : "text-[#687082] hover:text-[#9AA2B1]"
+                      ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
                 >
                   {opt.label}
@@ -875,10 +875,10 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
 
         {usageRows.length === 0 ? (
           <div className="px-6 py-10 text-center">
-            <p className="text-[13px] font-medium text-[#E8EAEF]">No usage ledger entries yet</p>
-            <p className="mt-1 text-[12px] text-[#687082]">
+            <p className="text-[13px] font-medium text-[var(--text-primary)]">No usage ledger entries yet</p>
+            <p className="mt-1 text-[12px] text-[var(--text-muted)]">
               Completed agent runs will appear here grouped by{" "}
-              <span className="font-mono text-[#9AA2B1]">{usageGroupBy}</span> with wholesale and
+              <span className="font-mono text-[var(--text-secondary)]">{usageGroupBy}</span> with wholesale and
               retail billing breakdown.
             </p>
           </div>
@@ -886,7 +886,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-white/[0.065] bg-[#0B0D11] text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+                <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   <th className="px-4 py-2.5 capitalize">{usageGroupBy}</th>
                   <th className="px-3 py-2.5 text-right">Runs</th>
                   <th className="px-3 py-2.5 text-right">Input Tokens</th>
@@ -897,7 +897,7 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                   <th className="px-4 py-2.5 text-right">Margin %</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.05] font-mono text-[12px] tabular-nums">
+              <tbody className="divide-y divide-[var(--border-hairline)] font-mono text-[12px] tabular-nums">
                 {usageRows.map((row) => {
                   const marginPct =
                     row.wholesale_microcents > 0
@@ -913,46 +913,46 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                   return (
                     <tr
                       key={row.key}
-                      className="transition-colors hover:bg-[#161921]/70"
+                      className="transition-colors hover:bg-[var(--bg-surface)]"
                     >
-                      <td className="max-w-[220px] truncate px-4 py-2.5 font-medium text-[#E8EAEF]">
+                      <td className="max-w-[220px] truncate px-4 py-2.5 font-medium text-[var(--text-primary)]">
                         <span title={row.key}>{resolveUsageKeyDisplay(row.key)}</span>
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#9AA2B1]">{row.runs}</td>
-                      <td className="px-3 py-2.5 text-right text-[#9AA2B1]">
+                      <td className="px-3 py-2.5 text-right text-[var(--text-secondary)]">{row.runs}</td>
+                      <td className="px-3 py-2.5 text-right text-[var(--text-secondary)]">
                         {formatTokens(row.input_tokens)}
                       </td>
                       <td className="px-3 py-2.5 text-right">
                         <span
                           className={
-                            row.cached_input_tokens > 0 ? "text-[#22C55E]" : "text-[#687082]"
+                            row.cached_input_tokens > 0 ? "text-[var(--state-ok)]" : "text-[var(--text-muted)]"
                           }
                         >
                           {formatTokens(row.cached_input_tokens)}
                         </span>
                         {row.input_tokens > 0 && (
-                          <span className="ml-1.5 text-[10px] text-[#687082]">
+                          <span className="ml-1.5 text-[10px] text-[var(--text-muted)]">
                             ({rowCachePct}%)
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#9AA2B1]">
+                      <td className="px-3 py-2.5 text-right text-[var(--text-secondary)]">
                         {formatTokens(row.output_tokens)}
                       </td>
-                      <td className="px-3 py-2.5 text-right text-[#9AA2B1]">
+                      <td className="px-3 py-2.5 text-right text-[var(--text-secondary)]">
                         {formatCurrency(row.wholesale_microcents, effectiveTenant, displayCurrency)}
                       </td>
-                      <td className="px-3 py-2.5 text-right font-medium text-[#E8EAEF]">
+                      <td className="px-3 py-2.5 text-right font-medium text-[var(--text-primary)]">
                         {formatCurrency(row.retail_microcents, effectiveTenant, displayCurrency)}
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <span
                           className={
                             marginPct > 0
-                              ? "text-[#22C55E]"
+                              ? "text-[var(--state-ok)]"
                               : marginPct < 0
-                                ? "text-[#EF4444]"
-                                : "text-[#687082]"
+                                ? "text-[var(--state-err)]"
+                                : "text-[var(--text-muted)]"
                           }
                         >
                           {marginPct > 0 ? `+${marginPct.toFixed(1)}%` : `${marginPct.toFixed(1)}%`}
@@ -963,34 +963,34 @@ export const BudgetsPanel: React.FC<BudgetsPanelProps> = ({
                 })}
               </tbody>
               <tfoot>
-                <tr className="border-t border-white/[0.09] bg-[#0B0D11] font-mono text-[12px] font-medium tabular-nums">
-                  <td className="px-4 py-2.5 font-sans text-[11px] uppercase tracking-wider text-[#9AA2B1]">
+                <tr className="border-t border-[var(--border-subtle)] bg-[var(--bg-inset)] font-mono text-[12px] font-medium tabular-nums">
+                  <td className="px-4 py-2.5 font-sans text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
                     Total ({usageRows.length})
                   </td>
-                  <td className="px-3 py-2.5 text-right text-[#E8EAEF]">{kpi.totalRuns}</td>
-                  <td className="px-3 py-2.5 text-right text-[#E8EAEF]">
+                  <td className="px-3 py-2.5 text-right text-[var(--text-primary)]">{kpi.totalRuns}</td>
+                  <td className="px-3 py-2.5 text-right text-[var(--text-primary)]">
                     {formatTokens(kpi.totalInputTokens)}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-[#22C55E]">
+                  <td className="px-3 py-2.5 text-right text-[var(--state-ok)]">
                     {formatTokens(kpi.totalCachedTokens)}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-[#E8EAEF]">
+                  <td className="px-3 py-2.5 text-right text-[var(--text-primary)]">
                     {formatTokens(kpi.totalOutputTokens)}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-[#9AA2B1]">
+                  <td className="px-3 py-2.5 text-right text-[var(--text-secondary)]">
                     {formatCurrency(kpi.totalWholesaleMicrocents, effectiveTenant, displayCurrency)}
                   </td>
-                  <td className="px-3 py-2.5 text-right text-[#E8EAEF]">
+                  <td className="px-3 py-2.5 text-right text-[var(--text-primary)]">
                     {formatCurrency(kpi.totalRetailMicrocents, effectiveTenant, displayCurrency)}
                   </td>
                   <td className="px-4 py-2.5 text-right">
                     <span
                       className={
                         kpi.totalMarginPct > 0
-                          ? "text-[#22C55E]"
+                          ? "text-[var(--state-ok)]"
                           : kpi.totalMarginPct < 0
-                            ? "text-[#EF4444]"
-                            : "text-[#687082]"
+                            ? "text-[var(--state-err)]"
+                            : "text-[var(--text-muted)]"
                       }
                     >
                       {kpi.totalMarginPct > 0

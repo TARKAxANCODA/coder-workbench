@@ -64,12 +64,12 @@ function normalizeDecision(val?: string): PolicyDecision {
 
 function decisionPillClass(decision: PolicyDecision): string {
   if (decision === "allow") {
-    return "border-[#22C55E]/30 bg-[#22C55E]/[0.11] text-[#22C55E]";
+    return "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok)]";
   }
   if (decision === "deny") {
-    return "border-[#EF4444]/35 bg-[#EF4444]/[0.11] text-[#EF4444]";
+    return "border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err)]";
   }
-  return "border-[#F59E0B]/35 bg-[#F59E0B]/[0.11] text-[#F59E0B]";
+  return "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn)]";
 }
 
 function decisionLabel(decision: PolicyDecision): string {
@@ -345,19 +345,19 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
   return (
     <div className="space-y-4">
       {/* Header action bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.065] bg-[#0F1116] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] px-4 py-3">
         <div className="flex items-center gap-2.5">
-          <Users className="h-4 w-4 text-[#9AA2B1]" />
+          <Users className="h-4 w-4 text-[var(--text-secondary)]" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-medium text-[#E8EAEF]">
+              <span className="text-[13px] font-medium text-[var(--text-primary)]">
                 Teams & Approval Ceilings
               </span>
-              <span className="rounded bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#687082]">
+              <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                 {groups.length}
               </span>
             </div>
-            <p className="text-[11.5px] text-[#687082]">
+            <p className="text-[11.5px] text-[var(--text-muted)]">
               Policies are monotonic — groups restrict tool execution ceilings and allowed model
               tiers for all assigned developers.
             </p>
@@ -366,7 +366,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
         <button
           type="button"
           onClick={openCreateDrawer}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3 py-1.5 text-[12px] font-medium text-[#090A0D] transition-colors hover:bg-white"
+          className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] transition-colors hover:bg-white"
         >
           <Plus className="h-3.5 w-3.5" />
           Add Group Policy
@@ -375,21 +375,21 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
 
       {/* Group Cards */}
       {groups.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-white/[0.065] bg-[#0F1116] px-6 py-14 text-center">
-          <Shield className="h-7 w-7 text-[#4B5263]" />
-          <p className="mt-3 text-[14px] font-medium text-[#E8EAEF]">No teams or groups yet</p>
-          <p className="mt-1 max-w-md text-[12px] text-[#687082]">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] px-6 py-14 text-center">
+          <Shield className="h-7 w-7 text-[var(--text-faint)]" />
+          <p className="mt-3 text-[14px] font-medium text-[var(--text-primary)]">No teams or groups yet</p>
+          <p className="mt-1 max-w-md text-[12px] text-[var(--text-muted)]">
             Create a group to restrict model tiers, enforce monotonic tool approval ceilings (
-            <span className="font-mono text-[#9AA2B1]">read</span>,{" "}
-            <span className="font-mono text-[#9AA2B1]">write</span>,{" "}
-            <span className="font-mono text-[#9AA2B1]">bash</span>,{" "}
-            <span className="font-mono text-[#9AA2B1]">git_push</span>), and attach team{" "}
-            <span className="font-mono text-[#9AA2B1]">AGENTS.md</span> rules.
+            <span className="font-mono text-[var(--text-secondary)]">read</span>,{" "}
+            <span className="font-mono text-[var(--text-secondary)]">write</span>,{" "}
+            <span className="font-mono text-[var(--text-secondary)]">bash</span>,{" "}
+            <span className="font-mono text-[var(--text-secondary)]">git_push</span>), and attach team{" "}
+            <span className="font-mono text-[var(--text-secondary)]">AGENTS.md</span> rules.
           </p>
           <button
             type="button"
             onClick={openCreateDrawer}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white"
           >
             <Plus className="h-3.5 w-3.5" />
             Create First Group
@@ -406,32 +406,32 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
             return (
               <div
                 key={group.id}
-                className="overflow-hidden rounded-lg border border-white/[0.065] bg-[#0F1116]"
+                className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]"
               >
                 {/* Group Card Header */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.065] bg-[#111319] px-4 py-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] px-4 py-3">
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <h3 className="truncate text-[14px] font-semibold text-[#E8EAEF]">
+                    <h3 className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
                       {group.name}
                     </h3>
-                    <span className="rounded border border-white/[0.065] bg-[#0B0D11] px-1.5 py-0.5 font-mono text-[10.5px] text-[#687082]">
+                    <span className="rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-muted)]">
                       {group.id}
                     </span>
                     {group.created_at && (
-                      <span className="hidden font-mono text-[10.5px] text-[#687082] sm:inline">
+                      <span className="hidden font-mono text-[10.5px] text-[var(--text-muted)] sm:inline">
                         · {formatRelativeTime(group.created_at)}
                       </span>
                     )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="rounded-full border border-[#3B82F6]/35 bg-[#3B82F6]/[0.12] px-2.5 py-0.5 font-mono text-[10.5px] text-[#93C5FD]">
+                    <span className="rounded-full border border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-2.5 py-0.5 font-mono text-[10.5px] text-[var(--state-accent-text)]">
                       default: {group.default_tier_slug}
                     </span>
                     {group.allowed_tiers.map((slug) => (
                       <span
                         key={slug}
-                        className="rounded-full border border-white/[0.08] bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] text-[#9AA2B1]"
+                        className="rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]"
                       >
                         {slug}
                       </span>
@@ -440,14 +440,14 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                 </div>
 
                 {/* Group Body: Policy Ceilings + Rules & Members */}
-                <div className="grid grid-cols-1 divide-y divide-white/[0.065] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
+                <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] lg:grid-cols-12 lg:divide-x lg:divide-y-0">
                   {/* Left: Monotonic Approval Policy Ceilings */}
                   <div className="p-4 lg:col-span-6">
                     <div className="mb-2.5 flex items-center justify-between">
-                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                         Approval Policy Ceilings
                       </span>
-                      <span className="font-mono text-[10px] text-[#687082]">
+                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
                         Click tool to inspect
                       </span>
                     </div>
@@ -470,20 +470,20 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                             }
                             className={`flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-left transition-colors ${
                               isSelected
-                                ? "border-[#3B82F6]/40 bg-[#3B82F6]/[0.08]"
-                                : "border-transparent bg-[#0B0D11]/70 hover:border-white/[0.065] hover:bg-[#161921]/70"
+                                ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)]"
+                                : "border-transparent bg-[var(--bg-inset)] hover:border-[var(--border-hairline)] hover:bg-[var(--bg-surface)]"
                             }`}
                           >
                             <div className="flex min-w-0 items-center gap-2">
-                              <span className="font-mono text-[12px] font-medium text-[#E8EAEF]">
+                              <span className="font-mono text-[12px] font-medium text-[var(--text-primary)]">
                                 {tool.label}
                               </span>
-                              <span className="hidden truncate text-[11px] text-[#687082] sm:inline">
+                              <span className="hidden truncate text-[11px] text-[var(--text-muted)] sm:inline">
                                 {tool.description}
                               </span>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
-                              <ArrowRight className="h-3 w-3 text-[#4B5263]" />
+                              <ArrowRight className="h-3 w-3 text-[var(--text-faint)]" />
                               <span
                                 className={`inline-flex min-w-[54px] items-center justify-center rounded-full border px-2 py-0.5 font-mono text-[10.5px] font-medium ${decisionPillClass(
                                   decision,
@@ -498,15 +498,15 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                     </div>
 
                     {inspectedTool && (
-                      <div className="mt-2.5 rounded-md border border-white/[0.065] bg-[#0B0D11] px-3 py-2 text-[11px] text-[#9AA2B1]">
-                        <span className="font-mono font-medium text-[#E8EAEF]">
+                      <div className="mt-2.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 text-[11px] text-[var(--text-secondary)]">
+                        <span className="font-mono font-medium text-[var(--text-primary)]">
                           {inspectedTool.label}
                         </span>
                         :{" "}
                         {group.approval_policy?.[inspectedTool.key]
                           ? `Explicitly set to "${group.approval_policy[inspectedTool.key]}" on this group.`
                           : `Using baseline default "${inspectedTool.defaultDecision}".`}{" "}
-                        Developers in <span className="text-[#E8EAEF]">{group.name}</span> cannot
+                        Developers in <span className="text-[var(--text-primary)]">{group.name}</span> cannot
                         escalate past this ceiling.
                       </div>
                     )}
@@ -517,33 +517,33 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                     {/* Team Coding Rules preview */}
                     <div>
                       <div className="mb-2 flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
-                          <FileCode2 className="h-3.5 w-3.5 text-[#687082]" />
+                        <span className="inline-flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                          <FileCode2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                           Team Coding Rules (AGENTS.md)
                         </span>
-                        <span className="rounded bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#687082]">
+                        <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                           v{group.instructions_version || 1}
                         </span>
                       </div>
                       {group.instructions_md?.trim() ? (
-                        <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-md border border-white/[0.065] bg-[#0B0D11] p-2.5 font-mono text-[11.5px] leading-relaxed text-[#9AA2B1]">
+                        <pre className="max-h-36 overflow-y-auto whitespace-pre-wrap rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-2.5 font-mono text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
                           {group.instructions_md}
                         </pre>
                       ) : (
-                        <div className="rounded-md border border-dashed border-white/[0.065] bg-[#0B0D11]/50 px-3 py-4 text-[11.5px] text-[#687082]">
+                        <div className="rounded-md border border-dashed border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-4 text-[11.5px] text-[var(--text-muted)]">
                           No team-specific coding rules attached. Inherits org-wide AGENTS.md.
                         </div>
                       )}
                     </div>
 
                     {/* Add Group Member Inline Form */}
-                    <div className="border-t border-white/[0.065] pt-3.5">
+                    <div className="border-t border-[var(--border-hairline)] pt-3.5">
                       <div className="mb-1.5 flex items-center justify-between">
                         <label
                           htmlFor={`member-input-${group.id}`}
-                          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[#9AA2B1]"
+                          className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-secondary)]"
                         >
-                          <UserPlus className="h-3.5 w-3.5 text-[#687082]" />
+                          <UserPlus className="h-3.5 w-3.5 text-[var(--text-muted)]" />
                           Add Group Member
                         </label>
                         {me?.user.id && (
@@ -552,7 +552,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                             onClick={() =>
                               setMemberInputs((prev) => ({ ...prev, [group.id]: me.user.id }))
                             }
-                            className="font-mono text-[10.5px] text-[#3B82F6] hover:underline"
+                            className="font-mono text-[10.5px] text-[var(--state-accent-text)] hover:underline"
                           >
                             Use my ID
                           </button>
@@ -574,12 +574,12 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                             }))
                           }
                           placeholder="user_id (e.g. usr_...)"
-                          className="min-w-0 flex-1 rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                          className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                         />
                         <button
                           type="submit"
                           disabled={isAddingMember}
-                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-white/[0.1] bg-[#161921] px-3 py-1.5 text-[12px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A] disabled:opacity-50"
+                          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
                         >
                           {isAddingMember ? (
                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -593,7 +593,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                       {memberFeedback && (
                         <p
                           className={`mt-1.5 font-mono text-[11px] ${
-                            memberFeedback.kind === "ok" ? "text-[#22C55E]" : "text-[#EF4444]"
+                            memberFeedback.kind === "ok" ? "text-[var(--state-ok)]" : "text-[var(--state-err)]"
                           }`}
                         >
                           {memberFeedback.message}
@@ -609,38 +609,38 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
       )}
 
       {/* Personal Scoped Approval Allow Rules (Project & Always) */}
-      <section className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4">
+      <section className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-[13px] font-semibold text-[#E8EAEF]">
+            <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
               Saved Approval Allow Rules
             </h3>
-            <p className="mt-0.5 text-[11.5px] text-[#687082]">
-              Rules created via <span className="font-mono text-[#9AA2B1]">Allow for Project</span>{" "}
-              or <span className="font-mono text-[#9AA2B1]">Always Allow</span>. Safe read-only and
+            <p className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
+              Rules created via <span className="font-mono text-[var(--text-secondary)]">Allow for Project</span>{" "}
+              or <span className="font-mono text-[var(--text-secondary)]">Always Allow</span>. Safe read-only and
               test/build commands auto-allow by default; group{" "}
-              <span className="font-mono text-[#EF4444]">Deny</span> policies always take precedence.
+              <span className="font-mono text-[var(--state-err)]">Deny</span> policies always take precedence.
             </p>
           </div>
-          <span className="rounded bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[#9AA2B1]">
+          <span className="rounded bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
             {allowRules.length} saved
           </span>
         </div>
 
         {loadingRules ? (
-          <div className="mt-3 flex items-center gap-2 text-[11.5px] text-[#687082]">
+          <div className="mt-3 flex items-center gap-2 text-[11.5px] text-[var(--text-muted)]">
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
             Loading saved approval rules…
           </div>
         ) : allowRules.length === 0 ? (
-          <div className="mt-3 rounded-md border border-dashed border-white/[0.065] bg-[#0B0D11]/55 px-3 py-3 text-[11.5px] text-[#687082]">
+          <div className="mt-3 rounded-md border border-dashed border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-3 text-[11.5px] text-[var(--text-muted)]">
             No custom allow rules saved yet. Click{" "}
-            <span className="font-mono text-[#86EFAC]">Allow for Project</span> or{" "}
-            <span className="font-mono text-[#93C5FD]">Always Allow</span> on any approval hold card
+            <span className="font-mono text-[var(--state-ok-text)]">Allow for Project</span> or{" "}
+            <span className="font-mono text-[var(--state-accent-text)]">Always Allow</span> on any approval hold card
             to persist a rule here.
           </div>
         ) : (
-          <div className="mt-3 divide-y divide-white/[0.05] overflow-hidden rounded-md border border-white/[0.065] bg-[#0B0D11]">
+          <div className="mt-3 divide-y divide-[var(--border-hairline)] overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
             {allowRules.map((rule) => {
               const scopeLabel =
                 rule.scope_type === "workspace"
@@ -652,20 +652,20 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                   className="flex items-center justify-between gap-3 px-3 py-2 text-[11.5px]"
                 >
                   <div className="flex min-w-0 flex-wrap items-center gap-2">
-                    <span className="rounded bg-[#161921] border border-white/[0.08] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[#E8EAEF]">
+                    <span className="rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-1.5 py-0.5 font-mono text-[11px] font-medium text-[var(--text-primary)]">
                       {rule.tool}
                       {rule.command_prefix ? `: ${rule.command_prefix}` : ""}
                     </span>
                     <span
                       className={`rounded border px-1.5 py-0.5 font-mono text-[10px] ${
                         rule.scope_type === "workspace"
-                          ? "border-[#22C55E]/30 bg-[#22C55E]/10 text-[#86EFAC]"
-                          : "border-[#3B82F6]/30 bg-[#3B82F6]/10 text-[#93C5FD]"
+                          ? "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]"
+                          : "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
                       }`}
                     >
                       {scopeLabel}
                     </span>
-                    <span className="font-mono text-[10px] text-[#4B5263]">
+                    <span className="font-mono text-[10px] text-[var(--text-faint)]">
                       {formatRelativeTime(rule.created_at)}
                     </span>
                   </div>
@@ -673,7 +673,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                     type="button"
                     onClick={() => void handleRevokeRule(rule)}
                     disabled={deletingRuleId !== null}
-                    className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-white/[0.08] bg-[#161921] px-2 text-[11px] text-[#9AA2B1] transition-colors hover:border-[#EF4444]/35 hover:bg-[#EF4444]/10 hover:text-[#FCA5A5] disabled:opacity-45"
+                    className="inline-flex h-6 shrink-0 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--state-err-border)] hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)] disabled:opacity-45"
                   >
                     {deletingRuleId === rule.id ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -700,19 +700,19 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <div className="flex h-full w-full max-w-xl flex-col border-l border-white/[0.08] bg-[#0F1116]">
+          <div className="flex h-full w-full max-w-xl flex-col border-l border-[var(--border-subtle)] bg-[var(--bg-pane)]">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-white/[0.065] px-5 py-3.5">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-5 py-3.5">
               <div>
-                <h2 className="text-[14px] font-semibold text-[#E8EAEF]">Create New Group</h2>
-                <p className="text-[11.5px] text-[#687082]">
+                <h2 className="text-[14px] font-semibold text-[var(--text-primary)]">Create New Group</h2>
+                <p className="text-[11.5px] text-[var(--text-muted)]">
                   Define model tier permissions, monotonic tool ceilings, and team rules.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded p-1 text-[#9AA2B1] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 aria-label="Close drawer"
               >
                 <X className="h-4 w-4" />
@@ -727,7 +727,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
             >
               {/* Group Name */}
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-secondary)]">
                   Group Name
                 </label>
                 <input
@@ -736,13 +736,13 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                   value={groupName}
                   onChange={(e) => setGroupName(e.target.value)}
                   placeholder="e.g. Core Infrastructure"
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                 />
               </div>
 
               {/* Allowed Tiers Checkboxes */}
               <div>
-                <label className="mb-1.5 block text-[11.5px] font-medium text-[#9AA2B1]">
+                <label className="mb-1.5 block text-[11.5px] font-medium text-[var(--text-secondary)]">
                   Allowed Model Tiers
                 </label>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -753,8 +753,8 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                         key={tier.slug}
                         className={`flex cursor-pointer items-center gap-2 rounded-md border px-2.5 py-2 text-[12px] transition-colors ${
                           checked
-                            ? "border-[#3B82F6]/45 bg-[#3B82F6]/[0.1] text-[#E8EAEF]"
-                            : "border-white/[0.065] bg-[#0B0D11] text-[#9AA2B1] hover:border-white/[0.12]"
+                            ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-subtle)]"
                         }`}
                       >
                         <input
@@ -765,7 +765,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                         />
                         <div className="min-w-0">
                           <div className="truncate font-medium">{tier.name}</div>
-                          <div className="truncate font-mono text-[10px] text-[#687082]">
+                          <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
                             {tier.slug}
                           </div>
                         </div>
@@ -777,13 +777,13 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
 
               {/* Default Tier */}
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-secondary)]">
                   Default Model Tier
                 </label>
                 <select
                   value={defaultTierSlug}
                   onChange={(e) => setDefaultTierSlug(e.target.value)}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-3 py-2 font-mono text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 font-mono text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                 >
                   {allowedTiers.map((slug) => (
                     <option key={slug} value={slug}>
@@ -796,7 +796,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
               {/* Monotonic Approval Policy Ceilings Matrix */}
               <div>
                 <div className="mb-2 flex items-center justify-between">
-                  <label className="text-[11.5px] font-medium text-[#9AA2B1]">
+                  <label className="text-[11.5px] font-medium text-[var(--text-secondary)]">
                     Monotonic Approval Policy Ceilings
                   </label>
                   <div className="flex items-center gap-1">
@@ -811,7 +811,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                         key={p.id}
                         type="button"
                         onClick={() => applyPolicyPreset(p.id)}
-                        className="rounded border border-white/[0.065] bg-[#161921] px-2 py-0.5 text-[10.5px] text-[#9AA2B1] hover:border-white/[0.14] hover:text-[#E8EAEF]"
+                        className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 text-[10.5px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                       >
                         {p.label}
                       </button>
@@ -819,7 +819,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                   </div>
                 </div>
 
-                <div className="divide-y divide-white/[0.05] overflow-hidden rounded-md border border-white/[0.065] bg-[#0B0D11]">
+                <div className="divide-y divide-[var(--border-hairline)] overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
                   {POLICY_TOOLS.map((tool) => {
                     const current = approvalPolicy[tool.key] ?? tool.defaultDecision;
                     return (
@@ -828,22 +828,22 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                         className="flex items-center justify-between gap-3 px-3 py-2"
                       >
                         <div className="min-w-0">
-                          <div className="font-mono text-[12px] font-medium text-[#E8EAEF]">
+                          <div className="font-mono text-[12px] font-medium text-[var(--text-primary)]">
                             {tool.label}
                           </div>
-                          <div className="truncate text-[10.5px] text-[#687082]">
+                          <div className="truncate text-[10.5px] text-[var(--text-muted)]">
                             {tool.description}
                           </div>
                         </div>
-                        <div className="inline-flex shrink-0 rounded-md border border-white/[0.065] bg-[#0F1116] p-0.5">
+                        <div className="inline-flex shrink-0 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-0.5">
                           {(["allow", "ask", "deny"] as const).map((dec) => {
                             const active = current === dec;
                             const activeClass =
                               dec === "allow"
-                                ? "bg-[#22C55E]/[0.18] text-[#22C55E]"
+                                ? "bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
                                 : dec === "ask"
-                                  ? "bg-[#F59E0B]/[0.18] text-[#F59E0B]"
-                                  : "bg-[#EF4444]/[0.18] text-[#EF4444]";
+                                  ? "bg-[var(--state-warn-bg)] text-[var(--state-warn)]"
+                                  : "bg-[var(--state-err-bg)] text-[var(--state-err)]";
                             return (
                               <button
                                 key={dec}
@@ -852,7 +852,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                                   setApprovalPolicy((prev) => ({ ...prev, [tool.key]: dec }))
                                 }
                                 className={`rounded-[4px] px-2.5 py-1 font-mono text-[10.5px] font-medium transition-colors ${
-                                  active ? activeClass : "text-[#687082] hover:text-[#9AA2B1]"
+                                  active ? activeClass : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                                 }`}
                               >
                                 {decisionLabel(dec)}
@@ -868,7 +868,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
 
               {/* Team Coding Rules */}
               <div>
-                <label className="mb-1 block text-[11.5px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11.5px] font-medium text-[var(--text-secondary)]">
                   Team Coding Rules (AGENTS.md)
                 </label>
                 <textarea
@@ -876,23 +876,23 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                   value={instructionsMd}
                   onChange={(e) => setInstructionsMd(e.target.value)}
                   placeholder="# Team instructions&#10;- Require unit tests for every modified handler&#10;- Never commit credentials or .env files"
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] p-2.5 font-mono text-[12px] leading-relaxed text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 font-mono text-[12px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                 />
               </div>
 
               {createError && (
-                <div className="rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+                <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                   {createError}
                 </div>
               )}
             </form>
 
             {/* Drawer Footer */}
-            <div className="flex items-center justify-end gap-2 border-t border-white/[0.065] px-5 py-3">
+            <div className="flex items-center justify-end gap-2 border-t border-[var(--border-hairline)] px-5 py-3">
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
-                className="rounded-md border border-white/[0.08] bg-[#161921] px-3 py-1.5 text-[12px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
@@ -900,7 +900,7 @@ export const GroupsPolicyPanel: React.FC<GroupsPolicyPanelProps> = ({
                 type="submit"
                 form="create-group-form"
                 disabled={creating}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white disabled:opacity-50"
               >
                 {creating ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

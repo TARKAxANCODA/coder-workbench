@@ -302,23 +302,23 @@ export const AdminConsoleView: React.FC = () => {
   // Role Guard for non-admin roles (developer, viewer, unauthenticated)
   if (!canAccessAdmin) {
     return (
-      <div className="flex h-full w-full items-center justify-center bg-[#090A0D] p-6">
-        <div className="w-full max-w-md rounded-lg border border-white/[0.065] bg-[#0F1116] p-6">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/[0.1] text-[#F59E0B]">
+      <div className="flex h-full w-full items-center justify-center bg-[var(--bg-canvas)] p-6">
+        <div className="w-full max-w-md rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-6">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn)]">
             <ShieldAlert className="h-5 w-5" />
           </div>
-          <h1 className="mt-4 text-[16px] font-semibold tracking-tight text-[#E8EAEF]">
+          <h1 className="mt-4 text-[16px] font-semibold tracking-tight text-[var(--text-primary)]">
             Admin access required
           </h1>
-          <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#9AA2B1]">
+          <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
             Governance controls for budgets, teams, model tiers, BYOK providers, and org memory
-            require a <span className="font-mono text-[#E8EAEF]">tenant_admin</span> or{" "}
-            <span className="font-mono text-[#E8EAEF]">group_admin</span> role.
+            require a <span className="font-mono text-[var(--text-primary)]">tenant_admin</span> or{" "}
+            <span className="font-mono text-[var(--text-primary)]">group_admin</span> role.
           </p>
           {me?.user && (
-            <div className="mt-4 flex items-center justify-between rounded-md border border-white/[0.065] bg-[#0B0D11] px-3 py-2 text-[11.5px]">
-              <span className="truncate text-[#9AA2B1]">{me.user.email || me.user.display_name}</span>
-              <span className="rounded border border-white/[0.08] bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] text-[#9AA2B1]">
+            <div className="mt-4 flex items-center justify-between rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 text-[11.5px]">
+              <span className="truncate text-[var(--text-secondary)]">{me.user.email || me.user.display_name}</span>
+              <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
                 {me.user.role}
               </span>
             </div>
@@ -327,7 +327,7 @@ export const AdminConsoleView: React.FC = () => {
             <button
               type="button"
               onClick={() => setActiveView("swarm")}
-              className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-2 text-[12px] font-medium text-[#090A0D] transition-colors hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-2 text-[12px] font-medium text-[var(--bg-canvas)] transition-colors hover:bg-white"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               Return to Swarm
@@ -345,22 +345,22 @@ export const AdminConsoleView: React.FC = () => {
       : 135;
 
   return (
-    <div className="flex h-full w-full min-w-0 overflow-hidden bg-[#090A0D] text-[#E8EAEF]">
+    <div className="flex h-full w-full min-w-0 overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Left Sub-Navigation Rail */}
-      <aside className="flex w-56 shrink-0 flex-col border-r border-white/[0.065] bg-[#0F1116]">
+      <aside className="flex w-56 shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-pane)]">
         {/* Role & Tenant Badge */}
-        <div className="border-b border-white/[0.065] p-3.5">
+        <div className="border-b border-[var(--border-hairline)] p-3.5">
           <div
-            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-white/[0.09] bg-[#161921] px-2.5 py-1 text-[11px] font-medium text-[#E8EAEF]"
+            className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-primary)]"
             title={`${roleLabel} · ${tenantDisplayName}`}
           >
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E]" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--state-ok)]" />
             <span className="truncate">
               {roleLabel} · {tenantDisplayName}
             </span>
           </div>
           {effectiveTenant?.slug && (
-            <div className="mt-2 flex items-center justify-between px-1 font-mono text-[10px] text-[#687082]">
+            <div className="mt-2 flex items-center justify-between px-1 font-mono text-[10px] text-[var(--text-muted)]">
               <span className="truncate">{effectiveTenant.slug}</span>
               <span className="shrink-0 tabular-nums">
                 {effectiveTenant.billing_currency || "USD"}
@@ -380,36 +380,36 @@ export const AdminConsoleView: React.FC = () => {
             if (!loading) {
               if (sectionId === "budgets") {
                 badge = (
-                  <span className="font-mono text-[10px] tabular-nums text-[#687082]">
+                  <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                     {budgets.length}
                   </span>
                 );
               } else if (sectionId === "groups") {
                 badge = (
-                  <span className="font-mono text-[10px] tabular-nums text-[#687082]">
+                  <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                     {groups.length}
                   </span>
                 );
               } else if (sectionId === "tiers") {
                 badge = (
-                  <span className="font-mono text-[10px] tabular-nums text-[#687082]">
+                  <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                     {tiers.length}
                   </span>
                 );
               } else if (sectionId === "rules") {
                 badge = (
-                  <span className="font-mono text-[10px] tabular-nums text-[#687082]">
+                  <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                     v{effectiveTenant?.instructions_version ?? 1}
                   </span>
                 );
               } else if (sectionId === "memory") {
                 badge =
                   taintedMemoryCount > 0 ? (
-                    <span className="rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/[0.14] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#F59E0B]">
+                    <span className="rounded-full border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--state-warn)]">
                       {taintedMemoryCount}
                     </span>
                   ) : (
-                    <span className="font-mono text-[10px] tabular-nums text-[#687082]">
+                    <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                       {memoryNotes.length}
                     </span>
                   );
@@ -423,14 +423,14 @@ export const AdminConsoleView: React.FC = () => {
                 onClick={() => setActiveSection(sectionId)}
                 className={`flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-[12.5px] transition-colors ${
                   active
-                    ? "border border-white/[0.08] bg-[#161921] font-medium text-[#E8EAEF]"
-                    : "border border-transparent text-[#9AA2B1] hover:bg-[#161921]/50 hover:text-[#E8EAEF]"
+                    ? "border border-[var(--border-subtle)] bg-[var(--bg-surface)] font-medium text-[var(--text-primary)]"
+                    : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span className="flex min-w-0 items-center gap-2">
                   <Icon
                     className={`h-3.5 w-3.5 shrink-0 ${
-                      active ? "text-[#E8EAEF]" : "text-[#687082]"
+                      active ? "text-[var(--text-primary)]" : "text-[var(--text-muted)]"
                     }`}
                   />
                   <span className="truncate">{item.label}</span>
@@ -442,30 +442,30 @@ export const AdminConsoleView: React.FC = () => {
         </nav>
 
         {/* Bottom Governance Posture Footer */}
-        <div className="space-y-1.5 border-t border-white/[0.065] bg-[#0B0D11]/60 p-3 text-[10.5px]">
-          <div className="flex items-center justify-between font-mono tabular-nums text-[#687082]">
+        <div className="space-y-1.5 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3 text-[10.5px]">
+          <div className="flex items-center justify-between font-mono tabular-nums text-[var(--text-muted)]">
             <span>FX Parity</span>
-            <span className="text-[#9AA2B1]">
+            <span className="text-[var(--text-secondary)]">
               1 USD = {fxRate.toFixed(fxRate % 1 === 0 ? 0 : 2)} NPR
             </span>
           </div>
-          <div className="flex items-center justify-between text-[#687082]">
+          <div className="flex items-center justify-between text-[var(--text-muted)]">
             <span>Org Memory</span>
             <span
               className={`font-mono ${
                 effectiveTenant?.features?.org_memory_enabled
-                  ? "text-[#22C55E]"
-                  : "text-[#687082]"
+                  ? "text-[var(--state-ok)]"
+                  : "text-[var(--text-muted)]"
               }`}
             >
               {effectiveTenant?.features?.org_memory_enabled ? "ON" : "OFF"}
             </span>
           </div>
-          <div className="flex items-center justify-between text-[#687082]">
+          <div className="flex items-center justify-between text-[var(--text-muted)]">
             <span>BYOK Vault</span>
             <span
               className={`font-mono ${
-                effectiveTenant?.features?.byok_enabled ? "text-[#22C55E]" : "text-[#687082]"
+                effectiveTenant?.features?.byok_enabled ? "text-[var(--state-ok)]" : "text-[var(--text-muted)]"
               }`}
             >
               {effectiveTenant?.features?.byok_enabled ? "ON" : "OFF"}
@@ -477,13 +477,13 @@ export const AdminConsoleView: React.FC = () => {
       {/* Main Admin Stage */}
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Top Header Bar */}
-        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/[0.065] bg-[#090A0D] px-6 py-3.5">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] bg-[var(--bg-canvas)] px-6 py-3.5">
           <div className="min-w-0">
-            <h1 className="truncate text-[16px] font-semibold tracking-[-0.015em] text-[#E8EAEF]">
+            <h1 className="truncate text-[16px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               Budgets, Model Tiers &amp; Team Governance
             </h1>
-            <p className="mt-0.5 truncate text-[12px] text-[#9AA2B1]">
-              <span className="font-medium text-[#E8EAEF]">{activeMeta.label}</span>
+            <p className="mt-0.5 truncate text-[12px] text-[var(--text-secondary)]">
+              <span className="font-medium text-[var(--text-primary)]">{activeMeta.label}</span>
               {" — "}
               {activeMeta.subtitle}
             </p>
@@ -494,7 +494,7 @@ export const AdminConsoleView: React.FC = () => {
             <div
               role="group"
               aria-label="Display currency"
-              className="inline-flex items-center rounded-md border border-white/[0.08] bg-[#161921] p-0.5"
+              className="inline-flex items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-0.5"
             >
               {(["NPR", "USD"] as const).map((curr) => {
                 const selected = displayCurrency === curr;
@@ -509,8 +509,8 @@ export const AdminConsoleView: React.FC = () => {
                     }}
                     className={`rounded-[4px] px-2.5 py-1 font-mono text-[11px] font-medium transition-colors ${
                       selected
-                        ? "bg-[#212633] text-[#E8EAEF]"
-                        : "text-[#687082] hover:text-[#9AA2B1]"
+                        ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                        : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                     }`}
                   >
                     {curr}
@@ -524,7 +524,7 @@ export const AdminConsoleView: React.FC = () => {
               type="button"
               disabled={refreshing || loading}
               onClick={() => void loadAllAdminData(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 py-1.5 text-[12px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />
               Refresh
@@ -537,23 +537,23 @@ export const AdminConsoleView: React.FC = () => {
           <div className="mx-auto max-w-[1280px] space-y-5">
             {/* Error Banner */}
             {errorBanner && (
-              <div className="flex items-start justify-between gap-3 rounded-lg border border-[#EF4444]/30 bg-[#EF4444]/[0.08] px-4 py-3 text-[12px] text-[#FCA5A5]">
+              <div className="flex items-start justify-between gap-3 rounded-lg border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-4 py-3 text-[12px] text-[var(--state-err-text)]">
                 <div className="flex items-start gap-2.5">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--state-err)]" />
                   <span>{errorBanner}</span>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <button
                     type="button"
                     onClick={() => void loadAllAdminData(true)}
-                    className="rounded border border-[#EF4444]/35 bg-[#EF4444]/[0.12] px-2 py-0.5 text-[11px] text-[#FCA5A5] hover:bg-[#EF4444]/[0.2]"
+                    className="rounded border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 py-0.5 text-[11px] text-[var(--state-err-text)] hover:bg-[var(--state-err-bg)]"
                   >
                     Retry
                   </button>
                   <button
                     type="button"
                     onClick={() => setErrorBanner(null)}
-                    className="rounded p-0.5 text-[#FCA5A5] hover:bg-[#EF4444]/20"
+                    className="rounded p-0.5 text-[var(--state-err-text)] hover:bg-[var(--state-err-bg)]"
                     aria-label="Dismiss error"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -569,19 +569,19 @@ export const AdminConsoleView: React.FC = () => {
                   {[0, 1, 2].map((i) => (
                     <div
                       key={i}
-                      className="h-28 rounded-lg border border-white/[0.065] bg-[#0F1116] p-4"
+                      className="h-28 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4"
                     >
-                      <div className="h-3 w-28 rounded bg-white/[0.06]" />
-                      <div className="mt-3 h-6 w-40 rounded bg-white/[0.08]" />
-                      <div className="mt-4 h-2 w-full rounded-full bg-white/[0.05]" />
+                      <div className="h-3 w-28 rounded bg-[var(--hover-wash)]" />
+                      <div className="mt-3 h-6 w-40 rounded bg-[var(--hover-wash-strong)]" />
+                      <div className="mt-4 h-2 w-full rounded-full bg-[var(--hover-wash)]" />
                     </div>
                   ))}
                 </div>
-                <div className="h-64 rounded-lg border border-white/[0.065] bg-[#0F1116] p-4">
-                  <div className="h-3 w-36 rounded bg-white/[0.06]" />
+                <div className="h-64 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4">
+                  <div className="h-3 w-36 rounded bg-[var(--hover-wash)]" />
                   <div className="mt-4 space-y-2.5">
                     {[0, 1, 2, 3].map((i) => (
-                      <div key={i} className="h-9 rounded bg-white/[0.04]" />
+                      <div key={i} className="h-9 rounded bg-[var(--hover-wash)]" />
                     ))}
                   </div>
                 </div>

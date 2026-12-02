@@ -17,12 +17,17 @@ export type ThreadState =
 
 export type SwarmStatus = "active" | "paused" | "completed";
 export type SwarmTaskStatus =
+  | "backlog"
   | "queued"
   | "running"
   | "waiting_approval"
+  | "in_review"
   | "ready"
   | "merged"
   | "failed";
+
+export type TicketScope = "architecture" | "feature" | "function" | "verify";
+export type IntelligenceTier = "tech_lead" | "squad_lead" | "fn_worker";
 
 export type SwarmMessageKind =
   | "assignment"
@@ -185,10 +190,13 @@ export interface AgentProfile {
   description: string;
   version: number;
   default_tier_slug: string;
-  default_worktree: "shared" | "worktree";
+  default_model?: string;
+  intelligence_class?: "frontier" | "flash" | "micro" | string;
+  default_worktree: "shared" | "worktree" | "inherit_parent";
   role_prompt: string;
   tool_policy_override?: Record<string, string>;
   can_spawn_subagents: boolean;
+  allowed_child_roles?: string[];
   read_only: boolean;
   max_steps: number;
   max_usd: number;
@@ -217,12 +225,39 @@ export interface Thread {
   created_at?: string;
 }
 
+export type SwarmMergePolicy = "human_only" | "lead_auto_merge";
+export type PRStatus = "draft" | "open" | "changes_requested" | "approved" | "merged";
+
+export interface AgentSkill {
+  id: string;
+  tenant_id?: string;
+  name: string;
+  description: string;
+  applies_to_roles: string[];
+  content_md: string;
+  version: number;
+  builtin: boolean;
+  updated_at?: string;
+}
+
 export interface SwarmTask {
   id: string;
   title: string;
+  description?: string;
+  acceptance_criteria?: string[];
+  owned_files?: string[];
+  scope?: TicketScope | string;
+  intelligence_tier?: IntelligenceTier | string;
+  model_hint?: string;
+  parent_task_id?: string;
   thread_id?: string;
+  branch?: string;
+  pr_status?: PRStatus | string;
+  added_lines?: number;
+  removed_lines?: number;
   depends_on?: string[];
   status: SwarmTaskStatus;
+  review_note?: string;
 }
 
 export interface Swarm {
@@ -232,6 +267,7 @@ export interface Swarm {
   title: string;
   goal?: string;
   target_branch: string;
+  merge_policy?: SwarmMergePolicy | string;
   status: SwarmStatus;
   tasks?: SwarmTask[];
   updated_at: string;

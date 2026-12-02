@@ -117,18 +117,18 @@ export const FeedbackCaptureModal: React.FC = () => {
     >
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="w-full max-w-[460px] rounded-xl border border-white/[0.1] bg-[#141720] shadow-[0_24px_64px_rgba(0,0,0,0.7)] overflow-hidden"
+        className="w-full max-w-[460px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-white/[0.065] bg-[#0F1116] px-4 py-3">
+        <div className="flex items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-4 py-3">
           <div className="flex items-center gap-2">
-            <Bug className="h-3.5 w-3.5 text-[#3B82F6]" />
-            <span className="text-[12.5px] font-semibold text-[#E8EAEF]">Pin Live Feedback</span>
+            <Bug className="h-3.5 w-3.5 text-[var(--state-accent-text)]" />
+            <span className="text-[12.5px] font-semibold text-[var(--text-primary)]">Pin Live Feedback</span>
             <span className="kbd">⌘⇧F</span>
           </div>
           <button
             type="button"
             onClick={() => setFeedbackOpen(false)}
-            className="rounded p-1 text-[#687082] hover:bg-white/[0.06] hover:text-[#E8EAEF]"
+            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
             aria-label="Close feedback capture"
           >
             <X className="h-3.5 w-3.5" />
@@ -151,8 +151,8 @@ export const FeedbackCaptureModal: React.FC = () => {
                 onClick={() => setKind(opt.id)}
                 className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11.5px] font-medium transition-colors ${
                   kind === opt.id
-                    ? "border-[#3B82F6]/50 bg-[#3B82F6]/15 text-[#93C5FD]"
-                    : "border-white/[0.065] bg-[#0B0D11] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                    ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                    : "border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 {opt.icon}
@@ -174,24 +174,24 @@ export const FeedbackCaptureModal: React.FC = () => {
               }
             }}
             placeholder="Describe what felt clunky, broke, or should work differently here..."
-            className="w-full resize-none rounded-lg border border-white/[0.09] bg-[#0B0D11] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#687082] focus:border-[#3B82F6]/60 focus:outline-none"
+            className="w-full resize-none rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--state-accent-border)] focus:outline-none"
           />
 
           {/* Auto-captured context strip */}
-          <div className="rounded-lg border border-white/[0.06] bg-[#0B0D11]/80 px-3 py-2 font-mono text-[10.5px] text-[#9AA2B1] space-y-1">
+          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 font-mono text-[10.5px] text-[var(--text-secondary)] space-y-1">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate">
-                view:<span className="text-[#E8EAEF]">{activeView}</span>
+                view:<span className="text-[var(--text-primary)]">{activeView}</span>
                 {activeWorkspace ? ` · space:${activeWorkspace.name}` : ""}
                 {activeThread ? ` · ${activeThread.git_branch || activeThread.title}` : ""}
               </span>
               {selectedPreviewPort && (
-                <span className="shrink-0 text-[#60A5FA]">:{selectedPreviewPort}</span>
+                <span className="shrink-0 text-[var(--state-accent-text)]">:{selectedPreviewPort}</span>
               )}
             </div>
-            <div className="flex items-center justify-between text-[#687082]">
+            <div className="flex items-center justify-between text-[var(--text-muted)]">
               <span>Saves to .dev-feedback/log.jsonl</span>
-              <span className={errorCount > 0 ? "text-[#F59E0B]" : ""}>
+              <span className={errorCount > 0 ? "text-[var(--state-warn)]" : ""}>
                 {errorCount} recent {errorCount === 1 ? "error" : "errors"} attached
               </span>
             </div>
@@ -201,14 +201,14 @@ export const FeedbackCaptureModal: React.FC = () => {
             <button
               type="button"
               onClick={() => setFeedbackOpen(false)}
-              className="h-7 rounded-md border border-white/[0.08] bg-[#161921] px-3 text-[11.5px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+              className="h-7 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!note.trim() || saving}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#3B82F6] px-3 text-[11.5px] font-medium text-white hover:bg-[#2563EB] disabled:opacity-45"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-3 text-[11.5px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-45"
             >
               {saving && <Loader2 className="h-3 w-3 animate-spin" />}
               <span>Save Snapshot</span>

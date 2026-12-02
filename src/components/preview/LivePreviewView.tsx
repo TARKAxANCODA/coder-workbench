@@ -30,6 +30,7 @@ import {
   X,
 } from "lucide-react";
 import { ApiError, type CoderApiClient } from "../../lib/api";
+import { getPreferredDefaultTier } from "../../lib/format";
 import type { PreviewPortInfo, PreviewTokenResp } from "../../lib/types";
 import { useWorkbench } from "../../state/store";
 import { AddNodeDrawer } from "./AddNodeDrawer";
@@ -432,6 +433,8 @@ export const LivePreviewView: React.FC = () => {
     activeWorkspace,
     activeThread,
     runners,
+    refreshRunners,
+    refreshWorkspaces,
     previewPortsByRunnerId,
     previewsByWorkspaceId,
     refreshWorkspacePorts,
@@ -824,11 +827,40 @@ export const LivePreviewView: React.FC = () => {
     return composePreviewUrl(secondarySession.resolvedBaseUrl, effectiveSecondaryPath);
   }, [secondarySession.resolvedBaseUrl, effectiveSecondaryPath]);
 
+  // Receive early runtime/module errors posted by the injected preview bridge script
+  useEffect(() => {
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data as
+        | { type?: string; level?: ConsoleLevel; message?: string }
+        | null
+        | undefined;
+      if (!data || data.type !== "__workbench_preview_console" || !data.message) return;
+      const lvl: ConsoleLevel =
+        data.level === "error" || data.level === "warn" || data.level === "nav" ? data.level : "log";
+      setConsoleEntries((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && last.level === lvl && last.message === data.message) return prev;
+        return [
+          ...prev.slice(-149),
+          {
+            id: `c_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            level: lvl,
+            message: data.message!,
+            time: formatClock(new Date()),
+          },
+        ];
+      });
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
   // Track iframe load start timestamp whenever primary URL or reload nonce changes
   useEffect(() => {
     if (primaryIframeUrl) {
       loadStartRef.current = performance.now();
       setIframeLoading(true);
+      setConsoleEntries((prev) => prev.filter((e) => e.level === "nav"));
     } else {
       setIframeLoading(false);
     }
@@ -1357,6 +1389,52 @@ export const LivePreviewView: React.FC = () => {
   }, [selectedTarget]);
 
   // Console stats & filtering
+  const latestPreviewError = useMemo(() => {
+    for (let i = consoleEntries.length - 1; i >= 0; i--) {
+      if (consoleEntries[i].level === "error") return consoleEntries[i];
+    }
+    return null;
+  }, [consoleEntries]);
+  const [sendingPreviewFix, setSendingPreviewFix] = useState(false);
+
+  const handleSendPreviewErrorsToAgent = useCallback(async () => {
+    if (!activeThread || sendingPreviewFix) return;
+    const errs = consoleEntries
+      .filter((c) => c.level === "error")
+      .slice(-5)
+      .map((c) => `- [${c.time}] ${c.message}`);
+    if (errs.length === 0) return;
+    setSendingPreviewFix(true);
+    try {
+      const prompt = [
+        `[Live Preview Runtime Error on :${activePort ?? "?"}${currentSubpath}]`,
+        "The live preview threw the following browser runtime error(s):",
+        ...errs,
+        "",
+        "Please diagnose and fix the root cause in this worktree, then verify the fix.",
+      ].join("\n");
+      const res = await dispatchPrompt(activeThread.id, prompt, { delivery: "queue" });
+      if (res) {
+        pushToast({
+          kind: "success",
+          title: `Sent runtime error to ${activeThread.title}`,
+          detail: latestPreviewError?.message.slice(0, 90),
+        });
+      }
+    } finally {
+      setSendingPreviewFix(false);
+    }
+  }, [
+    activeThread,
+    sendingPreviewFix,
+    consoleEntries,
+    activePort,
+    currentSubpath,
+    dispatchPrompt,
+    pushToast,
+    latestPreviewError,
+  ]);
+
   const errorCount = useMemo(
     () => consoleEntries.filter((c) => c.level === "error").length,
     [consoleEntries],
@@ -1371,7 +1449,10 @@ export const LivePreviewView: React.FC = () => {
   }, [consoleEntries, consoleFilter]);
 
   const activeTierDisplay = useMemo(() => {
-    const slug = activeThread?.selected_tier_slug || me?.tiers[0]?.slug || "standard";
+    const slug =
+      activeThread?.selected_tier_slug ||
+      getPreferredDefaultTier(me?.tiers)?.slug ||
+      "standard";
     const tierObj = me?.tiers.find((t) => t.slug === slug);
     const tierLabel = tierObj?.display_name || slug;
     const modelLabel = activeThread?.selected_model || tierObj?.default_model || "";
@@ -1404,32 +1485,32 @@ export const LivePreviewView: React.FC = () => {
   }, [viewport]);
 
   return (
-    <div className="flex h-full min-h-0 flex-1 flex-col bg-[#090A0D] text-[#E8EAEF]">
+    <div className="flex h-full min-h-0 flex-1 flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Top Target Switcher Row (Honest targets: Browser | Linux Desktop | + Add Node) */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-white/[0.065] bg-[#0F1116] px-3">
+      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
         <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[12px] font-medium text-[#CBD5E1]">
+          <span className="truncate text-[12px] font-medium text-[var(--text-primary)]">
             {activeWorkspace ? activeWorkspace.name : "No Workspace"}
           </span>
           {activeThread?.git_branch && (
-            <span className="hidden sm:inline-flex max-w-[180px] truncate items-center rounded border border-white/[0.07] bg-[#161921] px-1.5 py-0.5 font-mono text-[10.5px] text-[#9AA2B1]">
+            <span className="hidden sm:inline-flex max-w-[180px] truncate items-center rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
               {activeThread.git_branch}
             </span>
           )}
           {activeWorkspace && (
             <span
               className={`hidden md:inline-flex items-center gap-1 font-mono text-[10.5px] ${
-                isRunnerOffline ? "text-[#EF4444]" : "text-[#687082]"
+                isRunnerOffline ? "text-[var(--state-err)]" : "text-[var(--text-muted)]"
               }`}
               title={`Runner status: ${runnerStatus}`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   isRunnerOffline
-                    ? "bg-[#EF4444]"
+                    ? "bg-[var(--state-err)]"
                     : runnerStatus === "online"
-                      ? "bg-[#22C55E]"
-                      : "bg-[#F59E0B]"
+                      ? "bg-[var(--state-ok)]"
+                      : "bg-[var(--state-warn)]"
                 }`}
               />
               <span>{runnerInfo?.name || runnerStatus}</span>
@@ -1439,20 +1520,20 @@ export const LivePreviewView: React.FC = () => {
 
         {/* Honest Target Switcher Pills */}
         <div className="flex shrink-0 items-center gap-1">
-          <div className="flex items-center rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5">
+          <div className="flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
             <button
               type="button"
               onClick={() => setTarget("browser")}
               className={`inline-flex h-6 items-center gap-1.5 rounded px-2.5 text-[11.5px] font-medium transition-colors ${
                 target === "browser"
-                  ? "bg-[#161921] text-[#E8EAEF] ring-1 ring-inset ring-white/[0.08]"
-                  : "text-[#9AA2B1] hover:text-[#E8EAEF]"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] ring-1 ring-inset ring-white/[0.08]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <Globe className="h-3 w-3 text-[#3B82F6]" />
+              <Globe className="h-3 w-3 text-[var(--state-accent-text)]" />
               <span>Browser</span>
               {activePort && !isRunnerOffline && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
               )}
             </button>
 
@@ -1461,14 +1542,14 @@ export const LivePreviewView: React.FC = () => {
               onClick={() => setTarget("linux")}
               className={`inline-flex h-6 items-center gap-1.5 rounded px-2.5 text-[11.5px] font-medium transition-colors ${
                 target === "linux"
-                  ? "bg-[#161921] text-[#E8EAEF] ring-1 ring-inset ring-white/[0.08]"
-                  : "text-[#9AA2B1] hover:text-[#E8EAEF]"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] ring-1 ring-inset ring-white/[0.08]"
+                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               }`}
             >
-              <Monitor className="h-3 w-3 text-[#9AA2B1]" />
+              <Monitor className="h-3 w-3 text-[var(--text-secondary)]" />
               <span>Linux Desktop</span>
               {linuxDesktopUrl.trim() && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+                <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
               )}
             </button>
           </div>
@@ -1476,9 +1557,9 @@ export const LivePreviewView: React.FC = () => {
           <button
             type="button"
             onClick={() => setAddNodeOpen(true)}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-white/[0.08] bg-[#161921] px-2 text-[11.5px] font-medium text-[#CBD5E1] transition-colors hover:border-white/[0.15] hover:bg-[#1C202A] hover:text-[#E8EAEF]"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
           >
-            <Plus className="h-3 w-3 text-[#9AA2B1]" />
+            <Plus className="h-3 w-3 text-[var(--text-secondary)]" />
             <span>Add Node</span>
           </button>
         </div>
@@ -1490,14 +1571,21 @@ export const LivePreviewView: React.FC = () => {
       ) : (
         <>
           {/* Browser Toolbar */}
-          <div className="flex min-h-[40px] shrink-0 flex-wrap items-center gap-1.5 border-b border-white/[0.065] bg-[#0F1116] px-2.5 py-1.5">
+          <div className="flex min-h-[42px] shrink-0 flex-wrap items-center gap-2 border-b-[1.5px] border-[var(--border-ink)] bg-[var(--bg-pane)] px-3 py-1.5">
+            {/* Signature Studio Window Dots */}
+            <div className="window-dots shrink-0 mr-1" aria-hidden="true">
+              <span className="window-dot window-dot-coral" />
+              <span className="window-dot window-dot-butter" />
+              <span className="window-dot window-dot-lilac" />
+            </div>
+
             {/* Back / Forward / Reload */}
             <div className="flex shrink-0 items-center gap-0.5">
               <button
                 type="button"
                 onClick={handleBack}
                 disabled={!canGoBack}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35 disabled:hover:bg-transparent"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:hover:bg-transparent"
                 title="Back"
                 aria-label="Back"
               >
@@ -1507,7 +1595,7 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={handleForward}
                 disabled={!canGoForward}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35 disabled:hover:bg-transparent"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:hover:bg-transparent"
                 title="Forward"
                 aria-label="Forward"
               >
@@ -1517,7 +1605,7 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={handleReload}
                 disabled={!activePort}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35"
+                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
                 title="Reload preview"
                 aria-label="Reload preview"
               >
@@ -1530,7 +1618,7 @@ export const LivePreviewView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setPortDropdownOpen((v) => !v)}
-                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] transition-colors hover:border-white/[0.15] hover:bg-[#1C202A]"
+                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]"
                 title={
                   activePortInfo?.branch
                     ? `Port :${activePort} (${activePortInfo.branch}${activePortInfo.managed ? " · managed" : ""})`
@@ -1540,32 +1628,32 @@ export const LivePreviewView: React.FC = () => {
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     activePort && discoveredPorts.includes(activePort)
-                      ? "bg-[#22C55E]"
+                      ? "bg-[var(--state-ok)]"
                       : activePort
-                        ? "bg-[#3B82F6]"
-                        : "bg-[#687082]"
+                        ? "bg-[var(--accent-cobalt)]"
+                        : "bg-[var(--text-muted)]"
                   }`}
                 />
                 <span>{activePort ? `:${activePort}` : "Port"}</span>
                 {activePortInfo?.branch && (
-                  <span className="hidden md:inline max-w-[96px] truncate rounded bg-white/[0.05] px-1 py-0.5 text-[10px] text-[#9AA2B1]">
+                  <span className="hidden md:inline max-w-[96px] truncate rounded bg-[var(--hover-wash)] px-1 py-0.5 text-[10px] text-[var(--text-secondary)]">
                     {activePortInfo.branch}
                   </span>
                 )}
-                <ChevronDown className="h-3 w-3 text-[#687082]" />
+                <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
               </button>
 
               {portDropdownOpen && (
-                <div className="absolute left-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-white/[0.1] bg-[#0F1116] p-2 shadow-[0_12px_32px_rgba(0,0,0,0.65)]">
+                <div className="absolute left-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-pane)] p-2 shadow-[var(--shadow-popover)]">
                   <div className="mb-1.5 flex items-center justify-between px-1">
-                    <span className="text-[10.5px] font-medium uppercase tracking-wider text-[#687082]">
+                    <span className="text-[10.5px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                       Workspace Ports
                     </span>
                     <button
                       type="button"
                       onClick={() => void scanWorkspacePorts(false)}
                       disabled={isScanningPorts || !activeWorkspace}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[#9AA2B1] hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-40"
+                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-40"
                     >
                       <RefreshCw className={`h-2.5 w-2.5 ${isScanningPorts ? "animate-spin" : ""}`} />
                       Scan
@@ -1588,20 +1676,20 @@ export const LivePreviewView: React.FC = () => {
                             onClick={() => selectPrimaryPort(port)}
                             className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono text-[11.5px] tabular-nums transition-colors ${
                               isActive
-                                ? "bg-[#3B82F6]/15 text-[#E8EAEF]"
-                                : "text-[#CBD5E1] hover:bg-[#161921]"
+                                ? "bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                                : "text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
                             }`}
                           >
                             <span className="flex min-w-0 items-center gap-1.5">
                               <span
                                 className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                  isLive ? "bg-[#22C55E]" : "bg-[#3B82F6]"
+                                  isLive ? "bg-[var(--state-ok)]" : "bg-[var(--accent-cobalt)]"
                                 }`}
                               />
                               <span className="shrink-0">:{port}</span>
                               {info?.branch && (
                                 <span
-                                  className="truncate text-[10px] text-[#9AA2B1]"
+                                  className="truncate text-[10px] text-[var(--text-secondary)]"
                                   title={info.cwd || info.branch}
                                 >
                                   · {info.branch}
@@ -1610,11 +1698,11 @@ export const LivePreviewView: React.FC = () => {
                             </span>
                             <span className="flex shrink-0 items-center gap-1">
                               {isCurrentBranch && (
-                                <span className="rounded bg-[#3B82F6]/20 px-1 py-0.5 text-[9.5px] text-[#93C5FD]">
+                                <span className="rounded bg-[var(--state-accent-bg)] px-1 py-0.5 text-[9.5px] text-[var(--state-accent-text)]">
                                   active
                                 </span>
                               )}
-                              <span className="text-[10px] text-[#687082]">
+                              <span className="text-[10px] text-[var(--text-muted)]">
                                 {info?.managed ? "managed" : isLive ? "listening" : "manual"}
                               </span>
                             </span>
@@ -1623,18 +1711,18 @@ export const LivePreviewView: React.FC = () => {
                       })}
                     </div>
                   ) : (
-                    <div className="px-2 py-2 text-[11px] text-[#687082]">
+                    <div className="px-2 py-2 text-[11px] text-[var(--text-muted)]">
                       No auto-discovered ports yet.
                     </div>
                   )}
 
                   {activeWorkspace && !isRunnerOffline && (
-                    <div className="mt-2 border-t border-white/[0.065] pt-2">
+                    <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
                       <button
                         type="button"
                         onClick={() => void handleStartPreview(true)}
                         disabled={isStartingPreview}
-                        className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-[#22C55E]/30 bg-[#22C55E]/12 px-2 text-[11px] font-medium text-[#86EFAC] transition-colors hover:bg-[#22C55E]/20 disabled:opacity-45"
+                        className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 text-[11px] font-medium text-[var(--state-ok-text)] transition-colors hover:bg-[var(--state-ok-bg)] disabled:opacity-45"
                       >
                         {isStartingPreview ? (
                           <Loader2 className="h-3 w-3 animate-spin" />
@@ -1652,9 +1740,9 @@ export const LivePreviewView: React.FC = () => {
 
                   <form
                     onSubmit={handleManualPortSubmit}
-                    className="mt-2 border-t border-white/[0.065] pt-2"
+                    className="mt-2 border-t border-[var(--border-hairline)] pt-2"
                   >
-                    <label className="block px-0.5 text-[10.5px] text-[#9AA2B1]">
+                    <label className="block px-0.5 text-[10.5px] text-[var(--text-secondary)]">
                       Connect manual port
                     </label>
                     <div className="mt-1 flex items-center gap-1.5">
@@ -1667,17 +1755,17 @@ export const LivePreviewView: React.FC = () => {
                           if (manualPortError) setManualPortError(null);
                         }}
                         placeholder="5173, 3000..."
-                        className="h-7 min-w-0 flex-1 rounded-md border border-white/[0.08] bg-[#0B0D11] px-2 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60 placeholder:text-[#4B5263]"
+                        className="h-7 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
                       />
                       <button
                         type="submit"
-                        className="h-7 shrink-0 rounded-md bg-[#3B82F6] px-2.5 text-[11px] font-medium text-white hover:bg-[#2563EB]"
+                        className="h-7 shrink-0 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
                       >
                         Connect
                       </button>
                     </div>
                     {manualPortError && (
-                      <p className="mt-1 font-mono text-[10px] text-[#EF4444]">{manualPortError}</p>
+                      <p className="mt-1 font-mono text-[10px] text-[var(--state-err)]">{manualPortError}</p>
                     )}
                   </form>
                 </div>
@@ -1691,7 +1779,7 @@ export const LivePreviewView: React.FC = () => {
                 onClick={() => void handleStopPreview()}
                 disabled={isStoppingPreview}
                 title={`Stop managed preview server on :${activePort}`}
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[#EF4444]/30 bg-[#EF4444]/10 px-2 text-[11px] font-medium text-[#FCA5A5] transition-colors hover:bg-[#EF4444]/20 disabled:opacity-45"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 text-[11px] font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)] disabled:opacity-45"
               >
                 {isStoppingPreview ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -1713,7 +1801,7 @@ export const LivePreviewView: React.FC = () => {
                     ? `Start isolated preview server for branch ${activeThread.git_branch}`
                     : "Start managed preview server"
                 }
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[#22C55E]/35 bg-[#22C55E]/15 px-2 text-[11px] font-medium text-[#86EFAC] transition-colors hover:bg-[#22C55E]/25 disabled:opacity-45"
+                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 text-[11px] font-medium text-[var(--state-ok-text)] transition-colors hover:bg-[var(--state-ok-bg)] disabled:opacity-45"
               >
                 {isStartingPreview ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -1732,10 +1820,10 @@ export const LivePreviewView: React.FC = () => {
                 e.preventDefault();
                 navigateToPath(pathInput);
               }}
-              className="flex h-7 min-w-[170px] flex-1 items-center gap-1.5 rounded-md border border-white/[0.075] bg-[#0B0D11] px-2 focus-within:border-[#3B82F6]/55"
+              className="flex h-7 min-w-[170px] flex-1 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2 focus-within:border-[var(--state-accent-border)]"
             >
-              <Lock className="h-3 w-3 shrink-0 text-[#22C55E]" />
-              <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-[#687082]">
+              <Lock className="h-3 w-3 shrink-0 text-[var(--state-ok)]" />
+              <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-[var(--text-muted)]">
                 {activePort ? `:${activePort}` : ":—"}
               </span>
               <input
@@ -1745,28 +1833,28 @@ export const LivePreviewView: React.FC = () => {
                 disabled={!activePort}
                 aria-label="Preview sub-path"
                 placeholder="/"
-                className="min-w-0 flex-1 bg-transparent font-mono text-[11.5px] text-[#E8EAEF] outline-none placeholder:text-[#4B5263] disabled:opacity-50"
+                className="min-w-0 flex-1 bg-transparent font-mono text-[11.5px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-faint)] disabled:opacity-50"
               />
               <span
                 className={`hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] ${
                   hmrState.tone === "ok"
-                    ? "bg-[#22C55E]/10 text-[#22C55E]"
+                    ? "bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
                     : hmrState.tone === "warn"
-                      ? "bg-[#F59E0B]/10 text-[#F59E0B]"
+                      ? "bg-[var(--state-warn-bg)] text-[var(--state-warn)]"
                       : hmrState.tone === "error"
-                        ? "bg-[#EF4444]/10 text-[#EF4444]"
-                        : "bg-white/[0.04] text-[#687082]"
+                        ? "bg-[var(--state-err-bg)] text-[var(--state-err)]"
+                        : "bg-[var(--hover-wash)] text-[var(--text-muted)]"
                 }`}
               >
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     hmrState.tone === "ok"
-                      ? "bg-[#22C55E]"
+                      ? "bg-[var(--state-ok)]"
                       : hmrState.tone === "warn"
-                        ? "bg-[#F59E0B] animate-pulse-dot"
+                        ? "bg-[var(--state-warn)] animate-pulse-dot"
                         : hmrState.tone === "error"
-                          ? "bg-[#EF4444]"
-                          : "bg-[#687082]"
+                          ? "bg-[var(--state-err)]"
+                          : "bg-[var(--text-muted)]"
                   }`}
                 />
                 <span>{hmrState.label}</span>
@@ -1774,14 +1862,14 @@ export const LivePreviewView: React.FC = () => {
             </form>
 
             {/* Viewport Width Switcher */}
-            <div className="flex shrink-0 items-center rounded-md border border-white/[0.07] bg-[#0B0D11] p-0.5">
+            <div className="flex shrink-0 items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
               <button
                 type="button"
                 onClick={() => setViewport("desktop")}
                 className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
                   viewport === "desktop"
-                    ? "bg-[#161921] text-[#E8EAEF]"
-                    : "text-[#687082] hover:text-[#CBD5E1]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
                 title="Desktop (100%)"
                 aria-label="Desktop viewport"
@@ -1793,8 +1881,8 @@ export const LivePreviewView: React.FC = () => {
                 onClick={() => setViewport("tablet")}
                 className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
                   viewport === "tablet"
-                    ? "bg-[#161921] text-[#E8EAEF]"
-                    : "text-[#687082] hover:text-[#CBD5E1]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
                 title="Tablet (768px)"
                 aria-label="Tablet viewport"
@@ -1806,8 +1894,8 @@ export const LivePreviewView: React.FC = () => {
                 onClick={() => setViewport("mobile")}
                 className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
                   viewport === "mobile"
-                    ? "bg-[#161921] text-[#E8EAEF]"
-                    : "text-[#687082] hover:text-[#CBD5E1]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
                 title="Mobile (390px)"
                 aria-label="Mobile viewport"
@@ -1823,8 +1911,8 @@ export const LivePreviewView: React.FC = () => {
               disabled={!activePort}
               className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11.5px] font-medium transition-colors disabled:opacity-40 ${
                 compareMode
-                  ? "border-[#3B82F6]/45 bg-[#3B82F6]/15 text-[#93C5FD]"
-                  : "border-white/[0.08] bg-[#161921] text-[#CBD5E1] hover:bg-[#1C202A]"
+                  ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
               }`}
               title="Side-by-side worktree port comparison"
             >
@@ -1846,8 +1934,8 @@ export const LivePreviewView: React.FC = () => {
               disabled={!activePort || primarySession.status !== "ready"}
               className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors disabled:opacity-40 ${
                 clickToPrompt
-                  ? "border-[#60A5FA]/50 bg-[#3B82F6] text-white"
-                  : "border-white/[0.08] bg-[#161921] text-[#E8EAEF] hover:border-white/[0.15] hover:bg-[#1C202A]"
+                  ? "border-[#60A5FA]/50 bg-[var(--accent-cobalt)] text-white"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]"
               }`}
               title="Inspect and click any element to prompt the active agent (Esc to exit)"
             >
@@ -1861,12 +1949,12 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={() => void handleSharePreviewUrl()}
                 disabled={!activePort || isRunnerOffline}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#9AA2B1] transition-colors hover:border-white/[0.08] hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
                 title="Copy 15-minute signed preview URL"
                 aria-label="Share preview URL"
               >
                 {copiedShareLink ? (
-                  <Check className="h-3.5 w-3.5 text-[#22C55E]" />
+                  <Check className="h-3.5 w-3.5 text-[var(--state-ok)]" />
                 ) : (
                   <Link2 className="h-3.5 w-3.5" />
                 )}
@@ -1875,7 +1963,7 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={() => void handleOpenInNewTab()}
                 disabled={!activePort || isRunnerOffline}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#9AA2B1] transition-colors hover:border-white/[0.08] hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35"
+                className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
                 title="Open preview in new browser tab"
                 aria-label="Open in new tab"
               >
@@ -1890,16 +1978,16 @@ export const LivePreviewView: React.FC = () => {
             activeThread?.worktree_mode === "worktree" &&
             activePort &&
             !activeThreadPreview && (
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#F59E0B]/30 bg-[#1B160C] px-3 py-1.5 text-[11.5px]">
-                <div className="flex min-w-0 items-center gap-2 text-[#FDE68A]">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3 py-1.5 text-[11.5px]">
+                <div className="flex min-w-0 items-center gap-2 text-[var(--state-warn-text)]">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
                   <span className="truncate">
                     Viewing{" "}
-                    <span className="font-mono font-semibold text-[#FEF3C7]">
+                    <span className="font-mono font-semibold text-[var(--state-warn-text)]">
                       {activePortInfo?.branch || "workspace root"} (:{activePort})
                     </span>{" "}
                     — branch{" "}
-                    <span className="font-mono font-semibold text-[#FEF3C7]">
+                    <span className="font-mono font-semibold text-[var(--state-warn-text)]">
                       {activeThread.git_branch || "worktree"}
                     </span>{" "}
                     has no preview server yet. Edits here won&apos;t appear on :{activePort}.
@@ -1909,7 +1997,7 @@ export const LivePreviewView: React.FC = () => {
                   type="button"
                   onClick={() => void handleStartPreview(true)}
                   disabled={isStartingPreview}
-                  className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded bg-[#F59E0B] px-2.5 text-[11px] font-semibold text-[#110D05] transition-colors hover:bg-[#D97706] disabled:opacity-50"
+                  className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded bg-[var(--state-warn)] px-2.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#D97706] disabled:opacity-50"
                 >
                   {isStartingPreview ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
@@ -1926,16 +2014,16 @@ export const LivePreviewView: React.FC = () => {
             activeThread?.worktree_mode === "worktree" &&
             activeThreadPreview &&
             activePort !== activeThreadPreview.port && (
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[#3B82F6]/30 bg-[#0F172A]/75 px-3 py-1.5 text-[11.5px]">
-                <div className="flex min-w-0 items-center gap-2 text-[#BFDBFE]">
-                  <GitBranch className="h-3.5 w-3.5 shrink-0 text-[#60A5FA]" />
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-3 py-1.5 text-[11.5px]">
+                <div className="flex min-w-0 items-center gap-2 text-[var(--state-accent-text)]">
+                  <GitBranch className="h-3.5 w-3.5 shrink-0 text-[var(--state-accent-text)]" />
                   <span className="truncate">
                     Viewing{" "}
-                    <span className="font-mono text-[#E8EAEF]">
+                    <span className="font-mono text-[var(--text-primary)]">
                       {activePortInfo?.branch || `:${activePort}`}
                     </span>{" "}
                     — this worktree&apos;s preview is live on{" "}
-                    <span className="font-mono font-semibold text-[#93C5FD]">
+                    <span className="font-mono font-semibold text-[var(--state-accent-text)]">
                       :{activeThreadPreview.port}
                     </span>
                     .
@@ -1944,30 +2032,72 @@ export const LivePreviewView: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => selectPrimaryPort(activeThreadPreview.port)}
-                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded bg-[#3B82F6] px-2.5 font-mono text-[11px] font-medium text-white transition-colors hover:bg-[#2563EB]"
+                  className="inline-flex h-6 shrink-0 items-center gap-1 rounded bg-[var(--accent-cobalt)] px-2.5 font-mono text-[11px] font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)]"
                 >
                   Switch to :{activeThreadPreview.port}
                 </button>
               </div>
             )}
 
+          {/* Live Runtime Error Banner (catches early ES-module crashes & uncaught browser errors) */}
+          {activeWorkspace && !isRunnerOffline && activePort && latestPreviewError && (
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-1.5 text-[11.5px]">
+              <div className="flex min-w-0 items-center gap-2 text-[var(--state-err-text)]">
+                <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--state-err)]" />
+                <span className="shrink-0 font-semibold text-[var(--state-err-text)]">
+                  Preview Crash ({errorCount}):
+                </span>
+                <span className="truncate font-mono text-[11px] text-[var(--state-err-text)]" title={latestPreviewError.message}>
+                  {latestPreviewError.message}
+                </span>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setConsoleFilter("error");
+                    setConsoleOpen(true);
+                  }}
+                  className="inline-flex h-6 items-center rounded border border-[var(--state-err-border)] bg-[var(--bg-surface)] px-2 font-mono text-[10.5px] text-[var(--state-err-text)] hover:bg-[var(--state-err-bg)]"
+                >
+                  Console
+                </button>
+                {activeThread && (
+                  <button
+                    type="button"
+                    disabled={sendingPreviewFix}
+                    onClick={() => void handleSendPreviewErrorsToAgent()}
+                    className="inline-flex h-6 items-center gap-1 rounded bg-[var(--state-err)] px-2.5 text-[11px] font-semibold text-white hover:bg-[#DC2626] disabled:opacity-45"
+                  >
+                    {sendingPreviewFix ? (
+                      <Loader2 className="h-3 w-3 animate-spin" />
+                    ) : (
+                      <Send className="h-3 w-3" />
+                    )}
+                    <span>Fix with {activeThread.title}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Preview Canvas Stage */}
-          <div className="relative flex min-h-0 flex-1 overflow-hidden bg-[#090A0D]">
+          <div className="relative flex min-h-0 flex-1 overflow-hidden bg-[var(--bg-canvas)]">
             {!activeWorkspace ? (
               /* No Workspace State */
               <div className="flex flex-1 items-center justify-center p-6">
-                <div className="w-full max-w-md rounded-lg border border-white/[0.065] bg-[#0F1116] p-5 text-center">
-                  <Globe className="mx-auto h-6 w-6 text-[#687082]" />
-                  <h3 className="mt-2.5 text-[13.5px] font-semibold text-[#E8EAEF]">
+                <div className="w-full max-w-md rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-5 text-center">
+                  <Globe className="mx-auto h-6 w-6 text-[var(--text-muted)]" />
+                  <h3 className="mt-2.5 text-[13.5px] font-semibold text-[var(--text-primary)]">
                     No Workspace Selected
                   </h3>
-                  <p className="mt-1 text-[12px] text-[#9AA2B1]">
+                  <p className="mt-1 text-[12px] text-[var(--text-secondary)]">
                     Attach a workspace on an online runner to stream live dev servers.
                   </p>
                   <button
                     type="button"
                     onClick={() => openRunnerModal("workspace")}
-                    className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md bg-[#3B82F6] px-3.5 text-[12px] font-medium text-white hover:bg-[#2563EB]"
+                    className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-3.5 text-[12px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Bind Workspace
@@ -1977,18 +2107,18 @@ export const LivePreviewView: React.FC = () => {
             ) : isRunnerOffline ? (
               /* Runner Offline State */
               <div className="flex flex-1 items-center justify-center p-6">
-                <div className="w-full max-w-md rounded-lg border border-[#EF4444]/25 bg-[#0F1116] p-5">
+                <div className="w-full max-w-md rounded-lg border border-[var(--state-err-border)] bg-[var(--bg-pane)] p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[#EF4444]/30 bg-[#EF4444]/10 text-[#EF4444]">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err)]">
                       <WifiOff className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-[13px] font-semibold text-[#E8EAEF]">
+                      <h3 className="text-[13px] font-semibold text-[var(--text-primary)]">
                         Workspace Runner Offline
                       </h3>
-                      <p className="mt-1 text-[12px] leading-relaxed text-[#9AA2B1]">
+                      <p className="mt-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
                         Live preview reverse-proxies through{" "}
-                        <span className="font-mono text-[#CBD5E1]">
+                        <span className="font-mono text-[var(--text-primary)]">
                           {runnerInfo?.name || activeWorkspace.runner_id}
                         </span>
                         . Start or reconnect the runner to inspect dev servers.
@@ -1998,8 +2128,12 @@ export const LivePreviewView: React.FC = () => {
                   <div className="mt-4 flex items-center justify-end gap-2">
                     <button
                       type="button"
-                      onClick={() => void scanWorkspacePorts(false)}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 text-[11.5px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                      onClick={() => {
+                        void Promise.all([refreshRunners(), refreshWorkspaces()]).finally(() => {
+                          void scanWorkspacePorts(false);
+                        });
+                      }}
+                      className="studio-btn inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[11.5px] cursor-pointer"
                     >
                       <RefreshCw className="h-3 w-3" />
                       Retry
@@ -2007,7 +2141,7 @@ export const LivePreviewView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openRunnerModal("runner")}
-                      className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#3B82F6] px-3 text-[11.5px] font-medium text-white hover:bg-[#2563EB]"
+                      className="studio-btn-cobalt inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[11.5px] cursor-pointer"
                     >
                       Manage Runners
                     </button>
@@ -2017,16 +2151,16 @@ export const LivePreviewView: React.FC = () => {
             ) : !activePort ? (
               /* Empty State: No Dev Server Port Detected Yet */
               <div className="flex flex-1 items-center justify-center overflow-y-auto p-6">
-                <div className="w-full max-w-lg rounded-lg border border-white/[0.065] bg-[#0F1116] p-5">
+                <div className="w-full max-w-lg rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-[#161921] text-[#3B82F6]">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--state-accent-text)]">
                       <Globe className="h-4 w-4" />
                     </div>
                     <div className="min-w-0">
-                      <h3 className="text-[13.5px] font-semibold text-[#E8EAEF]">
+                      <h3 className="text-[13.5px] font-semibold text-[var(--text-primary)]">
                         No listening dev server detected
                       </h3>
-                      <p className="mt-0.5 text-[12px] text-[#9AA2B1]">
+                      <p className="mt-0.5 text-[12px] text-[var(--text-secondary)]">
                         Start a dev server in this workspace&apos;s terminal — listening localhost
                         ports appear automatically via SSE — or connect directly to a port below.
                       </p>
@@ -2034,9 +2168,9 @@ export const LivePreviewView: React.FC = () => {
                   </div>
 
                   {/* Quick Command Hint */}
-                  <div className="mt-4 rounded-md border border-white/[0.065] bg-[#0B0D11] px-3 py-2 font-mono text-[11.5px] text-[#9AA2B1]">
-                    <span className="text-[#687082]">$ </span>
-                    <span className="text-[#E8EAEF]">npm run dev -- --host 127.0.0.1 --port 5173</span>
+                  <div className="mt-4 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2 font-mono text-[11.5px] text-[var(--text-secondary)]">
+                    <span className="text-[var(--text-muted)]">$ </span>
+                    <span className="text-[var(--text-primary)]">npm run dev -- --host 127.0.0.1 --port 5173</span>
                   </div>
 
                   <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -2044,7 +2178,7 @@ export const LivePreviewView: React.FC = () => {
                       type="button"
                       onClick={() => void handleStartPreview(true)}
                       disabled={isStartingPreview}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md bg-[#22C55E] px-3 text-[12px] font-semibold text-[#04140A] transition-colors hover:bg-[#16A34A] disabled:opacity-50"
+                      className="studio-btn-orange inline-flex h-8 items-center gap-1.5 rounded-full px-3.5 text-[12px] cursor-pointer disabled:opacity-50"
                     >
                       {isStartingPreview ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -2058,7 +2192,7 @@ export const LivePreviewView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTerminalOpen(true)}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-3 text-[12px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A]"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)]"
                     >
                       <Terminal className="h-3.5 w-3.5" />
                       Open Terminal
@@ -2067,7 +2201,7 @@ export const LivePreviewView: React.FC = () => {
                       type="button"
                       onClick={() => void scanWorkspacePorts(false)}
                       disabled={isScanningPorts}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-3 text-[12px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A] disabled:opacity-50"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
                     >
                       <RefreshCw className={`h-3.5 w-3.5 ${isScanningPorts ? "animate-spin" : ""}`} />
                       Scan Ports
@@ -2077,11 +2211,11 @@ export const LivePreviewView: React.FC = () => {
                   {/* Manual Port Connect */}
                   <form
                     onSubmit={handleManualPortSubmit}
-                    className="mt-4 border-t border-white/[0.065] pt-4"
+                    className="mt-4 border-t border-[var(--border-hairline)] pt-4"
                   >
                     <label
                       htmlFor="empty-manual-port"
-                      className="block text-[11.5px] font-medium text-[#CBD5E1]"
+                      className="block text-[11.5px] font-medium text-[var(--text-primary)]"
                     >
                       Connect to a port manually
                     </label>
@@ -2096,29 +2230,29 @@ export const LivePreviewView: React.FC = () => {
                           if (manualPortError) setManualPortError(null);
                         }}
                         placeholder="e.g. 5173, 3000, 4173"
-                        className="h-8 min-w-0 flex-1 rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 font-mono text-[12px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60 placeholder:text-[#4B5263]"
+                        className="h-8 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 font-mono text-[12px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
                       />
                       <button
                         type="submit"
-                        className="h-8 shrink-0 rounded-md border border-white/[0.1] bg-[#161921] px-3 text-[12px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                        className="h-8 shrink-0 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                       >
                         Connect
                       </button>
                     </div>
                     {manualPortError && (
-                      <p className="mt-1 font-mono text-[11px] text-[#EF4444]">
+                      <p className="mt-1 font-mono text-[11px] text-[var(--state-err)]">
                         {manualPortError}
                       </p>
                     )}
 
                     <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] text-[#687082]">Common:</span>
+                      <span className="text-[11px] text-[var(--text-muted)]">Common:</span>
                       {QUICK_PORT_PRESETS.map((p) => (
                         <button
                           key={p}
                           type="button"
                           onClick={() => selectPrimaryPort(p, true)}
-                          className="rounded border border-white/[0.07] bg-[#161921] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#9AA2B1] transition-colors hover:border-white/[0.14] hover:text-[#E8EAEF]"
+                          className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                         >
                           :{p}
                         </button>
@@ -2129,21 +2263,21 @@ export const LivePreviewView: React.FC = () => {
               </div>
             ) : (
               /* Active Iframe Stage (Single or Side-by-Side Worktree Compare) */
-              <div className="flex min-h-0 flex-1 divide-x divide-white/[0.065]">
+              <div className="flex min-h-0 flex-1 divide-x divide-[var(--border-hairline)]">
                 {/* Primary Preview Pane */}
-                <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[#090A0D]">
+                <div className="relative flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg-canvas)]">
                   {compareMode && (
-                    <div className="flex h-8 shrink-0 items-center justify-between border-b border-white/[0.065] bg-[#0F1116] px-2.5 font-mono text-[11px]">
-                      <span className="flex items-center gap-1.5 text-[#CBD5E1]">
-                        <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+                    <div className="flex h-8 shrink-0 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-2.5 font-mono text-[11px]">
+                      <span className="flex items-center gap-1.5 text-[var(--text-primary)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
                         <span>Primary</span>
-                        <span className="text-[#687082]">
+                        <span className="text-[var(--text-muted)]">
                           :{activePort}
                           {currentSubpath}
                         </span>
                       </span>
                       {activeThread?.git_branch && (
-                        <span className="truncate text-[10.5px] text-[#687082]">
+                        <span className="truncate text-[10.5px] text-[var(--text-muted)]">
                           {activeThread.git_branch}
                         </span>
                       )}
@@ -2159,13 +2293,13 @@ export const LivePreviewView: React.FC = () => {
                     <div
                       className={`relative flex min-h-0 flex-col overflow-hidden ${
                         viewport !== "desktop"
-                          ? "rounded-md border border-white/[0.09] bg-[#0B0D11]"
+                          ? "rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
                           : "h-full w-full"
                       }`}
                       style={viewportFrameStyle}
                     >
                       {viewport !== "desktop" && (
-                        <div className="flex h-6 shrink-0 items-center justify-between border-b border-white/[0.065] bg-[#0F1116] px-2.5 font-mono text-[10px] tabular-nums text-[#687082]">
+                        <div className="flex h-6 shrink-0 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-2.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                           <span>{VIEWPORT_WIDTHS[viewport].label}</span>
                           <span>:{activePort}</span>
                         </div>
@@ -2177,22 +2311,22 @@ export const LivePreviewView: React.FC = () => {
                         className="relative min-h-0 flex-1 bg-white"
                       >
                         {primarySession.status === "error" ? (
-                          <div className="flex h-full w-full items-center justify-center bg-[#090A0D] p-6">
-                            <div className="max-w-md rounded-lg border border-[#EF4444]/30 bg-[#0F1116] p-4">
-                              <div className="flex items-center gap-2 text-[#EF4444]">
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--bg-canvas)] p-6">
+                            <div className="max-w-md rounded-lg border border-[var(--state-err-border)] bg-[var(--bg-pane)] p-4">
+                              <div className="flex items-center gap-2 text-[var(--state-err)]">
                                 <AlertCircle className="h-4 w-4 shrink-0" />
                                 <span className="text-[12.5px] font-medium">
                                   Unable to load preview on :{activePort}
                                 </span>
                               </div>
-                              <p className="mt-1.5 font-mono text-[11px] text-[#9AA2B1]">
+                              <p className="mt-1.5 font-mono text-[11px] text-[var(--text-secondary)]">
                                 {primarySession.error}
                               </p>
                               <div className="mt-3 flex items-center gap-2">
                                 <button
                                   type="button"
                                   onClick={handleReload}
-                                  className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#3B82F6] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#2563EB]"
+                                  className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11.5px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
                                 >
                                   <RotateCw className="h-3 w-3" />
                                   Retry
@@ -2200,7 +2334,7 @@ export const LivePreviewView: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => setTerminalOpen(true)}
-                                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 text-[11.5px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                                  className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                                 >
                                   <Terminal className="h-3 w-3" />
                                   Open Terminal
@@ -2218,9 +2352,9 @@ export const LivePreviewView: React.FC = () => {
                             className="h-full w-full border-0 bg-white"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-[#090A0D]">
-                            <div className="flex items-center gap-2 font-mono text-[12px] text-[#9AA2B1]">
-                              <RotateCw className="h-3.5 w-3.5 animate-spin text-[#3B82F6]" />
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--bg-canvas)]">
+                            <div className="flex items-center gap-2 font-mono text-[12px] text-[var(--text-secondary)]">
+                              <RotateCw className="h-3.5 w-3.5 animate-spin text-[var(--state-accent-text)]" />
                               <span>Minting signed preview token for :{activePort}...</span>
                             </div>
                           </div>
@@ -2232,7 +2366,7 @@ export const LivePreviewView: React.FC = () => {
                           hoveredTarget &&
                           !selectedTarget && (
                             <div
-                              className="pointer-events-none absolute z-20 border-[1.5px] border-dashed border-[#3B82F6] bg-[#3B82F6]/10"
+                              className="pointer-events-none absolute z-20 border-[1.5px] border-dashed border-[var(--accent-cobalt)] bg-[var(--state-accent-bg)]"
                               style={{
                                 left: hoveredTarget.rect.x,
                                 top: hoveredTarget.rect.y,
@@ -2241,18 +2375,18 @@ export const LivePreviewView: React.FC = () => {
                               }}
                             >
                               <div
-                                className="absolute left-0 flex max-w-[320px] items-center gap-1.5 truncate rounded bg-[#0F1116] px-2 py-0.5 font-mono text-[10.5px] text-[#E8EAEF] ring-1 ring-white/[0.14]"
+                                className="absolute left-0 flex max-w-[320px] items-center gap-1.5 truncate rounded bg-[var(--bg-pane)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-primary)] ring-1 ring-white/[0.14]"
                                 style={{
                                   top: hoveredTarget.rect.y > 26 ? -24 : 4,
                                 }}
                               >
-                                <span className="text-[#60A5FA]">
+                                <span className="text-[var(--state-accent-text)]">
                                   {hoveredTarget.componentName
                                     ? `<${hoveredTarget.componentName} />`
                                     : hoveredTarget.label}
                                 </span>
                                 {hoveredTarget.sourceHint && (
-                                  <span className="truncate text-[#9AA2B1]">
+                                  <span className="truncate text-[var(--text-secondary)]">
                                     · {hoveredTarget.sourceHint}
                                   </span>
                                 )}
@@ -2272,12 +2406,12 @@ export const LivePreviewView: React.FC = () => {
                               });
                             }}
                             onMouseLeave={() => setCrossOriginCursor(null)}
-                            className="absolute inset-0 z-20 cursor-crosshair bg-[#3B82F6]/[0.03]"
+                            className="absolute inset-0 z-20 cursor-crosshair bg-[var(--state-accent-bg)]"
                           >
-                            <div className="pointer-events-none absolute left-1/2 top-2.5 -translate-x-1/2 rounded-md border border-[#3B82F6]/35 bg-[#0F1116]/95 px-2.5 py-1 font-mono text-[11px] text-[#CBD5E1] shadow-md">
+                            <div className="pointer-events-none absolute left-1/2 top-2.5 -translate-x-1/2 rounded-md border border-[var(--state-accent-border)] bg-[var(--bg-pane)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)] shadow-md">
                               Cross-origin preview · Click anywhere to drop a target pin
                               {crossOriginCursor && (
-                                <span className="ml-2 tabular-nums text-[#60A5FA]">
+                                <span className="ml-2 tabular-nums text-[var(--state-accent-text)]">
                                   ({crossOriginCursor.x}, {crossOriginCursor.y})
                                 </span>
                               )}
@@ -2297,32 +2431,32 @@ export const LivePreviewView: React.FC = () => {
                             }}
                           >
                             {selectedTarget.kind === "dom" ? (
-                              <div className="relative h-full w-full border-[1.5px] border-dashed border-[#3B82F6] bg-[#3B82F6]/12">
-                                <span className="absolute -left-1 -top-1 h-2 w-2 rounded-[1px] bg-[#3B82F6]" />
-                                <span className="absolute -right-1 -top-1 h-2 w-2 rounded-[1px] bg-[#3B82F6]" />
-                                <span className="absolute -bottom-1 -left-1 h-2 w-2 rounded-[1px] bg-[#3B82F6]" />
-                                <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-[1px] bg-[#3B82F6]" />
+                              <div className="relative h-full w-full border-[1.5px] border-dashed border-[var(--accent-cobalt)] bg-[var(--state-accent-bg)]">
+                                <span className="absolute -left-1 -top-1 h-2 w-2 rounded-[1px] bg-[var(--accent-cobalt)]" />
+                                <span className="absolute -right-1 -top-1 h-2 w-2 rounded-[1px] bg-[var(--accent-cobalt)]" />
+                                <span className="absolute -bottom-1 -left-1 h-2 w-2 rounded-[1px] bg-[var(--accent-cobalt)]" />
+                                <span className="absolute -bottom-1 -right-1 h-2 w-2 rounded-[1px] bg-[var(--accent-cobalt)]" />
                                 <div
-                                  className="absolute left-0 flex max-w-[340px] items-center gap-1.5 truncate rounded bg-[#0F1116] px-2 py-0.5 font-mono text-[10.5px] text-[#E8EAEF] ring-1 ring-[#3B82F6]/50"
+                                  className="absolute left-0 flex max-w-[340px] items-center gap-1.5 truncate rounded bg-[var(--bg-pane)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-primary)] ring-1 ring-[#3B82F6]/50"
                                   style={{
                                     top: selectedTarget.rect.y > 26 ? -24 : 4,
                                   }}
                                 >
-                                  <span className="text-[#60A5FA]">
+                                  <span className="text-[var(--state-accent-text)]">
                                     {selectedTarget.componentName
                                       ? `<${selectedTarget.componentName} />`
                                       : selectedTarget.label}
                                   </span>
                                   {selectedTarget.sourceHint && (
-                                    <span className="truncate text-[#9AA2B1]">
+                                    <span className="truncate text-[var(--text-secondary)]">
                                       · {selectedTarget.sourceHint}
                                     </span>
                                   )}
                                 </div>
                               </div>
                             ) : (
-                              <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#3B82F6] bg-[#3B82F6]/20">
-                                <span className="h-2 w-2 rounded-full bg-[#3B82F6]" />
+                              <div className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[var(--accent-cobalt)] bg-[var(--state-accent-bg)]">
+                                <span className="h-2 w-2 rounded-full bg-[var(--accent-cobalt)]" />
                               </div>
                             )}
                           </div>
@@ -2338,23 +2472,23 @@ export const LivePreviewView: React.FC = () => {
                               left: popoverPosition.left,
                               top: popoverPosition.top,
                             }}
-                            className="absolute z-40 w-[352px] max-w-[calc(100%-24px)] rounded-lg border border-white/[0.12] bg-[#0F1116] text-[#E8EAEF] shadow-[0_16px_42px_rgba(0,0,0,0.72)]"
+                            className="absolute z-40 w-[352px] max-w-[calc(100%-24px)] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-pane)] text-[var(--text-primary)] shadow-[0_16px_42px_rgba(0,0,0,0.72)]"
                           >
                             {/* Popover Header */}
-                            <div className="flex items-start justify-between gap-2 border-b border-white/[0.065] px-3 py-2">
+                            <div className="flex items-start justify-between gap-2 border-b border-[var(--border-hairline)] px-3 py-2">
                               <div className="min-w-0">
                                 <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                                  <span className="text-[#687082]">Selected:</span>
-                                  <span className="truncate font-medium text-[#E8EAEF]">
+                                  <span className="text-[var(--text-muted)]">Selected:</span>
+                                  <span className="truncate font-medium text-[var(--text-primary)]">
                                     {selectedTarget.componentName
                                       ? `<${selectedTarget.componentName} />`
                                       : selectedTarget.label}
                                   </span>
                                 </div>
                                 {selectedTarget.kind === "dom" && (
-                                  <div className="mt-0.5 truncate font-mono text-[10px] text-[#687082]">
+                                  <div className="mt-0.5 truncate font-mono text-[10px] text-[var(--text-muted)]">
                                     {selectedTarget.selector}
-                                    <span className="ml-1.5 tabular-nums text-[#4B5263]">
+                                    <span className="ml-1.5 tabular-nums text-[var(--text-faint)]">
                                       {selectedTarget.rect.width}&times;{selectedTarget.rect.height}
                                     </span>
                                   </div>
@@ -2366,7 +2500,7 @@ export const LivePreviewView: React.FC = () => {
                                   setSelectedTarget(null);
                                   setPopoverInstruction("");
                                 }}
-                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[#687082] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                                className="flex h-5 w-5 shrink-0 items-center justify-center rounded text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                                 title="Dismiss (Esc)"
                               >
                                 <X className="h-3.5 w-3.5" />
@@ -2381,12 +2515,12 @@ export const LivePreviewView: React.FC = () => {
                                   value={crossOriginSelector}
                                   onChange={(e) => setCrossOriginSelector(e.target.value)}
                                   placeholder="Optional CSS selector or component name..."
-                                  className="h-7 w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2 font-mono text-[11px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60 placeholder:text-[#4B5263]"
+                                  className="h-7 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 font-mono text-[11px] text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
                                 />
                               )}
 
                               {selectedTarget.textSnippet && (
-                                <div className="truncate rounded border border-white/[0.05] bg-[#0B0D11] px-2 py-1 font-mono text-[10.5px] text-[#9AA2B1]">
+                                <div className="truncate rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2 py-1 font-mono text-[10.5px] text-[var(--text-secondary)]">
                                   &ldquo;{selectedTarget.textSnippet}&rdquo;
                                 </div>
                               )}
@@ -2403,13 +2537,13 @@ export const LivePreviewView: React.FC = () => {
                                   }
                                 }}
                                 placeholder="Describe the edit for this element (e.g. Increase button padding and show currency breakdown)..."
-                                className="w-full resize-none rounded-md border border-white/[0.09] bg-[#0B0D11] p-2 text-[12px] leading-relaxed text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60 placeholder:text-[#4B5263]"
+                                className="w-full resize-none rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 text-[12px] leading-relaxed text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
                               />
 
                               {/* Popover Footer */}
                               <div className="flex items-center justify-between gap-2 pt-0.5">
                                 <span
-                                  className="max-w-[165px] truncate rounded border border-white/[0.07] bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] text-[#9AA2B1]"
+                                  className="max-w-[165px] truncate rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]"
                                   title={
                                     activeThread
                                       ? `${activeThread.title}${
@@ -2432,7 +2566,7 @@ export const LivePreviewView: React.FC = () => {
                                     !popoverInstruction.trim() ||
                                     !activeThread
                                   }
-                                  className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[#3B82F6] px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-[#2563EB] disabled:opacity-45"
+                                  className="inline-flex h-7 items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-45"
                                 >
                                   <Send className="h-3 w-3" />
                                   <span>{isSendingPopover ? "Sending..." : "Send to Agent"}</span>
@@ -2448,11 +2582,11 @@ export const LivePreviewView: React.FC = () => {
 
                 {/* Secondary Side-by-Side Compare Pane */}
                 {compareMode && (
-                  <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[#090A0D]">
+                  <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-[var(--bg-canvas)]">
                     {/* Secondary Compare Toolbar */}
-                    <div className="flex h-8 shrink-0 items-center justify-between gap-1.5 border-b border-white/[0.065] bg-[#0F1116] px-2.5">
+                    <div className="flex h-8 shrink-0 items-center justify-between gap-1.5 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-2.5">
                       <div className="flex min-w-0 items-center gap-1.5">
-                        <span className="text-[11px] font-medium text-[#9AA2B1]">Compare</span>
+                        <span className="text-[11px] font-medium text-[var(--text-secondary)]">Compare</span>
                         <select
                           value={secondaryPort ?? ""}
                           onChange={(e) => {
@@ -2460,7 +2594,7 @@ export const LivePreviewView: React.FC = () => {
                             if (val > 0) setSecondaryPort(val);
                           }}
                           aria-label="Secondary comparison port"
-                          className="h-6 rounded border border-white/[0.08] bg-[#161921] px-1.5 font-mono text-[11px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60"
+                          className="h-6 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 font-mono text-[11px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)]"
                         >
                           {allAvailablePorts.map((p) => (
                             <option key={p} value={p}>
@@ -2482,7 +2616,7 @@ export const LivePreviewView: React.FC = () => {
                             value={secondaryManualInput}
                             onChange={(e) => setSecondaryManualInput(e.target.value)}
                             placeholder="Port..."
-                            className="h-6 w-16 rounded border border-white/[0.07] bg-[#0B0D11] px-1.5 font-mono text-[10.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60 placeholder:text-[#4B5263]"
+                            className="h-6 w-16 rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 font-mono text-[10.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
                           />
                         </form>
 
@@ -2492,7 +2626,7 @@ export const LivePreviewView: React.FC = () => {
                             value={secondarySubpath}
                             onChange={(e) => setSecondarySubpath(e.target.value)}
                             placeholder="/"
-                            className="h-6 w-24 rounded border border-white/[0.07] bg-[#0B0D11] px-1.5 font-mono text-[10.5px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]/60"
+                            className="h-6 w-24 rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 font-mono text-[10.5px] text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)]"
                           />
                         )}
                       </div>
@@ -2503,8 +2637,8 @@ export const LivePreviewView: React.FC = () => {
                           onClick={() => setSecondarySyncPath((v) => !v)}
                           className={`rounded px-1.5 py-0.5 font-mono text-[10px] transition-colors ${
                             secondarySyncPath
-                              ? "bg-[#3B82F6]/15 text-[#93C5FD]"
-                              : "bg-[#161921] text-[#687082] hover:text-[#CBD5E1]"
+                              ? "bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                              : "bg-[var(--bg-surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                           }`}
                           title="Sync route path with primary preview"
                         >
@@ -2513,7 +2647,7 @@ export const LivePreviewView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSecondaryReloadNonce((n) => n + 1)}
-                          className="flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                           title="Reload comparison pane"
                         >
                           <RotateCw
@@ -2523,7 +2657,7 @@ export const LivePreviewView: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setCompareMode(false)}
-                          className="flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                          className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                           title="Close side-by-side compare"
                         >
                           <X className="h-3 w-3" />
@@ -2540,24 +2674,24 @@ export const LivePreviewView: React.FC = () => {
                       <div
                         className={`relative flex min-h-0 flex-col overflow-hidden ${
                           viewport !== "desktop"
-                            ? "rounded-md border border-white/[0.09] bg-[#0B0D11]"
+                            ? "rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)]"
                             : "h-full w-full"
                         }`}
                         style={viewportFrameStyle}
                       >
                         {secondarySession.status === "error" ? (
-                          <div className="flex h-full w-full items-center justify-center bg-[#090A0D] p-4 text-center">
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--bg-canvas)] p-4 text-center">
                             <div>
-                              <p className="font-mono text-[11.5px] text-[#EF4444]">
+                              <p className="font-mono text-[11.5px] text-[var(--state-err)]">
                                 Compare :{secondaryPort} failed
                               </p>
-                              <p className="mt-1 font-mono text-[10.5px] text-[#687082]">
+                              <p className="mt-1 font-mono text-[10.5px] text-[var(--text-muted)]">
                                 {secondarySession.error}
                               </p>
                               <button
                                 type="button"
                                 onClick={() => setSecondaryReloadNonce((n) => n + 1)}
-                                className="mt-2.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 py-1 text-[11px] text-[#E8EAEF] hover:bg-[#1C202A]"
+                                className="mt-2.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                               >
                                 Retry
                               </button>
@@ -2572,7 +2706,7 @@ export const LivePreviewView: React.FC = () => {
                             className="h-full w-full border-0 bg-white"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center bg-[#090A0D] font-mono text-[11.5px] text-[#687082]">
+                          <div className="flex h-full w-full items-center justify-center bg-[var(--bg-canvas)] font-mono text-[11.5px] text-[var(--text-muted)]">
                             Select a port to compare
                           </div>
                         )}
@@ -2586,8 +2720,8 @@ export const LivePreviewView: React.FC = () => {
 
           {/* Collapsible Console / Events Drawer */}
           {consoleOpen && (
-            <div className="flex h-40 shrink-0 flex-col border-t border-white/[0.065] bg-[#0B0D11]">
-              <div className="flex h-7 shrink-0 items-center justify-between border-b border-white/[0.065] bg-[#0F1116] px-3">
+            <div className="flex h-40 shrink-0 flex-col border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]">
+              <div className="flex h-7 shrink-0 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
                 <div className="flex items-center gap-1">
                   {(
                     [
@@ -2603,8 +2737,8 @@ export const LivePreviewView: React.FC = () => {
                       onClick={() => setConsoleFilter(tab.key)}
                       className={`rounded px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
                         consoleFilter === tab.key
-                          ? "bg-[#161921] text-[#E8EAEF]"
-                          : "text-[#687082] hover:text-[#CBD5E1]"
+                          ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       }`}
                     >
                       {tab.label}
@@ -2614,14 +2748,14 @@ export const LivePreviewView: React.FC = () => {
 
                 <div className="flex items-center gap-1.5">
                   {sameOriginAccessible === false && (
-                    <span className="hidden sm:inline font-mono text-[10px] text-[#687082]">
+                    <span className="hidden sm:inline font-mono text-[10px] text-[var(--text-muted)]">
                       Cross-origin: proxy events only
                     </span>
                   )}
                   <button
                     type="button"
                     onClick={() => setConsoleEntries([])}
-                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[#9AA2B1] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                    className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                     title="Clear console"
                   >
                     <Trash2 className="h-3 w-3" />
@@ -2630,7 +2764,7 @@ export const LivePreviewView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setConsoleOpen(false)}
-                    className="flex h-5 w-5 items-center justify-center rounded text-[#9AA2B1] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                    className="flex h-5 w-5 items-center justify-center rounded text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                     title="Collapse console"
                   >
                     <X className="h-3 w-3" />
@@ -2640,7 +2774,7 @@ export const LivePreviewView: React.FC = () => {
 
               <div className="flex-1 overflow-y-auto px-3 py-1.5 font-mono text-[11px] leading-relaxed">
                 {filteredConsole.length === 0 ? (
-                  <div className="py-3 text-[#4B5263]">
+                  <div className="py-3 text-[var(--text-faint)]">
                     {sameOriginAccessible === false
                       ? "Cross-origin iframe blocks JS console capture. Navigation and token refresh events appear here."
                       : "No console output captured yet."}
@@ -2649,18 +2783,18 @@ export const LivePreviewView: React.FC = () => {
                   filteredConsole.map((entry) => (
                     <div
                       key={entry.id}
-                      className="flex items-baseline gap-2 border-b border-white/[0.03] py-0.5"
+                      className="flex items-baseline gap-2 border-b border-[var(--border-hairline)] py-0.5"
                     >
-                      <span className="shrink-0 tabular-nums text-[#4B5263]">{entry.time}</span>
+                      <span className="shrink-0 tabular-nums text-[var(--text-faint)]">{entry.time}</span>
                       <span
                         className={`shrink-0 rounded px-1 text-[9.5px] uppercase ${
                           entry.level === "error"
-                            ? "bg-[#EF4444]/15 text-[#EF4444]"
+                            ? "bg-[var(--state-err-bg)] text-[var(--state-err)]"
                             : entry.level === "warn"
-                              ? "bg-[#F59E0B]/15 text-[#F59E0B]"
+                              ? "bg-[var(--state-warn-bg)] text-[var(--state-warn)]"
                               : entry.level === "nav"
-                                ? "bg-[#3B82F6]/15 text-[#60A5FA]"
-                                : "bg-white/[0.05] text-[#9AA2B1]"
+                                ? "bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                                : "bg-[var(--hover-wash)] text-[var(--text-secondary)]"
                         }`}
                       >
                         {entry.level}
@@ -2668,10 +2802,10 @@ export const LivePreviewView: React.FC = () => {
                       <span
                         className={`min-w-0 break-all ${
                           entry.level === "error"
-                            ? "text-[#FCA5A5]"
+                            ? "text-[var(--state-err-text)]"
                             : entry.level === "warn"
-                              ? "text-[#FDE68A]"
-                              : "text-[#CBD5E1]"
+                              ? "text-[var(--state-warn-text)]"
+                              : "text-[var(--text-primary)]"
                         }`}
                       >
                         {entry.message}
@@ -2687,7 +2821,7 @@ export const LivePreviewView: React.FC = () => {
           <button
             type="button"
             onClick={() => setConsoleOpen((v) => !v)}
-            className="flex h-7 w-full shrink-0 items-center justify-between gap-2 border-t border-white/[0.065] bg-[#0F1116] px-3 text-left font-mono text-[11px] tabular-nums text-[#9AA2B1] transition-colors hover:bg-[#141720]"
+            className="flex h-7 w-full shrink-0 items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 text-left font-mono text-[11px] tabular-nums text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
             title="Toggle console and preview events"
           >
             <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
@@ -2695,21 +2829,21 @@ export const LivePreviewView: React.FC = () => {
                 <span
                   className={`h-1.5 w-1.5 rounded-full ${
                     errorCount > 0
-                      ? "bg-[#EF4444]"
+                      ? "bg-[var(--state-err)]"
                       : warnCount > 0
-                        ? "bg-[#F59E0B]"
-                        : "bg-[#22C55E]"
+                        ? "bg-[var(--state-warn)]"
+                        : "bg-[var(--state-ok)]"
                   }`}
                 />
-                <span className={errorCount > 0 ? "text-[#FCA5A5]" : "text-[#CBD5E1]"}>
+                <span className={errorCount > 0 ? "text-[var(--state-err-text)]" : "text-[var(--text-primary)]"}>
                   Console ({errorCount} {errorCount === 1 ? "error" : "errors"}
                   {warnCount > 0 ? ` · ${warnCount} warn` : ""})
                 </span>
               </span>
 
-              <span className="text-[#4B5263]">&middot;</span>
+              <span className="text-[var(--text-faint)]">&middot;</span>
 
-              <span className="shrink-0 text-[#9AA2B1]">
+              <span className="shrink-0 text-[var(--text-secondary)]">
                 {iframeLoading
                   ? "Loading..."
                   : lastNavMeta
@@ -2717,26 +2851,26 @@ export const LivePreviewView: React.FC = () => {
                     : "Idle"}
               </span>
 
-              <span className="hidden md:inline text-[#4B5263]">&middot;</span>
+              <span className="hidden md:inline text-[var(--text-faint)]">&middot;</span>
 
               <span
                 className={`hidden md:inline truncate ${
                   hmrState.tone === "ok"
-                    ? "text-[#22C55E]"
+                    ? "text-[var(--state-ok)]"
                     : hmrState.tone === "warn"
-                      ? "text-[#F59E0B]"
+                      ? "text-[var(--state-warn)]"
                       : hmrState.tone === "error"
-                        ? "text-[#EF4444]"
-                        : "text-[#687082]"
+                        ? "text-[var(--state-err)]"
+                        : "text-[var(--text-muted)]"
                 }`}
               >
                 {hmrState.label}
               </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-2 text-[#687082]">
-              {activePort && <span className="text-[#9AA2B1]">:{activePort}</span>}
-              {warnCount > 0 && <AlertTriangle className="h-3 w-3 text-[#F59E0B]" />}
+            <div className="flex shrink-0 items-center gap-2 text-[var(--text-muted)]">
+              {activePort && <span className="text-[var(--text-secondary)]">:{activePort}</span>}
+              {warnCount > 0 && <AlertTriangle className="h-3 w-3 text-[var(--state-warn)]" />}
               {consoleOpen ? (
                 <ChevronDown className="h-3.5 w-3.5" />
               ) : (
@@ -2748,7 +2882,7 @@ export const LivePreviewView: React.FC = () => {
           {/* Bottom Quick-Ask Bar */}
           <form
             onSubmit={(e) => void handleQuickAskSubmit(e)}
-            className="flex shrink-0 items-center gap-2 border-t border-white/[0.065] bg-[#0F1116] px-3 py-2"
+            className="flex shrink-0 items-center gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-2"
           >
             <input
               type="text"
@@ -2760,10 +2894,10 @@ export const LivePreviewView: React.FC = () => {
                   ? `Ask ${activeThread.title} or click any element in Browser Preview...`
                   : "Select or create a thread to iterate on Browser Preview..."
               }
-              className="h-8 min-w-0 flex-1 rounded-md border border-white/[0.075] bg-[#0B0D11] px-3 text-[12px] text-[#E8EAEF] outline-none transition-colors focus:border-[#3B82F6]/55 placeholder:text-[#687082] disabled:opacity-50"
+              className="h-8 min-w-0 flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-muted)] disabled:opacity-50"
             />
 
-            <span className="hidden lg:inline-flex h-8 shrink-0 items-center rounded-md border border-white/[0.07] bg-[#161921] px-2.5 font-mono text-[11px] text-[#9AA2B1]">
+            <span className="hidden lg:inline-flex h-8 shrink-0 items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
               {activeTierDisplay}
             </span>
 
@@ -2771,7 +2905,7 @@ export const LivePreviewView: React.FC = () => {
               <button
                 type="submit"
                 disabled={isSendingQuick || !quickPrompt.trim()}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[#3B82F6] text-white transition-colors hover:bg-[#2563EB] disabled:opacity-40"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-cobalt)] text-white transition-colors hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-40"
                 title="Send prompt to active agent"
                 aria-label="Send prompt"
               >
@@ -2781,7 +2915,7 @@ export const LivePreviewView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openRunnerModal("thread")}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-[#3B82F6] px-2.5 text-[11.5px] font-medium text-white hover:bg-[#2563EB]"
+                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11.5px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
               >
                 <Plus className="h-3.5 w-3.5" />
                 New Thread

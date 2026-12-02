@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { formatCurrency } from "../../lib/format";
+import { formatCurrency, getPreferredDefaultTier } from "../../lib/format";
 import type { Budget, DiffStatResp, MeResponse, Swarm, Thread } from "../../lib/types";
 
 export interface TelemetryStripProps {
@@ -99,7 +99,7 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
       const matched = tiers.find((t) => t.slug === topSlug);
       if (matched) return matched;
     }
-    return tiers[0] ?? null;
+    return getPreferredDefaultTier(tiers);
   }, [me?.tiers, threads]);
 
   const budgetMetrics = useMemo(() => {
@@ -110,10 +110,10 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
     const pct = hard > 0 ? Math.min(100, (spent / hard) * 100) : 0;
     const barColor =
       pct >= 95
-        ? "bg-[#EF4444]"
+        ? "bg-[var(--state-err)]"
         : (soft && spent >= soft) || pct >= 75
-          ? "bg-[#F59E0B]"
-          : "bg-[#22C55E]";
+          ? "bg-[var(--state-warn)]"
+          : "bg-[var(--state-ok)]";
     return {
       spentLabel: formatCurrency(spent, me?.tenant),
       limitLabel: hard > 0 ? formatCurrency(hard, me?.tenant) : "No cap",
@@ -153,21 +153,21 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
   return (
     <section
       aria-label="Swarm telemetry"
-      className="grid grid-cols-2 lg:grid-cols-4 gap-2.5"
+      className="grid grid-cols-2 lg:grid-cols-4 gap-3"
     >
       {/* 1. Active Agents */}
-      <div className="rounded-lg bg-[#0F1116] border border-white/[0.065] px-3.5 py-2.5 min-w-0">
-        <div className="text-[11px] font-medium text-[#9AA2B1]">Active Agents</div>
-        <div className="mt-1 flex items-baseline gap-1.5 font-mono tabular-nums">
-          <span className="text-[19px] font-semibold tracking-tight text-[#E8EAEF] leading-none">
+      <div className="studio-card px-3.5 py-3 min-w-0">
+        <div className="studio-kicker">01 · Active Agents</div>
+        <div className="mt-1.5 flex items-baseline gap-1.5 font-mono tabular-nums">
+          <span className="text-[21px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
             {agentCounts.working}
           </span>
-          <span className="text-[13px] text-[#687082] leading-none">
+          <span className="text-[13px] text-[var(--text-muted)] leading-none">
             / {agentCounts.total} {agentCounts.total === 1 ? "slot" : "slots"}
           </span>
         </div>
         <div
-          className="mt-1.5 text-[11px] text-[#687082] truncate"
+          className="mt-1.5 text-[11px] text-[var(--text-secondary)] truncate"
           title={breakdownParts.join(" · ")}
         >
           {breakdownParts.join(", ")}
@@ -175,13 +175,13 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
       </div>
 
       {/* 2. Combined Diff */}
-      <div className="rounded-lg bg-[#0F1116] border border-white/[0.065] px-3.5 py-2.5 min-w-0">
-        <div className="text-[11px] font-medium text-[#9AA2B1]">Combined Diff</div>
-        <div className="mt-1 flex items-baseline gap-2 font-mono tabular-nums text-[19px] font-semibold tracking-tight leading-none">
-          <span className="text-[#22C55E]">+{combinedDiff.added.toLocaleString("en-US")}</span>
-          <span className="text-[#EF4444]">-{combinedDiff.removed.toLocaleString("en-US")}</span>
+      <div className="studio-card px-3.5 py-3 min-w-0">
+        <div className="studio-kicker">02 · Combined Diff</div>
+        <div className="mt-1.5 flex items-baseline gap-2 font-mono tabular-nums text-[21px] font-extrabold tracking-tight leading-none">
+          <span className="text-[var(--state-ok)]">+{combinedDiff.added.toLocaleString("en-US")}</span>
+          <span className="text-[var(--state-err)]">-{combinedDiff.removed.toLocaleString("en-US")}</span>
         </div>
-        <div className="mt-1.5 text-[11px] text-[#687082] truncate">
+        <div className="mt-1.5 text-[11px] text-[var(--text-secondary)] truncate">
           {diffLoading && combinedDiff.files === 0
             ? "Reading worktree diffs…"
             : combinedDiff.files > 0
@@ -191,13 +191,13 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
       </div>
 
       {/* 3. Swarm Spend / Budget */}
-      <div className="rounded-lg bg-[#0F1116] border border-white/[0.065] px-3.5 py-2.5 min-w-0">
+      <div className="studio-card px-3.5 py-3 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-[#9AA2B1] truncate">
-            {budgetMetrics ? "Spend / Budget" : "Active Tier"}
+          <span className="studio-kicker truncate">
+            {budgetMetrics ? "03 · Budget & Tier" : "03 · Active Tier"}
           </span>
           {budgetMetrics && (
-            <span className="font-mono tabular-nums text-[10px] text-[#687082] shrink-0">
+            <span className="font-mono tabular-nums text-[10px] font-semibold text-[var(--text-muted)] shrink-0">
               {Math.round(budgetMetrics.pct)}%
             </span>
           )}
@@ -205,23 +205,23 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
 
         {budgetMetrics ? (
           <>
-            <div className="mt-1 flex items-baseline gap-1 font-mono tabular-nums min-w-0">
-              <span className="text-[16px] font-semibold tracking-tight text-[#E8EAEF] leading-none whitespace-nowrap">
+            <div className="mt-1.5 flex items-baseline gap-1 font-mono tabular-nums min-w-0">
+              <span className="text-[18px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none whitespace-nowrap">
                 {budgetMetrics.spentLabel}
               </span>
-              <span className="text-[11px] text-[#687082] leading-none truncate">
+              <span className="text-[11px] text-[var(--text-muted)] leading-none truncate">
                 / {budgetMetrics.limitLabel}
               </span>
             </div>
-            <div className="mt-1.5 flex items-center gap-2">
-              <div className="h-1 flex-1 rounded-full bg-white/[0.06] overflow-hidden">
+            <div className="mt-2 flex items-center gap-2">
+              <div className="h-1.5 flex-1 rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] overflow-hidden">
                 <div
                   className={`h-full rounded-full transition-all ${budgetMetrics.barColor}`}
-                  style={{ width: `${Math.max(budgetMetrics.pct > 0 ? 3 : 0, budgetMetrics.pct)}%` }}
+                  style={{ width: `${Math.max(budgetMetrics.pct > 0 ? 4 : 0, budgetMetrics.pct)}%` }}
                 />
               </div>
               <span
-                className="font-mono text-[10.5px] text-[#687082] truncate max-w-[110px]"
+                className="studio-pill-lilac px-1.5 py-0 font-mono text-[9.5px] leading-4 truncate max-w-[110px]"
                 title={dominantTier?.default_model ?? budgetMetrics.period}
               >
                 {dominantTier?.display_name ?? budgetMetrics.scope}
@@ -230,11 +230,11 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
           </>
         ) : (
           <>
-            <div className="mt-1 text-[18px] font-semibold tracking-tight text-[#E8EAEF] leading-none truncate">
+            <div className="mt-1.5 text-[18px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none truncate">
               {dominantTier?.display_name ?? "Standard"}
             </div>
             <div
-              className="mt-1.5 font-mono text-[11px] text-[#687082] truncate"
+              className="mt-1.5 font-mono text-[11px] text-[var(--text-secondary)] truncate"
               title={dominantTier?.default_model}
             >
               {dominantTier?.default_model ?? "Default model policy"}
@@ -244,22 +244,22 @@ export const TelemetryStrip: React.FC<TelemetryStripProps> = ({
       </div>
 
       {/* 4. Milestones / Elapsed */}
-      <div className="rounded-lg bg-[#0F1116] border border-white/[0.065] px-3.5 py-2.5 min-w-0">
+      <div className="studio-card px-3.5 py-3 min-w-0">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] font-medium text-[#9AA2B1]">Milestones</span>
-          <span className="font-mono tabular-nums text-[10.5px] text-[#687082]">
+          <span className="studio-kicker">04 · Milestones</span>
+          <span className="font-mono tabular-nums text-[10px] font-semibold text-[var(--text-muted)]">
             {swarm.status === "paused" ? "paused" : swarm.status === "completed" ? "total" : "elapsed"}
           </span>
         </div>
-        <div className="mt-1 flex items-baseline justify-between gap-2 font-mono tabular-nums">
-          <span className="text-[19px] font-semibold tracking-tight text-[#E8EAEF] leading-none">
+        <div className="mt-1.5 flex items-baseline justify-between gap-2 font-mono tabular-nums">
+          <span className="text-[21px] font-extrabold tracking-tight text-[var(--text-primary)] leading-none">
             {elapsed}
           </span>
-          <span className="text-[12px] text-[#9AA2B1] leading-none">
+          <span className="studio-pill-lilac px-2 py-0 text-[11px] leading-5">
             {milestones.done}/{milestones.total}
           </span>
         </div>
-        <div className="mt-1.5 text-[11px] text-[#687082] truncate">
+        <div className="mt-1.5 text-[11px] text-[var(--text-secondary)] truncate">
           {milestones.total > 0
             ? `${milestones.done} of ${milestones.total} ${
                 milestones.total === 1 ? "milestone" : "milestones"

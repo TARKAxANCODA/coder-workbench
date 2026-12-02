@@ -84,18 +84,18 @@ function fuzzyScore(query: string, candidate: string): number {
 function threadStateDot(state: ThreadState): string {
   switch (state) {
     case "working":
-      return "bg-[#22C55E] animate-pulse-dot";
+      return "bg-[var(--state-ok)] animate-pulse-dot";
     case "waiting_approval":
-      return "bg-[#F59E0B] animate-pulse-dot";
+      return "bg-[var(--state-warn)] animate-pulse-dot";
     case "waiting_user":
-      return "bg-[#818CF8]";
+      return "bg-[var(--state-info)]";
     case "completed":
-      return "bg-[#22C55E]";
+      return "bg-[var(--state-ok)]";
     case "failed":
     case "budget_blocked":
-      return "bg-[#EF4444]";
+      return "bg-[var(--state-err)]";
     default:
-      return "bg-[#4B5263]";
+      return "bg-[var(--text-faint)]";
   }
 }
 
@@ -170,7 +170,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
         meta: th?.git_branch,
         accent: "amber",
         keywords: `approve deny approval ${toolName ?? ""} ${th?.git_branch ?? ""}`,
-        icon: <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B]" />,
+        icon: <AlertTriangle className="w-3.5 h-3.5 text-[var(--state-warn)]" />,
         onSelect: () => inspectThread(tid),
       });
     }
@@ -182,7 +182,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       label: "New Worktree Agent",
       subtitle: "Spawn an isolated git worktree or shared agent thread",
       keywords: "create spawn thread worktree agent new",
-      icon: <Plus className="w-3.5 h-3.5 text-[#3B82F6]" />,
+      icon: <Plus className="w-3.5 h-3.5 text-[var(--state-accent-text)]" />,
       onSelect: () => openRunnerModal("thread"),
     });
 
@@ -192,7 +192,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       label: "Launch Swarm",
       subtitle: "Orchestrate multiple parallel worktree agents",
       keywords: "swarm launch multi agent orchestrate",
-      icon: <Workflow className="w-3.5 h-3.5 text-[#22C55E]" />,
+      icon: <Workflow className="w-3.5 h-3.5 text-[var(--state-ok)]" />,
       onSelect: () => {
         if (onLaunchSwarm) {
           onLaunchSwarm();
@@ -208,7 +208,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       label: "Register Runner / Bind Space",
       subtitle: "Attach a local or remote runner and bind a repository",
       keywords: "runner workspace space bind register add",
-      icon: <Server className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <Server className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => openRunnerModal("workspace"),
     });
 
@@ -219,7 +219,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Jump to highest-priority approval, question, or completed diff",
       shortcut: "⌘⇧N",
       keywords: "attention queue inbox next approval jump",
-      icon: <Bell className="w-3.5 h-3.5 text-[#F59E0B]" />,
+      icon: <Bell className="w-3.5 h-3.5 text-[var(--state-warn)]" />,
       onSelect: () => jumpToNextAttention(),
     });
 
@@ -230,7 +230,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Dim inactive worktrees and quiet non-critical toasts",
       shortcut: "⌘.",
       keywords: "focus mode calm dim quiet",
-      icon: <Crosshair className="w-3.5 h-3.5 text-[#3B82F6]" />,
+      icon: <Crosshair className="w-3.5 h-3.5 text-[var(--state-accent-text)]" />,
       onSelect: () => toggleFocusMode(),
     });
 
@@ -241,7 +241,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Toggle bottom interactive PTY drawer",
       shortcut: "Ctrl+`",
       keywords: "terminal pty shell bash drawer",
-      icon: <Terminal className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <Terminal className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => toggleTerminal(),
     });
 
@@ -252,7 +252,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Toggle left navigation rail",
       shortcut: "⌘B",
       keywords: "sidebar rail panel toggle",
-      icon: <PanelLeft className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <PanelLeft className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => toggleSidebar(),
     });
 
@@ -262,7 +262,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       label: chatCollapsed ? "Show Chat Column" : "Hide Chat Column",
       subtitle: "Toggle side-by-side Agent Chat pane",
       keywords: "chat column pane agent conversation toggle",
-      icon: <MessageSquare className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <MessageSquare className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => toggleChat(),
     });
 
@@ -272,7 +272,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       label: "Refresh Workspace State",
       subtitle: "Reload runners, spaces, swarms, threads, and budgets",
       keywords: "refresh sync reload fetch",
-      icon: <RefreshCw className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <RefreshCw className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => {
         void refreshAll().then(() => {
           pushToast({ kind: "info", title: "Workspace state synced" });
@@ -287,7 +287,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Clear stored bearer token and return to connection gate",
       keywords: "logout sign out disconnect auth token",
       accent: "crimson",
-      icon: <LogOut className="w-3.5 h-3.5 text-[#EF4444]" />,
+      icon: <LogOut className="w-3.5 h-3.5 text-[var(--state-err)]" />,
       onSelect: () => disconnect(),
     });
 
@@ -299,7 +299,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Multi-agent control plane and swarm board",
       shortcut: "⌘1",
       keywords: "swarm suite dashboard agents overview",
-      icon: <Workflow className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <Workflow className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => setActiveView("swarm"),
     });
 
@@ -310,7 +310,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Worktree file explorer and Monaco editor",
       shortcut: "⌘2",
       keywords: "source code files editor monaco",
-      icon: <FileCode2 className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <FileCode2 className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => setActiveView("source"),
     });
 
@@ -321,7 +321,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Inspect git diff hunks and merge worktree branches",
       shortcut: "⌘3",
       keywords: "diff review git merge changes",
-      icon: <GitCompare className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <GitCompare className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => setActiveView("diffs"),
     });
 
@@ -332,7 +332,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       subtitle: "Interactive live port preview and visual prompt picker",
       shortcut: "⌘4",
       keywords: "preview live localhost port browser iframe",
-      icon: <Globe className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+      icon: <Globe className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
       onSelect: () => setActiveView("preview"),
     });
 
@@ -343,7 +343,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
         label: "Admin & Budgets",
         subtitle: "Tenant governance, tiers, BYOK providers, budgets, and org memory",
         keywords: "admin budgets tiers governance byok memory settings",
-        icon: <Settings className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+        icon: <Settings className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
         onSelect: () => setActiveView("admin"),
       });
     }
@@ -357,7 +357,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
         subtitle: ws.root_path,
         meta: ws.id === activeWorkspaceId ? "Active" : ws.default_branch,
         keywords: `workspace space repo ${ws.root_path} ${ws.default_branch}`,
-        icon: <Layers className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+        icon: <Layers className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
         onSelect: () => {
           setActiveWorkspaceId(ws.id);
           pushToast({ kind: "info", title: `Switched space to ${ws.name}` });
@@ -374,7 +374,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
         subtitle: sw.goal || `Target branch: ${sw.target_branch}`,
         meta: sw.status,
         keywords: `swarm ${sw.target_branch} ${sw.goal ?? ""}`,
-        icon: <Workflow className="w-3.5 h-3.5 text-[#9AA2B1]" />,
+        icon: <Workflow className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
         onSelect: () => {
           setActiveWorkspaceId(sw.workspace_id);
           setActiveSwarmId(sw.id);
@@ -528,10 +528,10 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
       onKeyDown={handleKeyDown}
       className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-start justify-center pt-[11vh] px-4"
     >
-      <div className="w-full max-w-[580px] rounded-xl bg-[#0F1116] border border-white/[0.11] shadow-[0_24px_64px_rgba(0,0,0,0.72)] overflow-hidden flex flex-col">
+      <div className="w-full max-w-[580px] rounded-xl bg-[var(--bg-pane)] border border-[var(--border-subtle)] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col">
         {/* Search Input Row */}
-        <div className="px-3.5 py-3 border-b border-white/[0.065] flex items-center gap-2.5">
-          <Search className="w-4 h-4 text-[#687082] shrink-0" />
+        <div className="px-3.5 py-3 border-b border-[var(--border-hairline)] flex items-center gap-2.5">
+          <Search className="w-4 h-4 text-[var(--text-muted)] shrink-0" />
           <input
             ref={inputRef}
             type="text"
@@ -539,12 +539,12 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search commands, approvals, threads, swarms, or spaces..."
             spellCheck={false}
-            className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none"
+            className="flex-1 min-w-0 bg-transparent text-[13.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none"
           />
           <button
             type="button"
             onClick={() => setCommandPaletteOpen(false)}
-            className="kbd cursor-pointer hover:text-[#E8EAEF]"
+            className="kbd cursor-pointer hover:text-[var(--text-primary)]"
           >
             ESC
           </button>
@@ -554,18 +554,18 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
         <div ref={listRef} className="max-h-[410px] overflow-y-auto py-1.5">
           {filteredItems.length === 0 ? (
             <div className="px-4 py-10 text-center space-y-1">
-              <div className="flex justify-center text-[#4B5263]">
+              <div className="flex justify-center text-[var(--text-faint)]">
                 <FolderGit2 className="w-5 h-5" />
               </div>
-              <div className="text-[12.5px] font-medium text-[#9AA2B1]">No matching commands</div>
-              <div className="text-[11px] text-[#687082]">
+              <div className="text-[12.5px] font-medium text-[var(--text-secondary)]">No matching commands</div>
+              <div className="text-[11px] text-[var(--text-muted)]">
                 Try searching for a branch name, space, swarm, or view.
               </div>
             </div>
           ) : (
             groupedSections.map((section) => (
               <div key={section.group} className="mb-1 last:mb-0">
-                <div className="px-3.5 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.06em] text-[#687082]">
+                <div className="px-3.5 pt-2 pb-1 text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
                   {section.group}
                 </div>
                 <div className="px-1.5 space-y-0.5">
@@ -580,8 +580,8 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
                         onClick={() => executeItem(item)}
                         className={`w-full rounded-lg px-2.5 py-2 flex items-center gap-2.5 text-left transition-colors ${
                           isSelected
-                            ? "bg-[#161921] text-[#E8EAEF] border border-white/[0.08]"
-                            : "text-[#D4D8E1] border border-transparent hover:bg-[#161921]/50"
+                            ? "bg-[var(--bg-surface)] text-[var(--text-primary)] border border-[var(--border-subtle)]"
+                            : "text-[var(--text-primary)] border border-transparent hover:bg-[var(--bg-surface)]"
                         }`}
                       >
                         <span className="shrink-0">{item.icon}</span>
@@ -590,25 +590,25 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
                             <span
                               className={`text-[12.5px] font-medium truncate ${
                                 item.accent === "amber"
-                                  ? "text-[#FCD34D]"
+                                  ? "text-[var(--state-warn-text)]"
                                   : item.accent === "crimson"
-                                    ? "text-[#FCA5A5]"
-                                    : "text-[#E8EAEF]"
+                                    ? "text-[var(--state-err-text)]"
+                                    : "text-[var(--text-primary)]"
                               }`}
                             >
                               {item.label}
                             </span>
                             {item.meta && (
-                              <span className="inline-flex items-center gap-1 rounded bg-[#0B0D11] border border-white/[0.065] px-1.5 py-0 font-mono text-[10px] text-[#9AA2B1] shrink-0 max-w-[140px] truncate">
+                              <span className="inline-flex items-center gap-1 rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-1.5 py-0 font-mono text-[10px] text-[var(--text-secondary)] shrink-0 max-w-[140px] truncate">
                                 {item.group === "Worktree Threads" && (
-                                  <GitBranch className="w-2.5 h-2.5 text-[#687082] shrink-0" />
+                                  <GitBranch className="w-2.5 h-2.5 text-[var(--text-muted)] shrink-0" />
                                 )}
                                 <span className="truncate">{item.meta}</span>
                               </span>
                             )}
                           </div>
                           {item.subtitle && (
-                            <div className="text-[11px] text-[#687082] truncate mt-0.5">
+                            <div className="text-[11px] text-[var(--text-muted)] truncate mt-0.5">
                               {item.subtitle}
                             </div>
                           )}
@@ -624,7 +624,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
         </div>
 
         {/* Footer Hints */}
-        <div className="px-3.5 py-2 border-t border-white/[0.065] bg-[#0B0D11] flex items-center justify-between text-[10.5px] text-[#687082]">
+        <div className="px-3.5 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] flex items-center justify-between text-[10.5px] text-[var(--text-muted)]">
           <div className="flex items-center gap-3">
             <span className="inline-flex items-center gap-1">
               <span className="kbd">↑</span>
@@ -636,7 +636,7 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
               <span>Select</span>
             </span>
           </div>
-          <span className="font-mono tabular-nums text-[#4B5263]">
+          <span className="font-mono tabular-nums text-[var(--text-faint)]">
             {filteredItems.length} {filteredItems.length === 1 ? "result" : "results"}
           </span>
         </div>

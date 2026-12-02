@@ -52,40 +52,40 @@ export const PlanProgressBar: React.FC<PlanProgressBarProps> = ({ plan }) => {
   const allDone = metrics.done === metrics.total;
 
   return (
-    <div className="shrink-0 border-b border-white/[0.065] bg-[#0F1116]">
+    <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)]">
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         aria-expanded={expanded}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-[#161921] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6]/60"
+        className="flex w-full items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-[var(--bg-surface)] focus:outline-none focus-visible:ring-1 focus-visible:ring-[#3B82F6]/60"
       >
-        <span className="shrink-0 text-[#687082]">
+        <span className="shrink-0 text-[var(--text-muted)]">
           {expanded ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
         </span>
 
         <ListChecks
           className={`h-3.5 w-3.5 shrink-0 ${
             allDone
-              ? "text-[#22C55E]"
+              ? "text-[var(--state-ok)]"
               : metrics.blocked > 0
-                ? "text-[#EF4444]"
-                : "text-[#3B82F6]"
+                ? "text-[var(--state-err)]"
+                : "text-[var(--state-accent-text)]"
           }`}
         />
 
-        <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-[#9AA2B1]">
+        <span className="shrink-0 font-mono text-[11px] font-medium tabular-nums text-[var(--text-secondary)]">
           {metrics.done}/{metrics.total}
         </span>
 
         <span
           className={`min-w-0 flex-1 truncate text-xs ${
             metrics.current.tone === "done"
-              ? "text-[#22C55E]"
+              ? "text-[var(--state-ok)]"
               : metrics.current.tone === "blocked"
-                ? "text-[#EF4444]"
+                ? "text-[var(--state-err)]"
                 : metrics.current.tone === "active"
-                  ? "font-medium text-[#E8EAEF]"
-                  : "text-[#9AA2B1]"
+                  ? "font-medium text-[var(--text-primary)]"
+                  : "text-[var(--text-secondary)]"
           }`}
           title={metrics.current.text}
         >
@@ -94,16 +94,16 @@ export const PlanProgressBar: React.FC<PlanProgressBarProps> = ({ plan }) => {
 
         <div className="flex shrink-0 items-center gap-2">
           <div
-            className="h-1.5 w-14 overflow-hidden rounded-full bg-white/[0.07]"
+            className="h-1.5 w-14 overflow-hidden rounded-full bg-[var(--hover-wash)]"
             aria-hidden="true"
           >
             <div
               className={`h-full rounded-full transition-all duration-300 ${
                 allDone
-                  ? "bg-[#22C55E]"
+                  ? "bg-[var(--state-ok)]"
                   : metrics.blocked > 0
-                    ? "bg-[#EF4444]"
-                    : "bg-[#3B82F6]"
+                    ? "bg-[var(--state-err)]"
+                    : "bg-[var(--accent-cobalt)]"
               }`}
               style={{ width: `${metrics.pct}%` }}
             />
@@ -112,48 +112,48 @@ export const PlanProgressBar: React.FC<PlanProgressBarProps> = ({ plan }) => {
       </button>
 
       {expanded && (
-        <div className="max-h-56 overflow-y-auto border-t border-white/[0.065] bg-[#0B0D11] px-3 py-2">
+        <div className="max-h-56 overflow-y-auto border-t border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-2">
           <ul className="space-y-1.5">
             {plan.items.map((item, idx) => (
               <li
                 key={item.id || `${idx}_${item.task}`}
                 className={`flex items-start gap-2 rounded px-1.5 py-1 text-xs ${
                   item.status === "in_progress"
-                    ? "bg-[#3B82F6]/[0.08]"
+                    ? "bg-[var(--state-accent-bg)]"
                     : item.status === "blocked"
-                      ? "bg-[#EF4444]/[0.07]"
+                      ? "bg-[var(--state-err-bg)]"
                       : ""
                 }`}
               >
                 <span className="mt-0.5 shrink-0">
                   {item.status === "done" ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-[#22C55E]" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[var(--state-ok)]" />
                   ) : item.status === "in_progress" ? (
                     <span className="flex h-3.5 w-3.5 items-center justify-center">
-                      <span className="animate-pulse-dot h-2 w-2 rounded-full bg-[#3B82F6]" />
+                      <span className="animate-pulse-dot h-2 w-2 rounded-full bg-[var(--accent-cobalt)]" />
                     </span>
                   ) : item.status === "blocked" ? (
-                    <AlertOctagon className="h-3.5 w-3.5 text-[#EF4444]" />
+                    <AlertOctagon className="h-3.5 w-3.5 text-[var(--state-err)]" />
                   ) : (
-                    <Circle className="h-3.5 w-3.5 text-[#4B5263]" />
+                    <Circle className="h-3.5 w-3.5 text-[var(--text-faint)]" />
                   )}
                 </span>
 
                 <span
                   className={`min-w-0 flex-1 break-words leading-snug ${
                     item.status === "done"
-                      ? "text-[#687082] line-through decoration-white/20"
+                      ? "text-[var(--text-muted)] line-through decoration-white/20"
                       : item.status === "in_progress"
-                        ? "font-medium text-[#E8EAEF]"
+                        ? "font-medium text-[var(--text-primary)]"
                         : item.status === "blocked"
-                          ? "text-[#FCA5A5]"
-                          : "text-[#9AA2B1]"
+                          ? "text-[var(--state-err-text)]"
+                          : "text-[var(--text-secondary)]"
                   }`}
                 >
                   {item.task}
                 </span>
 
-                <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[#4B5263]">
+                <span className="shrink-0 font-mono text-[10px] uppercase tracking-wider text-[var(--text-faint)]">
                   {item.status === "in_progress"
                     ? "active"
                     : item.status === "done"

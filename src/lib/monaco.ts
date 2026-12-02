@@ -9,6 +9,11 @@ import tsWorker from "monaco-editor/esm/vs/language/typescript/ts.worker?worker"
 let initialized = false;
 
 export const WORKBENCH_MONACO_THEME = "workbench-obsidian";
+export const WORKBENCH_MONACO_PAPER_THEME = "workbench-paper";
+
+export function getWorkbenchMonacoTheme(theme: "light" | "dark"): string {
+  return theme === "dark" ? WORKBENCH_MONACO_THEME : WORKBENCH_MONACO_PAPER_THEME;
+}
 
 export function initMonaco(): void {
   if (initialized) return;
@@ -56,6 +61,39 @@ export function initMonaco(): void {
       "diffEditor.diagonalFill": "#FFFFFF0A",
       "scrollbarSlider.background": "#FFFFFF14",
       "scrollbarSlider.hoverBackground": "#FFFFFF24",
+    },
+  });
+
+  monaco.editor.defineTheme(WORKBENCH_MONACO_PAPER_THEME, {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "7C86A6", fontStyle: "italic" },
+      { token: "keyword", foreground: "1642F5", fontStyle: "bold" },
+      { token: "string", foreground: "15803D" },
+      { token: "number", foreground: "D85A0F" },
+      { token: "type", foreground: "0F217A" },
+      { token: "function", foreground: "5B21B6" },
+    ],
+    colors: {
+      "editor.background": "#FCFBF7",
+      "editor.foreground": "#162052",
+      "editor.lineHighlightBackground": "#F0ECE1",
+      "editor.selectionBackground": "#1642F524",
+      "editor.inactiveSelectionBackground": "#1642F514",
+      "editorCursor.foreground": "#1642F5",
+      "editorLineNumber.foreground": "#8F99B8",
+      "editorLineNumber.activeForeground": "#162052",
+      "editorGutter.background": "#FAF8F2",
+      "editorIndentGuide.background1": "#16205214",
+      "editorIndentGuide.activeBackground1": "#16205230",
+      "diffEditor.insertedTextBackground": "#15803D22",
+      "diffEditor.insertedLineBackground": "#DCFCE799",
+      "diffEditor.removedTextBackground": "#DC262622",
+      "diffEditor.removedLineBackground": "#FEE2E299",
+      "diffEditor.diagonalFill": "#16205212",
+      "scrollbarSlider.background": "#16205220",
+      "scrollbarSlider.hoverBackground": "#16205238",
     },
   });
 }

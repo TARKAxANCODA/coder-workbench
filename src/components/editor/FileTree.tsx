@@ -127,15 +127,15 @@ function getStatusBadge(code?: string): {
 } | null {
   switch (code) {
     case "M":
-      return { label: "M", textClass: "text-amber-400", title: "Modified" };
+      return { label: "M", textClass: "text-[var(--state-warn-text)]", title: "Modified" };
     case "A":
-      return { label: "A", textClass: "text-emerald-400", title: "Added" };
+      return { label: "A", textClass: "text-[var(--state-ok-text)]", title: "Added" };
     case "?":
-      return { label: "?", textClass: "text-sky-400", title: "Untracked" };
+      return { label: "?", textClass: "text-[var(--state-accent-text)]", title: "Untracked" };
     case "D":
-      return { label: "D", textClass: "text-red-400", title: "Deleted" };
+      return { label: "D", textClass: "text-[var(--state-err-text)]", title: "Deleted" };
     case "R":
-      return { label: "R", textClass: "text-indigo-400", title: "Renamed" };
+      return { label: "R", textClass: "text-[var(--state-info-text)]", title: "Renamed" };
     default:
       return null;
   }
@@ -146,30 +146,30 @@ function getFileIcon(name: string): React.ReactNode {
   const ext = lower.includes(".") ? lower.slice(lower.lastIndexOf(".") + 1) : "";
 
   if (ext === "ts" || ext === "tsx") {
-    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-blue-400/85" />;
+    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-accent-text)]" />;
   }
   if (ext === "js" || ext === "jsx" || ext === "mjs" || ext === "cjs") {
-    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-amber-300/85" />;
+    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn-text)]" />;
   }
   if (ext === "go") {
-    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-sky-400/85" />;
+    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-accent-text)]" />;
   }
   if (ext === "rs") {
-    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-orange-400/85" />;
+    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn-text)]" />;
   }
   if (ext === "py") {
-    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-emerald-400/80" />;
+    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-ok-text)]" />;
   }
   if (ext === "json" || ext === "yaml" || ext === "yml" || ext === "toml") {
-    return <FileJson className="h-3.5 w-3.5 shrink-0 text-amber-400/75" />;
+    return <FileJson className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn-text)]" />;
   }
   if (ext === "md" || ext === "mdx" || ext === "txt") {
-    return <FileText className="h-3.5 w-3.5 shrink-0 text-[#9AA2B1]" />;
+    return <FileText className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />;
   }
   if (ext === "css" || ext === "scss" || ext === "html" || ext === "svg") {
-    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-indigo-400/80" />;
+    return <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[var(--state-info-text)]" />;
   }
-  return <FileIcon className="h-3.5 w-3.5 shrink-0 text-[#687082]" />;
+  return <FileIcon className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />;
 }
 
 export const FileTree: React.FC<FileTreeProps> = ({
@@ -481,7 +481,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
     if (visible.length === 0 && depth > 0) {
       return (
         <div
-          className="py-1 text-[11px] italic text-[#4B5263]"
+          className="py-1 text-[11px] italic text-[var(--text-faint)]"
           style={{ paddingLeft: `${depth * 14 + 26}px` }}
         >
           Empty folder
@@ -502,15 +502,15 @@ export const FileTree: React.FC<FileTreeProps> = ({
             <button
               type="button"
               onClick={() => void toggleDirectory(entry.path)}
-              className={`group flex w-full items-center gap-1.5 rounded-[5px] py-[5px] pr-2 text-left text-[12.5px] transition-colors hover:bg-[#161921] ${
-                isHiddenItem ? "text-[#687082]" : "text-[#C9CED8]"
+              className={`group flex w-full items-center gap-1.5 rounded-[5px] py-[5px] pr-2 text-left text-[12.5px] transition-colors hover:bg-[var(--bg-surface)] ${
+                isHiddenItem ? "text-[var(--text-muted)]" : "text-[var(--text-primary)]"
               }`}
               style={{ paddingLeft: `${depth * 14 + 8}px` }}
               title={entry.path}
             >
-              <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center text-[#687082]">
+              <span className="flex h-3.5 w-3.5 shrink-0 items-center justify-center text-[var(--text-muted)]">
                 {isLoading ? (
-                  <Loader2 className="h-3 w-3 animate-spin text-[#9AA2B1]" />
+                  <Loader2 className="h-3 w-3 animate-spin text-[var(--text-secondary)]" />
                 ) : isOpen ? (
                   <ChevronDown className="h-3.5 w-3.5" />
                 ) : (
@@ -518,9 +518,9 @@ export const FileTree: React.FC<FileTreeProps> = ({
                 )}
               </span>
               {isOpen ? (
-                <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[#9AA2B1]" />
+                <FolderOpen className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
               ) : (
-                <Folder className="h-3.5 w-3.5 shrink-0 text-[#7A8294]" />
+                <Folder className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
               )}
               <span className="min-w-0 flex-1 truncate">{entry.name}/</span>
               {hasChangedChild && !isOpen && (
@@ -546,10 +546,10 @@ export const FileTree: React.FC<FileTreeProps> = ({
           onClick={() => onSelectFile(entry.path)}
           className={`group flex w-full items-center gap-1.5 rounded-[5px] py-[5px] pr-2 text-left text-[12.5px] transition-colors ${
             isSelected
-              ? "bg-[#1C212E] text-[#E8EAEF]"
+              ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
               : isHiddenItem
-                ? "text-[#687082] hover:bg-[#161921] hover:text-[#9AA2B1]"
-                : "text-[#B6BDCB] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                ? "text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-secondary)]"
+                : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
           }`}
           style={{ paddingLeft: `${depth * 14 + 24}px` }}
           title={entry.path}
@@ -584,12 +584,12 @@ export const FileTree: React.FC<FileTreeProps> = ({
   const rootEntries = entriesByDir["."] ?? [];
 
   return (
-    <div className="flex h-full flex-col bg-[#0F1116] select-none">
+    <div className="flex h-full flex-col bg-[var(--bg-pane)] select-none">
       {/* Explorer Header */}
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-white/[0.065] px-3">
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-[var(--border-hairline)] px-3">
         <div className="flex min-w-0 items-center gap-1.5">
-          <FolderTree className="h-3.5 w-3.5 shrink-0 text-[#687082]" />
-          <span className="truncate text-[11px] font-semibold tracking-wider text-[#9AA2B1] uppercase">
+          <FolderTree className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+          <span className="truncate text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
             File Explorer
           </span>
         </div>
@@ -597,8 +597,8 @@ export const FileTree: React.FC<FileTreeProps> = ({
           <button
             type="button"
             onClick={() => setShowHidden((v) => !v)}
-            className={`flex h-6 w-6 items-center justify-center rounded text-[#687082] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] ${
-              showHidden ? "bg-[#161921] text-[#E8EAEF]" : ""
+            className={`flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] ${
+              showHidden ? "bg-[var(--bg-surface)] text-[var(--text-primary)]" : ""
             }`}
             title={showHidden ? "Hide .git, node_modules, .worktrees" : "Show hidden directories"}
             aria-label="Toggle hidden files"
@@ -608,7 +608,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
           <button
             type="button"
             onClick={collapseAll}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#687082] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF]"
+            className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
             title="Collapse all folders"
             aria-label="Collapse all folders"
           >
@@ -618,7 +618,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
             type="button"
             onClick={() => void loadRootAndStatus(true)}
             disabled={rootLoading}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#687082] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-40"
+            className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-40"
             title="Refresh file tree & git status"
             aria-label="Refresh files"
           >
@@ -628,21 +628,21 @@ export const FileTree: React.FC<FileTreeProps> = ({
       </div>
 
       {/* Compact Filter Input */}
-      <div className="shrink-0 border-b border-white/[0.065] px-2.5 py-2">
+      <div className="shrink-0 border-b border-[var(--border-hairline)] px-2.5 py-2">
         <div className="relative flex items-center">
-          <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-[#687082]" />
+          <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-[var(--text-muted)]" />
           <input
             type="text"
             value={filterQuery}
             onChange={(e) => setFilterQuery(e.target.value)}
             placeholder="Filter loaded files..."
-            className="h-7 w-full rounded-[6px] border border-white/[0.065] bg-[#0B0D11] pr-6 pl-7 text-[12px] text-[#E8EAEF] placeholder-[#586070] transition-colors focus:border-[#3B82F6]/55 focus:outline-none"
+            className="h-7 w-full rounded-[6px] border border-[var(--border-hairline)] bg-[var(--bg-inset)] pr-6 pl-7 text-[12px] text-[var(--text-primary)] placeholder-[#586070] transition-colors focus:border-[var(--state-accent-border)] focus:outline-none"
           />
           {filterQuery && (
             <button
               type="button"
               onClick={() => setFilterQuery("")}
-              className="absolute right-1.5 flex h-4 w-4 items-center justify-center rounded text-[#687082] hover:text-[#E8EAEF]"
+              className="absolute right-1.5 flex h-4 w-4 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               aria-label="Clear filter"
             >
               <X className="h-3 w-3" />
@@ -658,21 +658,21 @@ export const FileTree: React.FC<FileTreeProps> = ({
             {[72, 56, 84, 64, 76, 48].map((w, idx) => (
               <div
                 key={idx}
-                className="h-5 animate-pulse rounded bg-white/[0.04]"
+                className="h-5 animate-pulse rounded bg-[var(--hover-wash)]"
                 style={{ width: `${w}%` }}
               />
             ))}
           </div>
         ) : rootError ? (
-          <div className="mx-1.5 my-2 rounded-md border border-red-500/25 bg-red-500/[0.07] p-2.5 text-[11.5px]">
-            <div className="flex items-start gap-2 text-red-300">
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+          <div className="mx-1.5 my-2 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] p-2.5 text-[11.5px]">
+            <div className="flex items-start gap-2 text-[var(--state-err-text)]">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--state-err-text)]" />
               <span className="leading-snug">{rootError}</span>
             </div>
             <button
               type="button"
               onClick={() => void loadRootAndStatus(false)}
-              className="mt-2 inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#161921] px-2 py-1 text-[11px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A]"
+              className="mt-2 inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)]"
             >
               <RefreshCw className="h-3 w-3" />
               Retry
@@ -680,7 +680,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
           </div>
         ) : filteredMatches ? (
           filteredMatches.length === 0 ? (
-            <div className="px-3 py-6 text-center text-[11.5px] text-[#687082]">
+            <div className="px-3 py-6 text-center text-[11.5px] text-[var(--text-muted)]">
               No loaded files match &ldquo;{filterQuery.trim()}&rdquo;
             </div>
           ) : (
@@ -699,8 +699,8 @@ export const FileTree: React.FC<FileTreeProps> = ({
                     onClick={() => onSelectFile(entry.path)}
                     className={`flex w-full items-center gap-1.5 rounded-[5px] px-2 py-1.5 text-left transition-colors ${
                       isSelected
-                        ? "bg-[#1C212E] text-[#E8EAEF]"
-                        : "text-[#B6BDCB] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                        ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                     }`}
                     title={entry.path}
                   >
@@ -708,7 +708,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[12px] leading-tight">{entry.name}</div>
                       {dirPart && (
-                        <div className="truncate font-mono text-[10px] text-[#5E6677]">
+                        <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">
                           {dirPart}
                         </div>
                       )}
@@ -729,7 +729,7 @@ export const FileTree: React.FC<FileTreeProps> = ({
             </div>
           )
         ) : rootEntries.length === 0 ? (
-          <div className="px-3 py-8 text-center text-[12px] text-[#687082]">
+          <div className="px-3 py-8 text-center text-[12px] text-[var(--text-muted)]">
             Workspace directory is empty
           </div>
         ) : (
@@ -739,16 +739,16 @@ export const FileTree: React.FC<FileTreeProps> = ({
 
       {/* Subtle Footer Toggle for Hidden Dirs */}
       {hiddenCount > 0 && (
-        <div className="flex h-7 shrink-0 items-center justify-between border-t border-white/[0.065] px-2.5 text-[10.5px] text-[#687082]">
+        <div className="flex h-7 shrink-0 items-center justify-between border-t border-[var(--border-hairline)] px-2.5 text-[10.5px] text-[var(--text-muted)]">
           <button
             type="button"
             onClick={() => setShowHidden((v) => !v)}
-            className="inline-flex items-center gap-1.5 transition-colors hover:text-[#C9CED8]"
+            className="inline-flex items-center gap-1.5 transition-colors hover:text-[var(--text-primary)]"
           >
             {showHidden ? "Showing hidden dirs" : `Show hidden (${hiddenCount})`}
           </button>
           {Object.keys(gitStatusMap).length > 0 && (
-            <span className="font-mono tabular-nums text-[#7A8294]">
+            <span className="font-mono tabular-nums text-[var(--text-muted)]">
               {Object.keys(gitStatusMap).length} changed
             </span>
           )}

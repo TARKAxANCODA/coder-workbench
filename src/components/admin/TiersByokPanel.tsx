@@ -465,11 +465,11 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[#9AA2B1]" />
-            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+            <Cpu className="h-4 w-4 text-[var(--text-secondary)]" />
+            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Model Tiers & Retail Markups
             </h2>
-            <span className="rounded bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[#687082]">
+            <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
               {sortedTiers.length}
             </span>
           </div>
@@ -477,7 +477,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
 
         {/* Tier Cards Grid */}
         {sortedTiers.length === 0 ? (
-          <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] px-5 py-8 text-center text-[12px] text-[#687082]">
+          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] px-5 py-8 text-center text-[12px] text-[var(--text-muted)]">
             No model tiers configured yet. Define Economy, Standard, Premium, or custom tiers below.
           </div>
         ) : (
@@ -487,42 +487,42 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
               return (
                 <div
                   key={tier.id || tier.slug}
-                  className={`flex flex-col justify-between rounded-lg border bg-[#0F1116] p-4 transition-colors ${
+                  className={`flex flex-col justify-between rounded-lg border bg-[var(--bg-pane)] p-4 transition-colors ${
                     isEditing
-                      ? "border-[#3B82F6]/50 bg-[#3B82F6]/[0.05]"
-                      : "border-white/[0.065] hover:border-white/[0.11]"
+                      ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)]"
+                      : "border-[var(--border-hairline)] hover:border-[var(--border-subtle)]"
                   }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <h3 className="truncate text-[14px] font-semibold text-[#E8EAEF]">
+                          <h3 className="truncate text-[14px] font-semibold text-[var(--text-primary)]">
                             {tier.display_name}
                           </h3>
-                          <span className="rounded border border-white/[0.08] bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA2B1]">
+                          <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
                             {tier.slug}
                           </span>
                         </div>
-                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[#687082]">
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
                           <span>Default:</span>
-                          <span className="truncate font-mono text-[#E8EAEF]">
+                          <span className="truncate font-mono text-[var(--text-primary)]">
                             {tier.default_model}
                           </span>
                         </div>
                       </div>
                       <div className="shrink-0 text-right">
-                        <span className="inline-flex items-center rounded-full border border-[#22C55E]/30 bg-[#22C55E]/[0.1] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[#22C55E]">
+                        <span className="inline-flex items-center rounded-full border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--state-ok)]">
                           {formatMarkupBps(tier.markup_bps)}
                         </span>
-                        <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[#687082]">
+                        <div className="mt-0.5 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                           {tier.markup_bps} bps
                         </div>
                       </div>
                     </div>
 
-                    <div className="mt-3 border-t border-white/[0.065] pt-2.5">
-                      <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+                    <div className="mt-3 border-t border-[var(--border-hairline)] pt-2.5">
+                      <div className="mb-1.5 text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                         Allowed Models ({tier.allowed_models.length})
                       </div>
                       <div className="flex flex-wrap gap-1.5">
@@ -531,8 +531,8 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             key={m}
                             className={`max-w-full truncate rounded border px-1.5 py-0.5 font-mono text-[10.5px] ${
                               m === tier.default_model
-                                ? "border-[#3B82F6]/35 bg-[#3B82F6]/[0.1] text-[#93C5FD]"
-                                : "border-white/[0.065] bg-[#0B0D11] text-[#9AA2B1]"
+                                ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                                : "border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)]"
                             }`}
                             title={m}
                           >
@@ -543,11 +543,11 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     </div>
                   </div>
 
-                  <div className="mt-3 flex justify-end border-t border-white/[0.05] pt-2.5">
+                  <div className="mt-3 flex justify-end border-t border-[var(--border-hairline)] pt-2.5">
                     <button
                       type="button"
                       onClick={() => handleEditTier(tier)}
-                      className="inline-flex items-center gap-1 rounded border border-white/[0.065] bg-[#161921] px-2 py-1 text-[11px] text-[#9AA2B1] hover:border-white/[0.14] hover:text-[#E8EAEF]"
+                      className="inline-flex items-center gap-1 rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                     >
                       <Pencil className="h-3 w-3" />
                       Edit Tier
@@ -562,11 +562,11 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
         {/* Upsert Tier + Per-Developer Override side by side */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
           {/* Upsert Tier Form */}
-          <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-white/[0.065] pb-3">
+          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4 lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
               <div className="flex items-center gap-2">
-                <Plus className="h-3.5 w-3.5 text-[#9AA2B1]" />
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+                <Plus className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                   {editingTierSlug ? `Edit Tier (${editingTierSlug})` : "Upsert Model Tier"}
                 </h3>
               </div>
@@ -574,7 +574,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleResetTierForm}
-                  className="inline-flex items-center gap-1 text-[11px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                  className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Reset
@@ -585,18 +585,18 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
             <form onSubmit={(e) => void handleSubmitTier(e)} className="mt-3.5 space-y-3">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">Slug</label>
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">Slug</label>
                   <input
                     type="text"
                     required
                     value={tierSlug}
                     onChange={(e) => setTierSlug(e.target.value)}
                     placeholder="standard"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                     Display Name
                   </label>
                   <input
@@ -605,13 +605,13 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     value={tierDisplayName}
                     onChange={(e) => setTierDisplayName(e.target.value)}
                     placeholder="Standard"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                 </div>
                 <div>
                   <div className="mb-1 flex items-center justify-between">
-                    <label className="text-[11px] font-medium text-[#9AA2B1]">Markup (bps)</label>
-                    <span className="font-mono text-[10.5px] tabular-nums text-[#22C55E]">
+                    <label className="text-[11px] font-medium text-[var(--text-secondary)]">Markup (bps)</label>
+                    <span className="font-mono text-[10.5px] tabular-nums text-[var(--state-ok)]">
                       {markupPreview}
                     </span>
                   </div>
@@ -622,14 +622,14 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     value={tierMarkupBps}
                     onChange={(e) => setTierMarkupBps(e.target.value)}
                     placeholder="2000"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] tabular-nums text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] tabular-nums text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                     Default Model
                   </label>
                   <input
@@ -638,11 +638,11 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     value={tierDefaultModel}
                     onChange={(e) => setTierDefaultModel(e.target.value)}
                     placeholder="deepseek-v4.1-flash"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                     Allowed Models (comma-separated)
                   </label>
                   <input
@@ -650,13 +650,13 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     value={tierAllowedModels}
                     onChange={(e) => setTierAllowedModels(e.target.value)}
                     placeholder="model-a, model-b"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                 </div>
               </div>
 
               {tierError && (
-                <div className="rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+                <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                   {tierError}
                 </div>
               )}
@@ -665,7 +665,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                 <button
                   type="submit"
                   disabled={savingTier}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white disabled:opacity-50"
                 >
                   {savingTier ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -679,10 +679,10 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
           </div>
 
           {/* Per-Developer Tier Override Compact Card */}
-          <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4 lg:col-span-5">
-            <div className="flex items-center gap-2 border-b border-white/[0.065] pb-3">
-              <UserCog className="h-3.5 w-3.5 text-[#9AA2B1]" />
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+          <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4 lg:col-span-5">
+            <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-3">
+              <UserCog className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 Per-Developer Tier Override
               </h3>
             </div>
@@ -690,12 +690,12 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
             <form onSubmit={(e) => void handleSubmitOverride(e)} className="mt-3.5 space-y-3">
               <div>
                 <div className="mb-1 flex items-center justify-between">
-                  <label className="text-[11px] font-medium text-[#9AA2B1]">User ID</label>
+                  <label className="text-[11px] font-medium text-[var(--text-secondary)]">User ID</label>
                   {me?.user.id && (
                     <button
                       type="button"
                       onClick={() => setOverrideUserId(me.user.id)}
-                      className="font-mono text-[10.5px] text-[#3B82F6] hover:underline"
+                      className="font-mono text-[10.5px] text-[var(--state-accent-text)] hover:underline"
                     >
                       Use my ID
                     </button>
@@ -707,17 +707,17 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                   value={overrideUserId}
                   onChange={(e) => setOverrideUserId(e.target.value)}
                   placeholder="usr_..."
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">Tier</label>
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">Tier</label>
                   <select
                     value={overrideTierSlug}
                     onChange={(e) => setOverrideTierSlug(e.target.value)}
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                   >
                     {(sortedTiers.length > 0
                       ? sortedTiers.map((t) => t.slug)
@@ -731,17 +731,17 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                  <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                     Override Policy
                   </label>
-                  <div className="grid grid-cols-2 gap-1 rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5">
+                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
                     <button
                       type="button"
                       onClick={() => setOverrideAllowed(true)}
                       className={`rounded-[4px] py-1 font-mono text-[11px] font-medium transition-colors ${
                         overrideAllowed
-                          ? "bg-[#22C55E]/[0.18] text-[#22C55E]"
-                          : "text-[#687082] hover:text-[#9AA2B1]"
+                          ? "bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       Allow
@@ -751,8 +751,8 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                       onClick={() => setOverrideAllowed(false)}
                       className={`rounded-[4px] py-1 font-mono text-[11px] font-medium transition-colors ${
                         !overrideAllowed
-                          ? "bg-[#EF4444]/[0.18] text-[#EF4444]"
-                          : "text-[#687082] hover:text-[#9AA2B1]"
+                          ? "bg-[var(--state-err-bg)] text-[var(--state-err)]"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       Block
@@ -762,7 +762,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
               </div>
 
               {overrideError && (
-                <div className="rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+                <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                   {overrideError}
                 </div>
               )}
@@ -770,7 +770,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
               <button
                 type="submit"
                 disabled={savingOverride}
-                className="flex w-full items-center justify-center gap-1.5 rounded-md border border-white/[0.1] bg-[#161921] px-3 py-1.5 text-[12px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A] disabled:opacity-50"
+                className="flex w-full items-center justify-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
               >
                 {savingOverride ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -785,23 +785,23 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
       </section>
 
       {/* SECTION 2: WRITE-ONLY BYOK PROVIDER VAULT */}
-      <section className="space-y-4 border-t border-white/[0.065] pt-5">
+      <section className="space-y-4 border-t border-[var(--border-hairline)] pt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="h-4 w-4 text-[#9AA2B1]" />
-            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+            <KeyRound className="h-4 w-4 text-[var(--text-secondary)]" />
+            <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Write-Only BYOK Provider Vault
             </h2>
             <span
               className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 font-mono text-[10.5px] ${
                 byokEnabled
-                  ? "border-[#22C55E]/30 bg-[#22C55E]/[0.11] text-[#22C55E]"
-                  : "border-[#F59E0B]/35 bg-[#F59E0B]/[0.11] text-[#F59E0B]"
+                  ? "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
+                  : "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn)]"
               }`}
             >
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
-                  byokEnabled ? "bg-[#22C55E]" : "bg-[#F59E0B]"
+                  byokEnabled ? "bg-[var(--state-ok)]" : "bg-[var(--state-warn)]"
                 }`}
               />
               {byokEnabled ? "BYOK Enabled" : "BYOK Disabled"}
@@ -813,7 +813,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
               type="button"
               disabled={togglingByokFlag || !effectiveTenant}
               onClick={() => void handleToggleByokFlag()}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 py-1 text-[11.5px] text-[#E8EAEF] hover:bg-[#1C202A] disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11.5px] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] disabled:opacity-50"
             >
               {togglingByokFlag && <Loader2 className="h-3 w-3 animate-spin" />}
               {byokEnabled ? "Disable BYOK" : "Enable BYOK"}
@@ -821,7 +821,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
             <button
               type="button"
               onClick={onNavigateToRules}
-              className="inline-flex items-center gap-1 text-[11.5px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+              className="inline-flex items-center gap-1 text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
               Feature Flags
               <ExternalLink className="h-3 w-3" />
@@ -830,32 +830,32 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
         </div>
 
         {/* Sealed write-only security notice */}
-        <div className="flex items-center gap-2.5 rounded-lg border border-white/[0.065] bg-[#0B0D11] px-3.5 py-2.5 text-[11.5px] text-[#9AA2B1]">
-          <Lock className="h-3.5 w-3.5 shrink-0 text-[#22C55E]" />
+        <div className="flex items-center gap-2.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3.5 py-2.5 text-[11.5px] text-[var(--text-secondary)]">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--state-ok)]" />
           <span>
-            Provider API keys are <strong className="font-medium text-[#E8EAEF]">sealed write-only</strong>{" "}
+            Provider API keys are <strong className="font-medium text-[var(--text-primary)]">sealed write-only</strong>{" "}
             in the encrypted vault and never returned by API reads. Re-saving a provider name rotates
             its secret atomically.
           </span>
         </div>
 
         {/* Registered BYOK Providers Table */}
-        <div className="overflow-hidden rounded-lg border border-white/[0.065] bg-[#0F1116]">
-          <div className="flex items-center justify-between border-b border-white/[0.065] px-4 py-2.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+        <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 py-2.5">
+            <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Registered Providers
             </span>
-            <span className="font-mono text-[10.5px] tabular-nums text-[#687082]">
+            <span className="font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
               {byokProviders.length} registered
             </span>
           </div>
 
           {byokProviders.length === 0 ? (
             <div className="px-6 py-9 text-center">
-              <p className="text-[13px] font-medium text-[#E8EAEF]">
+              <p className="text-[13px] font-medium text-[var(--text-primary)]">
                 No BYOK providers sealed yet
               </p>
-              <p className="mt-1 text-[12px] text-[#687082]">
+              <p className="mt-1 text-[12px] text-[var(--text-muted)]">
                 Add an HTTPS OpenAI-compatible or Anthropic endpoint below to route tenant tiers
                 through your own API credentials.
               </p>
@@ -864,7 +864,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left">
                 <thead>
-                  <tr className="border-b border-white/[0.065] bg-[#0B0D11] text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+                  <tr className="border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                     <th className="px-4 py-2.5">Provider</th>
                     <th className="px-3 py-2.5">Protocol</th>
                     <th className="px-3 py-2.5">Base URL</th>
@@ -874,25 +874,25 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     <th className="px-4 py-2.5 text-right">Secret</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-white/[0.05] text-[12px]">
+                <tbody className="divide-y divide-[var(--border-hairline)] text-[12px]">
                   {byokProviders.map((p) => (
-                    <tr key={p.id} className="transition-colors hover:bg-[#161921]/70">
+                    <tr key={p.id} className="transition-colors hover:bg-[var(--bg-surface)]">
                       <td className="px-4 py-3 align-middle">
-                        <div className="font-medium text-[#E8EAEF]">{p.name}</div>
-                        <div className="font-mono text-[10px] text-[#687082]">
+                        <div className="font-medium text-[var(--text-primary)]">{p.name}</div>
+                        <div className="font-mono text-[10px] text-[var(--text-muted)]">
                           {p.created_at ? formatRelativeTime(p.created_at) : p.id}
                         </div>
                       </td>
                       <td className="px-3 py-3 align-middle">
-                        <span className="rounded border border-white/[0.08] bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] text-[#9AA2B1]">
+                        <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
                           {p.protocol}
                         </span>
                       </td>
-                      <td className="max-w-[240px] truncate px-3 py-3 align-middle font-mono text-[11.5px] text-[#9AA2B1]">
+                      <td className="max-w-[240px] truncate px-3 py-3 align-middle font-mono text-[11.5px] text-[var(--text-secondary)]">
                         <span title={p.base_url}>{p.base_url}</span>
                       </td>
                       <td className="px-3 py-3 align-middle">
-                        <div className="font-mono text-[11.5px] tabular-nums text-[#E8EAEF]">
+                        <div className="font-mono text-[11.5px] tabular-nums text-[var(--text-primary)]">
                           {p.models.length} {p.models.length === 1 ? "model" : "models"}
                         </div>
                         {p.models.length > 0 && (
@@ -900,28 +900,28 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             {p.models.slice(0, 3).map((m) => (
                               <span
                                 key={m.id}
-                                className="rounded bg-[#0B0D11] px-1.5 py-0.5 font-mono text-[10px] text-[#687082]"
+                                className="rounded bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]"
                               >
                                 {m.id}
                               </span>
                             ))}
                             {p.models.length > 3 && (
-                              <span className="font-mono text-[10px] text-[#687082]">
+                              <span className="font-mono text-[10px] text-[var(--text-muted)]">
                                 +{p.models.length - 3}
                               </span>
                             )}
                           </div>
                         )}
                       </td>
-                      <td className="px-3 py-3 align-middle font-mono text-[11.5px] tabular-nums text-[#9AA2B1]">
+                      <td className="px-3 py-3 align-middle font-mono text-[11.5px] tabular-nums text-[var(--text-secondary)]">
                         v{p.version}
                       </td>
                       <td className="px-3 py-3 align-middle">
                         <span
                           className={`inline-flex items-center rounded-full border px-2 py-0.5 font-mono text-[10.5px] ${
                             p.status === "active"
-                              ? "border-[#22C55E]/30 bg-[#22C55E]/[0.11] text-[#22C55E]"
-                              : "border-white/[0.08] bg-[#161921] text-[#9AA2B1]"
+                              ? "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
+                              : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
                           }`}
                         >
                           {p.status}
@@ -929,14 +929,14 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                       </td>
                       <td className="px-4 py-3 text-right align-middle">
                         <div className="inline-flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[#687082]">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10.5px] text-[var(--text-muted)]">
                             <Lock className="h-3 w-3" />
                             sealed
                           </span>
                           <button
                             type="button"
                             onClick={() => handleEditProvider(p)}
-                            className="rounded border border-white/[0.065] bg-[#161921] px-2 py-1 text-[11px] text-[#9AA2B1] hover:border-white/[0.14] hover:text-[#E8EAEF]"
+                            className="rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                           >
                             Rotate
                           </button>
@@ -951,11 +951,11 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
         </div>
 
         {/* Add / Update BYOK Provider Form */}
-        <div className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4">
-          <div className="flex items-center justify-between border-b border-white/[0.065] pb-3">
+        <div className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4">
+          <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
             <div className="flex items-center gap-2">
-              <KeyRound className="h-3.5 w-3.5 text-[#9AA2B1]" />
-              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+              <KeyRound className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                 {editingProviderId ? "Rotate / Update BYOK Provider" : "Add / Update BYOK Provider"}
               </h3>
             </div>
@@ -963,7 +963,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
               <button
                 type="button"
                 onClick={handleResetByokForm}
-                className="inline-flex items-center gap-1 text-[11px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                className="inline-flex items-center gap-1 text-[11px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <RotateCcw className="h-3 w-3" />
                 Reset
@@ -974,7 +974,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
           <form onSubmit={(e) => void handleSubmitByok(e)} className="mt-4 space-y-4">
             <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Provider Name
                 </label>
                 <input
@@ -983,12 +983,12 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                   value={byokName}
                   onChange={(e) => setByokName(e.target.value)}
                   placeholder="enterprise-openai"
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Protocol
                 </label>
                 <select
@@ -998,7 +998,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                       e.target.value === "anthropic" ? "anthropic" : "openai_chat",
                     )
                   }
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                 >
                   <option value="openai_chat">openai_chat</option>
                   <option value="anthropic">anthropic</option>
@@ -1006,7 +1006,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   HTTPS Base URL
                 </label>
                 <input
@@ -1015,19 +1015,19 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                   value={byokBaseUrl}
                   onChange={(e) => setByokBaseUrl(e.target.value)}
                   placeholder="https://api.example.com/v1"
-                  className={`w-full rounded-md border bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none ${
+                  className={`w-full rounded-md border bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none ${
                     baseUrlLiveError
-                      ? "border-[#EF4444]/60 focus:border-[#EF4444]"
-                      : "border-white/[0.08] focus:border-[#3B82F6]"
+                      ? "border-[var(--state-err-border)] focus:border-[var(--state-err)]"
+                      : "border-[var(--border-subtle)] focus:border-[var(--accent-cobalt)]"
                   }`}
                 />
                 {baseUrlLiveError && (
-                  <p className="mt-1 text-[10.5px] text-[#EF4444]">{baseUrlLiveError}</p>
+                  <p className="mt-1 text-[10.5px] text-[var(--state-err)]">{baseUrlLiveError}</p>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Write-Only API Key
                 </label>
                 <div className="relative">
@@ -1038,12 +1038,12 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                     value={byokApiKey}
                     onChange={(e) => setByokApiKey(e.target.value)}
                     placeholder="sk-••••••••••••••••"
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] py-1.5 pl-2.5 pr-8 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] py-1.5 pl-2.5 pr-8 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowApiKey((v) => !v)}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#687082] hover:text-[#9AA2B1]"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                     aria-label={showApiKey ? "Hide API key" : "Show API key"}
                   >
                     {showApiKey ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -1055,23 +1055,23 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
             {/* Model Spec Rows */}
             <div>
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-[#9AA2B1]">
+                <span className="text-[11px] font-medium text-[var(--text-secondary)]">
                   Model Specifications (Rates in USD / 1M tokens)
                 </span>
                 <button
                   type="button"
                   onClick={() => setModelSpecs((prev) => [...prev, createEmptyModelSpec()])}
-                  className="inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#161921] px-2 py-1 text-[11px] text-[#E8EAEF] hover:bg-[#1C202A]"
+                  className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                 >
                   <Plus className="h-3 w-3" />
                   Add Model
                 </button>
               </div>
 
-              <div className="overflow-x-auto rounded-md border border-white/[0.065] bg-[#0B0D11]">
+              <div className="overflow-x-auto rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
                 <table className="w-full border-collapse text-left">
                   <thead>
-                    <tr className="border-b border-white/[0.065] text-[10px] font-medium uppercase tracking-wider text-[#687082]">
+                    <tr className="border-b border-[var(--border-hairline)] text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                       <th className="px-2.5 py-2">Model ID</th>
                       <th className="px-2 py-2">Input ($/1M)</th>
                       <th className="px-2 py-2">Cached ($/1M)</th>
@@ -1081,7 +1081,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                       <th className="w-9 px-2 py-2" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/[0.05]">
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
                     {modelSpecs.map((row) => (
                       <tr key={row.key}>
                         <td className="p-2">
@@ -1091,7 +1091,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             value={row.id}
                             onChange={(e) => updateModelSpecRow(row.key, "id", e.target.value)}
                             placeholder="gpt-4.1-mini"
-                            className="w-full min-w-[140px] rounded border border-white/[0.08] bg-[#0F1116] px-2 py-1 font-mono text-[11.5px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                            className="w-full min-w-[140px] rounded border border-[var(--border-subtle)] bg-[var(--bg-pane)] px-2 py-1 font-mono text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                           />
                         </td>
                         <td className="p-2">
@@ -1104,7 +1104,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             onChange={(e) =>
                               updateModelSpecRow(row.key, "inputUsdPerMtok", e.target.value)
                             }
-                            className="w-24 rounded border border-white/[0.08] bg-[#0F1116] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                            className="w-24 rounded border border-[var(--border-subtle)] bg-[var(--bg-pane)] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                           />
                         </td>
                         <td className="p-2">
@@ -1117,7 +1117,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             onChange={(e) =>
                               updateModelSpecRow(row.key, "cachedUsdPerMtok", e.target.value)
                             }
-                            className="w-24 rounded border border-white/[0.08] bg-[#0F1116] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                            className="w-24 rounded border border-[var(--border-subtle)] bg-[var(--bg-pane)] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                           />
                         </td>
                         <td className="p-2">
@@ -1130,7 +1130,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             onChange={(e) =>
                               updateModelSpecRow(row.key, "outputUsdPerMtok", e.target.value)
                             }
-                            className="w-24 rounded border border-white/[0.08] bg-[#0F1116] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                            className="w-24 rounded border border-[var(--border-subtle)] bg-[var(--bg-pane)] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                           />
                         </td>
                         <td className="p-2">
@@ -1143,7 +1143,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             onChange={(e) =>
                               updateModelSpecRow(row.key, "contextWindow", e.target.value)
                             }
-                            className="w-28 rounded border border-white/[0.08] bg-[#0F1116] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                            className="w-28 rounded border border-[var(--border-subtle)] bg-[var(--bg-pane)] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                           />
                         </td>
                         <td className="p-2">
@@ -1156,7 +1156,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             onChange={(e) =>
                               updateModelSpecRow(row.key, "maxOutputTokens", e.target.value)
                             }
-                            className="w-24 rounded border border-white/[0.08] bg-[#0F1116] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                            className="w-24 rounded border border-[var(--border-subtle)] bg-[var(--bg-pane)] px-2 py-1 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                           />
                         </td>
                         <td className="p-2 text-right">
@@ -1164,7 +1164,7 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
                             type="button"
                             disabled={modelSpecs.length <= 1}
                             onClick={() => removeModelSpecRow(row.key)}
-                            className="rounded p-1 text-[#687082] hover:bg-[#161921] hover:text-[#EF4444] disabled:opacity-30"
+                            className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-surface)] hover:text-[var(--state-err)] disabled:opacity-30"
                             aria-label="Remove model spec row"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1178,19 +1178,19 @@ export const TiersByokPanel: React.FC<TiersByokPanelProps> = ({
             </div>
 
             {byokError && (
-              <div className="rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+              <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                 {byokError}
               </div>
             )}
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[11px] text-[#687082]">
+              <span className="text-[11px] text-[var(--text-muted)]">
                 API key field is cleared from browser state immediately after sealing.
               </span>
               <button
                 type="submit"
                 disabled={savingByok || Boolean(baseUrlLiveError)}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white disabled:opacity-50"
               >
                 {savingByok ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />

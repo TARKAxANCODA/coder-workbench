@@ -7,6 +7,7 @@ import {
   Check,
   CheckCircle2,
   ChevronDown,
+  Code2,
   Columns2,
   Copy,
   FileCode2,
@@ -23,7 +24,8 @@ import {
   X,
 } from "lucide-react";
 import { ApiError } from "../../lib/api";
-import { inferLanguageFromPath, initMonaco, WORKBENCH_MONACO_THEME } from "../../lib/monaco";
+import { buildVsCodeUri } from "../../lib/format";
+import { getWorkbenchMonacoTheme, inferLanguageFromPath, initMonaco } from "../../lib/monaco";
 import type {
   BlockContribution,
   DiffFileStat,
@@ -76,31 +78,31 @@ function getStatusBadgeMeta(status: string): {
     case "A":
       return {
         label: "A",
-        badgeClass: "border-emerald-500/30 bg-emerald-500/12 text-emerald-400",
+        badgeClass: "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]",
         title: "Added",
       };
     case "D":
       return {
         label: "D",
-        badgeClass: "border-red-500/30 bg-red-500/12 text-red-400",
+        badgeClass: "border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err-text)]",
         title: "Deleted",
       };
     case "?":
       return {
         label: "?",
-        badgeClass: "border-sky-500/30 bg-sky-500/12 text-sky-400",
+        badgeClass: "border-sky-500/30 bg-sky-500/12 text-[var(--state-accent-text)]",
         title: "Untracked",
       };
     case "R":
       return {
         label: "R",
-        badgeClass: "border-indigo-500/30 bg-indigo-500/12 text-indigo-400",
+        badgeClass: "border-[var(--state-info-border)] bg-[var(--state-info-bg)] text-[var(--state-info-text)]",
         title: "Renamed",
       };
     default:
       return {
         label: status || "M",
-        badgeClass: "border-amber-500/30 bg-amber-500/12 text-amber-400",
+        badgeClass: "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn-text)]",
         title: "Modified",
       };
   }
@@ -367,34 +369,34 @@ const UnifiedPatchFallback: React.FC<{ diffText: string; reason?: string }> = ({
   const lines = useMemo(() => diffText.replace(/\r\n/g, "\n").split("\n"), [diffText]);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden bg-[#0B0D11]">
+    <div className="flex h-full flex-col overflow-hidden bg-[var(--bg-inset)]">
       {reason && (
-        <div className="flex shrink-0 items-center justify-between border-b border-white/[0.065] bg-[#11141C] px-3 py-1.5 text-[11px] text-[#9AA2B1]">
+        <div className="flex shrink-0 items-center justify-between border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-1.5 text-[11px] text-[var(--text-secondary)]">
           <span>{reason}</span>
-          <span className="font-mono text-[10px] uppercase text-[#687082]">Unified Patch</span>
+          <span className="font-mono text-[10px] uppercase text-[var(--text-muted)]">Unified Patch</span>
         </div>
       )}
       <div className="min-h-0 flex-1 overflow-auto font-mono text-[12.5px] leading-[20px]">
         {lines.map((line, idx) => {
-          let rowClass = "text-[#C9CED8]";
+          let rowClass = "text-[var(--text-primary)]";
           if (line.startsWith("@@")) {
-            rowClass = "bg-blue-500/[0.08] text-blue-300";
+            rowClass = "bg-blue-500/[0.08] text-[var(--state-accent-text)]";
           } else if (line.startsWith("+") && !line.startsWith("+++")) {
-            rowClass = "bg-emerald-500/[0.09] text-emerald-300";
+            rowClass = "bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]";
           } else if (line.startsWith("-") && !line.startsWith("---")) {
-            rowClass = "bg-red-500/[0.1] text-red-300";
+            rowClass = "bg-[var(--state-err-bg)] text-[var(--state-err-text)]";
           } else if (
             line.startsWith("diff --git") ||
             line.startsWith("index ") ||
             line.startsWith("---") ||
             line.startsWith("+++")
           ) {
-            rowClass = "text-[#687082]";
+            rowClass = "text-[var(--text-muted)]";
           }
 
           return (
             <div key={idx} className={`flex min-w-max px-3 ${rowClass}`}>
-              <span className="mr-4 w-8 shrink-0 select-none text-right text-[11px] tabular-nums text-[#4A5264]">
+              <span className="mr-4 w-8 shrink-0 select-none text-right text-[11px] tabular-nums text-[var(--text-faint)]">
                 {idx + 1}
               </span>
               <span className="whitespace-pre">{line || " "}</span>
@@ -422,6 +424,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
     refreshThreads,
     pushToast,
     openRunnerModal,
+    theme,
   } = useWorkbench();
 
   const [diffStat, setDiffStat] = useState<DiffStatResp>({
@@ -901,18 +904,18 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
 
   if (!activeWorkspace) {
     return (
-      <div className="flex h-full w-full flex-col items-center justify-center bg-[#0B0D11] p-6 text-center">
-        <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-white/[0.08] bg-[#141720] text-[#9AA2B1]">
+      <div className="flex h-full w-full flex-col items-center justify-center bg-[var(--bg-inset)] p-6 text-center">
+        <div className="flex h-11 w-11 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]">
           <FolderOpen className="h-5 w-5" />
         </div>
-        <h2 className="mt-3 text-[14px] font-medium text-[#E8EAEF]">No workspace selected</h2>
-        <p className="mt-1 max-w-sm text-[12px] text-[#687082]">
+        <h2 className="mt-3 text-[14px] font-medium text-[var(--text-primary)]">No workspace selected</h2>
+        <p className="mt-1 max-w-sm text-[12px] text-[var(--text-muted)]">
           Attach a workspace to review side-by-side diffs and merge isolated agent worktrees safely.
         </p>
         <button
           type="button"
           onClick={() => openRunnerModal("workspace")}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#3B82F6] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2563EB]"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-3 py-1.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)]"
         >
           Add Workspace
         </button>
@@ -929,29 +932,29 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
   const selectedLanguage = selectedFile ? inferLanguageFromPath(selectedFile) : "plaintext";
 
   return (
-    <div className="flex h-full w-full min-w-0 overflow-hidden bg-[#0B0D11]">
+    <div className="flex h-full w-full min-w-0 overflow-hidden bg-[var(--bg-inset)]">
       {/* Left Changed Files Sidebar */}
-      <aside className="flex w-64 shrink-0 flex-col border-r border-white/[0.065] bg-[#0F1116]">
+      <aside className="flex w-64 shrink-0 flex-col border-r border-[var(--border-hairline)] bg-[var(--bg-pane)]">
         {/* Header */}
-        <div className="shrink-0 border-b border-white/[0.065] px-3 py-2.5">
+        <div className="shrink-0 border-b border-[var(--border-hairline)] px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <span className="truncate text-[11px] font-semibold tracking-wider text-[#9AA2B1] uppercase">
+              <span className="truncate text-[11px] font-semibold tracking-wider text-[var(--text-secondary)] uppercase">
                 Changed Files ({diffStat.files.length})
               </span>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {(diffStat.total_added > 0 || diffStat.total_removed > 0) && (
                 <span className="font-mono text-[11px] tabular-nums">
-                  <span className="text-emerald-400">+{diffStat.total_added}</span>{" "}
-                  <span className="text-red-400">-{diffStat.total_removed}</span>
+                  <span className="text-[var(--state-ok-text)]">+{diffStat.total_added}</span>{" "}
+                  <span className="text-[var(--state-err-text)]">-{diffStat.total_removed}</span>
                 </span>
               )}
               <button
                 type="button"
                 onClick={() => void fetchDiffStat()}
                 disabled={statLoading}
-                className="flex h-6 w-6 items-center justify-center rounded text-[#687082] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-40"
+                className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-40"
                 title="Refresh changed files"
                 aria-label="Refresh diffs"
               >
@@ -961,14 +964,14 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
           </div>
 
           {/* Unstaged / Staged Segmented Toggle */}
-          <div className="mt-2 grid grid-cols-2 rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5 text-[11px]">
+          <div className="mt-2 grid grid-cols-2 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setStaged(false)}
               className={`rounded-[4px] py-1 font-medium transition-colors ${
                 !staged
-                  ? "bg-[#161921] text-[#E8EAEF]"
-                  : "text-[#687082] hover:text-[#9AA2B1]"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               Unstaged
@@ -978,8 +981,8 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
               onClick={() => setStaged(true)}
               className={`rounded-[4px] py-1 font-medium transition-colors ${
                 staged
-                  ? "bg-[#161921] text-[#E8EAEF]"
-                  : "text-[#687082] hover:text-[#9AA2B1]"
+                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               Staged
@@ -994,28 +997,28 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
               {[82, 68, 76, 62].map((w, idx) => (
                 <div
                   key={idx}
-                  className="h-8 animate-pulse rounded bg-white/[0.04]"
+                  className="h-8 animate-pulse rounded bg-[var(--hover-wash)]"
                   style={{ width: `${w}%` }}
                 />
               ))}
             </div>
           ) : statError ? (
-            <div className="mx-1.5 my-2 rounded-md border border-red-500/25 bg-red-500/[0.07] p-2.5 text-[11.5px]">
-              <div className="flex items-start gap-2 text-red-300">
-                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+            <div className="mx-1.5 my-2 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] p-2.5 text-[11.5px]">
+              <div className="flex items-start gap-2 text-[var(--state-err-text)]">
+                <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--state-err-text)]" />
                 <span className="leading-snug">{statError}</span>
               </div>
               <button
                 type="button"
                 onClick={() => void fetchDiffStat()}
-                className="mt-2 inline-flex items-center gap-1 rounded border border-white/[0.08] bg-[#161921] px-2 py-1 text-[11px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                className="mt-2 inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
               >
                 <RefreshCw className="h-3 w-3" />
                 Retry
               </button>
             </div>
           ) : diffStat.files.length === 0 ? (
-            <div className="px-3 py-8 text-center text-[11.5px] text-[#687082]">
+            <div className="px-3 py-8 text-center text-[11.5px] text-[var(--text-muted)]">
               No pending file changes
             </div>
           ) : (
@@ -1034,8 +1037,8 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                     title={file.path}
                     className={`group flex w-full items-center gap-2 rounded-[6px] px-2 py-1.5 text-left transition-colors ${
                       isSelected
-                        ? "bg-[#1C212E] text-[#E8EAEF]"
-                        : "text-[#B6BDCB] hover:bg-[#161921] hover:text-[#E8EAEF]"
+                        ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                        : "text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <span
@@ -1057,20 +1060,20 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                         {swarmCollisionsByPath[file.path] && (
                           <span
                             title={`Collision: ${swarmCollisionsByPath[file.path].contributors.map((c) => c.title).join(", ")}`}
-                            className="shrink-0 rounded border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-1 py-0 font-mono text-[9px] font-semibold text-[#FCD34D]"
+                            className="shrink-0 rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1 py-0 font-mono text-[9px] font-semibold text-[var(--state-warn-text)]"
                           >
                             !
                           </span>
                         )}
                       </div>
                       {dir && (
-                        <div className="truncate font-mono text-[10px] text-[#5E6677]">{dir}</div>
+                        <div className="truncate font-mono text-[10px] text-[var(--text-muted)]">{dir}</div>
                       )}
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1 font-mono text-[10.5px] tabular-nums">
-                      <span className="text-emerald-400">+{file.added}</span>
-                      <span className="text-red-400">-{file.removed}</span>
+                      <span className="text-[var(--state-ok-text)]">+{file.added}</span>
+                      <span className="text-[var(--state-err-text)]">-{file.removed}</span>
                     </div>
                   </button>
                 );
@@ -1081,35 +1084,35 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
       </aside>
 
       {/* Right Diff Reviewer Stage */}
-      <section className="flex min-w-0 flex-1 flex-col bg-[#0B0D11]">
+      <section className="flex min-w-0 flex-1 flex-col bg-[var(--bg-inset)]">
         {/* Offline Runner Notice */}
         {runnerOffline && (
-          <div className="flex shrink-0 items-center gap-2 border-b border-amber-500/25 bg-amber-500/[0.08] px-3 py-1.5 text-[11.5px] text-amber-300">
-            <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+          <div className="flex shrink-0 items-center gap-2 border-b border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3 py-1.5 text-[11.5px] text-[var(--state-warn-text)]">
+            <WifiOff className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn-text)]" />
             <span>
-              Runner for <span className="font-medium text-amber-200">{activeWorkspace.name}</span>{" "}
+              Runner for <span className="font-medium text-[var(--state-warn-text)]">{activeWorkspace.name}</span>{" "}
               is offline. Diff loading and worktree merges require an online runner.
             </span>
           </div>
         )}
 
         {/* Top Action Bar */}
-        <div className="flex min-h-[42px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.065] bg-[#0F1116] px-3 py-1.5">
+        <div className="flex min-h-[42px] shrink-0 flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-1.5">
           {/* Left: Branch Transfer Pill */}
           <div className="flex min-w-0 items-center gap-2.5">
             <div
-              className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 py-1 font-mono text-[11px] text-[#E8EAEF]"
+              className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 font-mono text-[11px] text-[var(--text-primary)]"
               title={`Merge ${sourceBranch} into ${effectiveTargetBranch}`}
             >
-              <GitBranch className="h-3 w-3 shrink-0 text-blue-400" />
+              <GitBranch className="h-3 w-3 shrink-0 text-[var(--state-accent-text)]" />
               <span className="max-w-[140px] truncate">{sourceBranch}</span>
-              <ArrowRight className="h-3 w-3 shrink-0 text-[#687082]" />
-              <span className="max-w-[120px] truncate text-[#9AA2B1]">{effectiveTargetBranch}</span>
+              <ArrowRight className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+              <span className="max-w-[120px] truncate text-[var(--text-secondary)]">{effectiveTargetBranch}</span>
             </div>
 
             {selectedFile && (
               <span
-                className="hidden min-w-0 truncate font-mono text-[11.5px] text-[#7A8294] xl:inline-block"
+                className="hidden min-w-0 truncate font-mono text-[11.5px] text-[var(--text-muted)] xl:inline-block"
                 title={selectedFile}
               >
                 {selectedFile}
@@ -1120,14 +1123,14 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
           {/* Right: View Toggle + Open in Source + Merge Worktree */}
           <div className="flex shrink-0 items-center gap-2">
             {/* Blocks / Side-by-Side / Unified Segmented Toggle */}
-            <div className="flex items-center rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5 text-[11px]">
+            <div className="flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5 text-[11px]">
               <button
                 type="button"
                 onClick={() => setViewMode("blocks")}
                 className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-medium transition-colors ${
                   viewMode === "blocks"
-                    ? "bg-[#161921] text-[#E8EAEF]"
-                    : "text-[#687082] hover:text-[#9AA2B1]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 }`}
               >
                 <Layers className="h-3 w-3" />
@@ -1138,8 +1141,8 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                 onClick={() => setViewMode("side-by-side")}
                 className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-medium transition-colors ${
                   viewMode === "side-by-side"
-                    ? "bg-[#161921] text-[#E8EAEF]"
-                    : "text-[#687082] hover:text-[#9AA2B1]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 }`}
               >
                 <Columns2 className="h-3 w-3" />
@@ -1150,8 +1153,8 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                 onClick={() => setViewMode("unified")}
                 className={`inline-flex items-center gap-1 rounded-[4px] px-2 py-1 font-medium transition-colors ${
                   viewMode === "unified"
-                    ? "bg-[#161921] text-[#E8EAEF]"
-                    : "text-[#687082] hover:text-[#9AA2B1]"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                 }`}
               >
                 <Rows2 className="h-3 w-3" />
@@ -1166,10 +1169,10 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
               onClick={() => {
                 if (selectedFile) openFileInSource(selectedFile, activeThread?.id);
               }}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 text-[11.5px] font-medium text-[#C9CED8] transition-colors hover:border-white/[0.14] hover:bg-[#1C202A] hover:text-[#E8EAEF] disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-40"
               title="Open selected file in Source IDE"
             >
-              <FileCode2 className="h-3.5 w-3.5 text-[#9AA2B1]" />
+              <FileCode2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               <span>Open in Source</span>
             </button>
 
@@ -1187,7 +1190,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                         ? "Thread is in shared workspace mode (no isolated worktree branch)"
                         : `Conflict-safe merge ${sourceBranch} → ${effectiveTargetBranch}`
                   }
-                  className="inline-flex items-center gap-1.5 px-2.5 transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-800/40 disabled:text-emerald-200/50"
+                  className="inline-flex items-center gap-1.5 px-2.5 transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-800/40 disabled:text-[var(--state-ok-text)]"
                 >
                   {merging ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1202,7 +1205,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                   onClick={() => setMergePopoverOpen((v) => !v)}
                   aria-label="Merge options"
                   title="Configure merge options"
-                  className="flex w-6 items-center justify-center border-l border-emerald-400/25 transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-800/40 disabled:text-emerald-200/50"
+                  className="flex w-6 items-center justify-center border-l border-emerald-400/25 transition-colors hover:bg-emerald-500 disabled:cursor-not-allowed disabled:bg-emerald-800/40 disabled:text-[var(--state-ok-text)]"
                 >
                   <ChevronDown className="h-3.5 w-3.5" />
                 </button>
@@ -1210,15 +1213,15 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
 
               {/* Merge Options Popover */}
               {mergePopoverOpen && (
-                <div className="absolute top-9 right-0 z-40 w-80 rounded-lg border border-white/[0.1] bg-[#141720] p-3 shadow-xl">
-                  <div className="flex items-center justify-between border-b border-white/[0.065] pb-2">
-                    <span className="text-[12px] font-medium text-[#E8EAEF]">
+                <div className="absolute top-9 right-0 z-40 w-80 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3 shadow-xl">
+                  <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-2">
+                    <span className="text-[12px] font-medium text-[var(--text-primary)]">
                       Worktree Merge Options
                     </span>
                     <button
                       type="button"
                       onClick={() => setMergePopoverOpen(false)}
-                      className="text-[#687082] hover:text-[#E8EAEF]"
+                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                       aria-label="Close merge options"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -1227,18 +1230,18 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
 
                   <div className="mt-2.5 space-y-2.5 text-[12px]">
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-[#9AA2B1]">Target branch</span>
+                      <span className="mb-1 block text-[11px] text-[var(--text-secondary)]">Target branch</span>
                       <input
                         type="text"
                         value={targetBranch}
                         onChange={(e) => setTargetBranch(e.target.value)}
                         placeholder={activeWorkspace.default_branch || "main"}
-                        className="h-8 w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 font-mono text-[12px] text-[#E8EAEF] focus:border-[#3B82F6]/55 focus:outline-none"
+                        className="h-8 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 font-mono text-[12px] text-[var(--text-primary)] focus:border-[var(--state-accent-border)] focus:outline-none"
                       />
                     </label>
 
                     <label className="block">
-                      <span className="mb-1 block text-[11px] text-[#9AA2B1]">
+                      <span className="mb-1 block text-[11px] text-[var(--text-secondary)]">
                         Commit message (optional)
                       </span>
                       <input
@@ -1246,17 +1249,17 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                         value={commitMessage}
                         onChange={(e) => setCommitMessage(e.target.value)}
                         placeholder={`Merge ${sourceBranch} into ${effectiveTargetBranch}`}
-                        className="h-8 w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 text-[12px] text-[#E8EAEF] placeholder-[#586070] focus:border-[#3B82F6]/55 focus:outline-none"
+                        className="h-8 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder-[#586070] focus:border-[var(--state-accent-border)] focus:outline-none"
                       />
                     </label>
 
-                    <div className="space-y-1.5 pt-0.5 text-[11.5px] text-[#C9CED8]">
+                    <div className="space-y-1.5 pt-0.5 text-[11.5px] text-[var(--text-primary)]">
                       <label className="flex cursor-pointer items-center gap-2">
                         <input
                           type="checkbox"
                           checked={autoCommit}
                           onChange={(e) => setAutoCommit(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-white/20 bg-[#0B0D11] accent-emerald-500"
+                          className="h-3.5 w-3.5 rounded border-white/20 bg-[var(--bg-inset)] accent-emerald-500"
                         />
                         <span>Auto-commit uncommitted changes</span>
                       </label>
@@ -1265,7 +1268,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                           type="checkbox"
                           checked={squashMerge}
                           onChange={(e) => setSquashMerge(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-white/20 bg-[#0B0D11] accent-emerald-500"
+                          className="h-3.5 w-3.5 rounded border-white/20 bg-[var(--bg-inset)] accent-emerald-500"
                         />
                         <span>Squash commits on merge</span>
                       </label>
@@ -1274,7 +1277,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                           type="checkbox"
                           checked={removeWorktree}
                           onChange={(e) => setRemoveWorktree(e.target.checked)}
-                          className="h-3.5 w-3.5 rounded border-white/20 bg-[#0B0D11] accent-emerald-500"
+                          className="h-3.5 w-3.5 rounded border-white/20 bg-[var(--bg-inset)] accent-emerald-500"
                         />
                         <span>Remove worktree after clean merge</span>
                       </label>
@@ -1303,23 +1306,23 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
         {/* Merge Outcome Banner (Clean Merge OR 409 Conflict) */}
         {mergeResult &&
           (mergeResult.merged ? (
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-emerald-500/30 bg-emerald-500/[0.1] px-4 py-2.5 text-[12px]">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-4 py-2.5 text-[12px]">
               <div className="flex min-w-0 items-center gap-2.5">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
-                <span className="font-medium text-emerald-200">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--state-ok-text)]" />
+                <span className="font-medium text-[var(--state-ok-text)]">
                   Merged into{" "}
-                  <span className="font-mono text-emerald-100">{mergeResult.target_branch}</span>
+                  <span className="font-mono text-[var(--state-ok-text)]">{mergeResult.target_branch}</span>
                 </span>
                 {mergeResult.commit_sha && (
                   <button
                     type="button"
                     onClick={() => void handleCopySha(mergeResult.commit_sha!)}
-                    className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-[#0B0D11]/70 px-2 py-0.5 font-mono text-[11px] tabular-nums text-emerald-300 transition-colors hover:border-emerald-400/50"
+                    className="inline-flex items-center gap-1 rounded border border-[var(--state-ok-border)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-[11px] tabular-nums text-[var(--state-ok-text)] transition-colors hover:border-emerald-400/50"
                     title="Copy commit SHA"
                   >
                     <span>{mergeResult.commit_sha.slice(0, 10)}</span>
                     {copiedSha ? (
-                      <Check className="h-3 w-3 text-emerald-400" />
+                      <Check className="h-3 w-3 text-[var(--state-ok-text)]" />
                     ) : (
                       <Copy className="h-3 w-3 opacity-70" />
                     )}
@@ -1329,24 +1332,24 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
               <button
                 type="button"
                 onClick={() => setMergeResult(null)}
-                className="text-emerald-300/70 transition-colors hover:text-emerald-100"
+                className="text-[var(--state-ok-text)] transition-colors hover:text-[var(--state-ok-text)]"
                 aria-label="Dismiss merge banner"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
           ) : (
-            <div className="shrink-0 border-b border-red-500/30 bg-red-500/[0.09] px-4 py-3 text-[12px]">
+            <div className="shrink-0 border-b border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-4 py-3 text-[12px]">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-2.5">
-                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--state-err-text)]" />
                   <div className="min-w-0">
-                    <div className="font-medium text-red-200">
+                    <div className="font-medium text-[var(--state-err-text)]">
                       Merge conflict into{" "}
-                      <span className="font-mono text-red-100">{mergeResult.target_branch}</span> —
+                      <span className="font-mono text-[var(--state-err-text)]">{mergeResult.target_branch}</span> —
                       target branch safely aborted &amp; kept clean
                     </div>
-                    <p className="mt-0.5 text-[11.5px] text-amber-200/80">
+                    <p className="mt-0.5 text-[11.5px] text-[var(--state-warn-text)]">
                       The runner detected conflicting hunks and cleanly rolled back the merge so{" "}
                       <span className="font-mono">{mergeResult.target_branch}</span> remains
                       untouched.
@@ -1359,7 +1362,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                             key={conflictPath}
                             type="button"
                             onClick={() => handleSelectFile(conflictPath)}
-                            className="inline-flex items-center gap-1 rounded border border-red-500/30 bg-[#0B0D11]/80 px-2 py-0.5 font-mono text-[11px] text-red-200 transition-colors hover:border-amber-400/50 hover:text-white"
+                            className="inline-flex items-center gap-1 rounded border border-[var(--state-err-border)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-[11px] text-[var(--state-err-text)] transition-colors hover:border-amber-400/50 hover:text-white"
                             title={`Inspect ${conflictPath}`}
                           >
                             <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
@@ -1374,7 +1377,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                         type="button"
                         disabled={!activeThread || resolvingConflicts}
                         onClick={() => void handleAskAgentResolveConflicts()}
-                        className="inline-flex h-7 items-center gap-1.5 rounded-md bg-amber-500 px-3 text-[11.5px] font-semibold text-[#090A0D] transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="inline-flex h-7 items-center gap-1.5 rounded-md bg-amber-500 px-3 text-[11.5px] font-semibold text-[var(--bg-canvas)] transition-colors hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {resolvingConflicts ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1388,7 +1391,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                         <button
                           type="button"
                           onClick={() => setShowRawMergeOutput((v) => !v)}
-                          className="text-[11px] text-[#9AA2B1] underline decoration-white/20 underline-offset-2 hover:text-[#E8EAEF]"
+                          className="text-[11px] text-[var(--text-secondary)] underline decoration-white/20 underline-offset-2 hover:text-[var(--text-primary)]"
                         >
                           {showRawMergeOutput ? "Hide git output" : "View git output"}
                         </button>
@@ -1396,7 +1399,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                     </div>
 
                     {showRawMergeOutput && mergeResult.output && (
-                      <pre className="mt-2 max-h-32 overflow-auto rounded border border-white/[0.08] bg-[#0B0D11] p-2 font-mono text-[11px] text-[#9AA2B1]">
+                      <pre className="mt-2 max-h-32 overflow-auto rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2 font-mono text-[11px] text-[var(--text-secondary)]">
                         {mergeResult.output}
                       </pre>
                     )}
@@ -1406,7 +1409,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                 <button
                   type="button"
                   onClick={() => setMergeResult(null)}
-                  className="shrink-0 text-red-300/70 transition-colors hover:text-red-100"
+                  className="shrink-0 text-[var(--state-err-text)] transition-colors hover:text-[var(--state-err-text)]"
                   aria-label="Dismiss conflict banner"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -1416,25 +1419,25 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
           ))}
 
         {/* Main Diff Stage */}
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[#0B0D11]">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--bg-inset)]">
           {diffStat.files.length === 0 && !statLoading && !statError ? (
             /* Zero-Diff Clean State */
             <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/[0.08] text-emerald-400">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]">
                 <CheckCircle2 className="h-6 w-6" />
               </div>
-              <h3 className="mt-3 text-[14px] font-medium text-[#E8EAEF]">
+              <h3 className="mt-3 text-[14px] font-medium text-[var(--text-primary)]">
                 Working tree clean — no pending changes
               </h3>
-              <p className="mt-1 max-w-sm text-[12px] text-[#687082]">
-                Branch <span className="font-mono text-[#9AA2B1]">{sourceBranch}</span> has no
+              <p className="mt-1 max-w-sm text-[12px] text-[var(--text-muted)]">
+                Branch <span className="font-mono text-[var(--text-secondary)]">{sourceBranch}</span> has no
                 uncommitted or unstaged modifications.
               </p>
               <div className="mt-4 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => void fetchDiffStat()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-3 text-[12px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
                   Refresh
@@ -1442,7 +1445,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                 <button
                   type="button"
                   onClick={() => setActiveView("source")}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/[0.08] px-3 text-[12px] text-[#9AA2B1] transition-colors hover:bg-white/[0.04] hover:text-[#E8EAEF]"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] px-3 text-[12px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
                 >
                   <FileCode2 className="h-3.5 w-3.5" />
                   Browse Source Files
@@ -1450,50 +1453,86 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
               </div>
             </div>
           ) : !selectedFile ? (
-            <div className="flex h-full items-center justify-center text-[12.5px] text-[#687082]">
+            <div className="flex h-full items-center justify-center text-[12.5px] text-[var(--text-muted)]">
               Select a changed file on the left to inspect its diff.
             </div>
           ) : (
             <>
               {/* Split / Unified Diff Column Header */}
-              <div className="flex shrink-0 border-b border-white/[0.065] bg-[#0F1116]/70 font-mono text-[11px]">
+              <div className="flex shrink-0 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] font-mono text-[11px]">
                 {viewMode === "side-by-side" && resolvedDiff?.mode === "monaco" ? (
                   <>
-                    <div className="flex min-w-0 flex-1 items-center justify-between border-r border-white/[0.065] px-3 py-1.5">
+                    <div className="flex min-w-0 flex-1 items-center justify-between border-r border-[var(--border-hairline)] px-3 py-1.5">
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#C9CED8]">
+                        <div className="font-semibold text-[var(--text-primary)]">
                           {staged ? "HEAD" : effectiveTargetBranch}
                         </div>
-                        <div className="truncate text-[10.5px] text-[#687082]">{selectedFile}</div>
+                        <div className="truncate text-[10.5px] text-[var(--text-muted)]">{selectedFile}</div>
                       </div>
-                      <span className="shrink-0 rounded bg-red-500/10 px-1.5 py-0.5 text-[10px] text-red-400">
+                      <span className="shrink-0 rounded bg-[var(--state-err-bg)] px-1.5 py-0.5 text-[10px] text-[var(--state-err-text)]">
                         Base
                       </span>
                     </div>
                     <div className="flex min-w-0 flex-1 items-center justify-between px-3 py-1.5">
                       <div className="min-w-0">
-                        <div className="font-semibold text-[#E8EAEF]">
+                        <div className="font-semibold text-[var(--text-primary)]">
                           {sourceBranch} {staged ? "(staged)" : ""}
                         </div>
-                        <div className="truncate text-[10.5px] text-[#687082]">{selectedFile}</div>
+                        <div className="truncate text-[10.5px] text-[var(--text-muted)]">{selectedFile}</div>
                       </div>
-                      {selectedFileStat && (
-                        <span className="shrink-0 tabular-nums">
-                          <span className="text-emerald-400">+{selectedFileStat.added}</span>{" "}
-                          <span className="text-red-400">-{selectedFileStat.removed}</span>
-                        </span>
-                      )}
+                      <div className="flex shrink-0 items-center gap-2">
+                        {selectedFileStat && (
+                          <span className="tabular-nums">
+                            <span className="text-[var(--state-ok-text)]">+{selectedFileStat.added}</span>{" "}
+                            <span className="text-[var(--state-err-text)]">-{selectedFileStat.removed}</span>
+                          </span>
+                        )}
+                        {(() => {
+                          const uri = buildVsCodeUri(
+                            activeThread?.worktree_path || activeWorkspace?.root_path,
+                            selectedFile,
+                          );
+                          return uri ? (
+                            <a
+                              href={uri}
+                              className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--state-accent-text)] hover:border-[var(--accent-cobalt)]"
+                              title={`Open ${selectedFile} in VS Code`}
+                            >
+                              <Code2 className="h-3 w-3" />
+                              <span>VS Code</span>
+                            </a>
+                          ) : null;
+                        })()}
+                      </div>
                     </div>
                   </>
                 ) : (
-                  <div className="flex w-full items-center justify-between px-3 py-1.5">
-                    <span className="truncate text-[#C9CED8]">{selectedFile}</span>
-                    {selectedFileStat && (
-                      <span className="shrink-0 tabular-nums">
-                        <span className="text-emerald-400">+{selectedFileStat.added}</span>{" "}
-                        <span className="text-red-400">-{selectedFileStat.removed}</span>
-                      </span>
-                    )}
+                  <div className="flex w-full items-center justify-between gap-2 px-3 py-1.5">
+                    <span className="truncate text-[var(--text-primary)]">{selectedFile}</span>
+                    <div className="flex shrink-0 items-center gap-2">
+                      {selectedFileStat && (
+                        <span className="tabular-nums">
+                          <span className="text-[var(--state-ok-text)]">+{selectedFileStat.added}</span>{" "}
+                          <span className="text-[var(--state-err-text)]">-{selectedFileStat.removed}</span>
+                        </span>
+                      )}
+                      {(() => {
+                        const uri = buildVsCodeUri(
+                          activeThread?.worktree_path || activeWorkspace?.root_path,
+                          selectedFile,
+                        );
+                        return uri ? (
+                          <a
+                            href={uri}
+                            className="inline-flex items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--state-accent-text)] hover:border-[var(--accent-cobalt)]"
+                            title={`Open ${selectedFile} in VS Code`}
+                          >
+                            <Code2 className="h-3 w-3" />
+                            <span>VS Code</span>
+                          </a>
+                        ) : null;
+                      })()}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1501,22 +1540,22 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
               {/* Editor / Patch Body */}
               <div className="relative min-h-0 flex-1 overflow-hidden">
                 {diffLoading ? (
-                  <div className="flex h-full items-center justify-center gap-2 text-[12px] text-[#9AA2B1]">
-                    <Loader2 className="h-4 w-4 animate-spin text-blue-400" />
+                  <div className="flex h-full items-center justify-center gap-2 text-[12px] text-[var(--text-secondary)]">
+                    <Loader2 className="h-4 w-4 animate-spin text-[var(--state-accent-text)]" />
                     <span className="font-mono">Loading diff for {getBasename(selectedFile)}...</span>
                   </div>
                 ) : diffError ? (
                   <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                    <div className="max-w-md rounded-lg border border-red-500/25 bg-red-500/[0.07] p-4">
-                      <div className="flex items-center justify-center gap-2 text-red-400">
+                    <div className="max-w-md rounded-lg border border-[var(--state-err-border)] bg-[var(--state-err-bg)] p-4">
+                      <div className="flex items-center justify-center gap-2 text-[var(--state-err-text)]">
                         <AlertCircle className="h-4 w-4" />
                         <span className="text-[13px] font-medium">Unable to load diff</span>
                       </div>
-                      <p className="mt-1.5 text-[12px] text-red-300/90">{diffError}</p>
+                      <p className="mt-1.5 text-[12px] text-[var(--state-err-text)]">{diffError}</p>
                       <button
                         type="button"
                         onClick={() => void fetchSelectedFileDiff()}
-                        className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-white/[0.1] bg-[#161921] px-2.5 py-1 text-[11.5px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                        className="mt-3 inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                       >
                         <RefreshCw className="h-3 w-3" />
                         Retry
@@ -1525,16 +1564,16 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                   </div>
                 ) : resolvedDiff?.mode === "empty-staged" ? (
                   <div className="flex h-full flex-col items-center justify-center p-6 text-center">
-                    <p className="text-[13px] font-medium text-[#C9CED8]">
+                    <p className="text-[13px] font-medium text-[var(--text-primary)]">
                       No staged changes for <span className="font-mono">{getBasename(selectedFile)}</span>
                     </p>
-                    <p className="mt-1 text-[12px] text-[#687082]">
+                    <p className="mt-1 text-[12px] text-[var(--text-muted)]">
                       Modifications for this file are currently in the unstaged working tree.
                     </p>
                     <button
                       type="button"
                       onClick={() => setStaged(false)}
-                      className="mt-3 inline-flex h-7 items-center rounded-md border border-white/[0.1] bg-[#161921] px-3 text-[11.5px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                      className="mt-3 inline-flex h-7 items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 text-[11.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
                     >
                       Switch to Unstaged
                     </button>
@@ -1569,12 +1608,12 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                     language={selectedLanguage}
                     original={resolvedDiff.original}
                     modified={resolvedDiff.modified}
-                    theme={WORKBENCH_MONACO_THEME}
+                    theme={getWorkbenchMonacoTheme(theme)}
                     keepCurrentOriginalModel={true}
                     keepCurrentModifiedModel={true}
                     loading={
-                      <div className="flex h-full items-center justify-center gap-2 bg-[#0B0D11] text-[12px] text-[#687082]">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-400" />
+                      <div className="flex h-full items-center justify-center gap-2 bg-[var(--bg-inset)] text-[12px] text-[var(--text-muted)]">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--state-accent-text)]" />
                         <span>Preparing diff viewer...</span>
                       </div>
                     }
@@ -1606,9 +1645,9 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
         {/* Bottom Quick-Review Feedback Bar */}
         <form
           onSubmit={(e) => void handleReviewSubmit(e)}
-          className="flex shrink-0 items-center gap-2 border-t border-white/[0.065] bg-[#0F1116] px-3 py-2"
+          className="flex shrink-0 items-center gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-2"
         >
-          <div className="relative flex min-w-0 flex-1 items-center rounded-md border border-white/[0.08] bg-[#0B0D11] transition-colors focus-within:border-[#3B82F6]/55">
+          <div className="relative flex min-w-0 flex-1 items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] transition-colors focus-within:border-[var(--state-accent-border)]">
             <input
               ref={reviewInputRef}
               type="text"
@@ -1622,11 +1661,11 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
                     : "Request changes on this diff..."
                   : "Select an agent thread to request diff changes..."
               }
-              className="h-8 min-w-0 flex-1 bg-transparent px-3 text-[12.5px] text-[#E8EAEF] placeholder-[#586070] focus:outline-none disabled:opacity-50"
+              className="h-8 min-w-0 flex-1 bg-transparent px-3 text-[12.5px] text-[var(--text-primary)] placeholder-[#586070] focus:outline-none disabled:opacity-50"
             />
             {activeTierLabel && (
               <span
-                className="mr-2 hidden max-w-[220px] shrink-0 truncate rounded border border-white/[0.065] bg-[#141720] px-2 py-0.5 font-mono text-[10.5px] text-[#9AA2B1] sm:inline-block"
+                className="mr-2 hidden max-w-[220px] shrink-0 truncate rounded border border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)] sm:inline-block"
                 title={activeTierLabel}
               >
                 {activeTierLabel}
@@ -1636,7 +1675,7 @@ export const DiffsReviewView: React.FC<DiffsReviewViewProps> = ({ onDiffCountCha
           <button
             type="submit"
             disabled={!activeThread || !reviewComment.trim() || reviewSubmitting}
-            className="inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-md bg-[#3B82F6] text-white transition-colors hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-8 w-9 shrink-0 items-center justify-center rounded-md bg-[var(--accent-cobalt)] text-white transition-colors hover:bg-[var(--accent-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-40"
             title="Send change request to active agent thread"
             aria-label="Send review feedback"
           >

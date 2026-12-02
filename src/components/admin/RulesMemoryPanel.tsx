@@ -242,25 +242,25 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
     return (
       <div className="space-y-5">
         {/* AGENTS.md Markdown Editor Card */}
-        <div className="overflow-hidden rounded-lg border border-white/[0.065] bg-[#0F1116]">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.065] px-4 py-3">
+        <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] px-4 py-3">
             <div className="flex items-center gap-2.5">
-              <FileCode2 className="h-4 w-4 text-[#9AA2B1]" />
+              <FileCode2 className="h-4 w-4 text-[var(--text-secondary)]" />
               <div>
                 <div className="flex items-center gap-2">
-                  <h2 className="text-[13px] font-semibold text-[#E8EAEF]">
+                  <h2 className="text-[13px] font-semibold text-[var(--text-primary)]">
                     Organization Coding Rules (AGENTS.md)
                   </h2>
-                  <span className="rounded border border-white/[0.08] bg-[#161921] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[#9AA2B1]">
+                  <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
                     v{serverVersion}
                   </span>
                   {rulesDirty && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/[0.1] px-2 py-0.5 font-mono text-[10px] text-[#F59E0B]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--state-warn)]">
                       Unsaved
                     </span>
                   )}
                 </div>
-                <p className="text-[11.5px] text-[#687082]">
+                <p className="text-[11.5px] text-[var(--text-muted)]">
                   Injected as baseline instructions into every workspace and agent thread across the
                   tenant.
                 </p>
@@ -275,7 +275,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                     setDraftRules(serverRules);
                     setRulesError(null);
                   }}
-                  className="inline-flex items-center gap-1 rounded-md border border-white/[0.08] bg-[#161921] px-2.5 py-1.5 text-[12px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" />
                   Revert
@@ -285,7 +285,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                 type="button"
                 disabled={savingRules || !rulesDirty}
                 onClick={() => void handleSaveRules()}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3 py-1.5 text-[12px] font-medium text-[#090A0D] transition-colors hover:bg-white disabled:opacity-45"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] transition-colors hover:bg-white disabled:opacity-45"
               >
                 {savingRules ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -309,10 +309,10 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                 }
               }}
               placeholder="# Organization Coding Standards&#10;&#10;- Always run typechecks and unit tests before completing a task.&#10;- Never commit secrets, tokens, or plaintext credentials.&#10;- Keep diffs minimal and well-scoped to the requested task."
-              className="w-full resize-y rounded-md border border-white/[0.08] bg-[#0B0D11] p-3.5 font-mono text-[12.5px] leading-relaxed text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+              className="w-full resize-y rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 font-mono text-[12.5px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
             />
 
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] tabular-nums text-[#687082]">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[10.5px] tabular-nums text-[var(--text-muted)]">
               <span>
                 {lineCount} {lineCount === 1 ? "line" : "lines"} · {draftRules.length} chars
               </span>
@@ -320,7 +320,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
             </div>
 
             {rulesError && (
-              <div className="mt-3 rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+              <div className="mt-3 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                 {rulesError}
               </div>
             )}
@@ -328,31 +328,31 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
         </div>
 
         {/* Tenant Feature Flags Card */}
-        <div className="overflow-hidden rounded-lg border border-white/[0.065] bg-[#0F1116]">
-          <div className="border-b border-white/[0.065] px-4 py-3">
-            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+        <div className="overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+          <div className="border-b border-[var(--border-hairline)] px-4 py-3">
+            <h2 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Tenant Governance Feature Flags
             </h2>
           </div>
 
-          <div className="divide-y divide-white/[0.065]">
+          <div className="divide-y divide-[var(--border-hairline)]">
             {/* Feature 1: Org-Wide Shared Coding Memory */}
             <div className="p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex min-w-0 items-start gap-3">
-                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.065] bg-[#161921] text-[#9AA2B1]">
+                  <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
                     <Database className="h-4 w-4" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-[13px] font-medium text-[#E8EAEF]">
+                      <h3 className="text-[13px] font-medium text-[var(--text-primary)]">
                         Org-Wide Shared Coding Memory
                       </h3>
                       {savingFeatureKey === "Org-Wide Shared Coding Memory" && (
-                        <Loader2 className="h-3 w-3 animate-spin text-[#9AA2B1]" />
+                        <Loader2 className="h-3 w-3 animate-spin text-[var(--text-secondary)]" />
                       )}
                     </div>
-                    <p className="mt-0.5 text-[12px] text-[#687082]">
+                    <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                       Admin-curated clean notes shared with agents across workspaces. Tainted notes
                       require promotion before org-wide injection.
                     </p>
@@ -374,8 +374,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                   }
                   className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors disabled:opacity-50 ${
                     currentFeatures.org_memory_enabled
-                      ? "border-[#22C55E]/50 bg-[#22C55E]"
-                      : "border-white/[0.1] bg-[#161921]"
+                      ? "border-[var(--state-ok-border)] bg-[var(--state-ok)]"
+                      : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
                   }`}
                 >
                   <span
@@ -389,10 +389,10 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
               {/* Scope & Kind Selectors */}
               <div className="mt-4 grid grid-cols-1 gap-3 pl-11 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium text-[#9AA2B1]">
+                  <label className="mb-1.5 block text-[11px] font-medium text-[var(--text-secondary)]">
                     Memory Scope
                   </label>
-                  <div className="grid grid-cols-4 gap-1 rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5">
+                  <div className="grid grid-cols-4 gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
                     {MEMORY_SCOPES.map((sc) => {
                       const active = currentFeatures.org_memory_scope === sc;
                       return (
@@ -408,8 +408,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                           }
                           className={`rounded-[4px] py-1 font-mono text-[11px] transition-colors ${
                             active
-                              ? "bg-[#212633] text-[#E8EAEF]"
-                              : "text-[#687082] hover:text-[#9AA2B1]"
+                              ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                              : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                           }`}
                         >
                           {sc}
@@ -420,10 +420,10 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-[11px] font-medium text-[#9AA2B1]">
+                  <label className="mb-1.5 block text-[11px] font-medium text-[var(--text-secondary)]">
                     Memory Store Kind
                   </label>
-                  <div className="grid grid-cols-2 gap-1 rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5">
+                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
                     {MEMORY_KINDS.map((kind) => {
                       const active = currentFeatures.org_memory_kind === kind;
                       return (
@@ -439,8 +439,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                           }
                           className={`rounded-[4px] py-1 font-mono text-[11px] transition-colors ${
                             active
-                              ? "bg-[#212633] text-[#E8EAEF]"
-                              : "text-[#687082] hover:text-[#9AA2B1]"
+                              ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                              : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                           }`}
                         >
                           {kind}
@@ -455,19 +455,19 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
             {/* Feature 2: BYOK External Providers */}
             <div className="flex items-start justify-between gap-4 p-4">
               <div className="flex min-w-0 items-start gap-3">
-                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/[0.065] bg-[#161921] text-[#9AA2B1]">
+                <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] text-[var(--text-secondary)]">
                   <KeyRound className="h-4 w-4" />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <h3 className="text-[13px] font-medium text-[#E8EAEF]">
+                    <h3 className="text-[13px] font-medium text-[var(--text-primary)]">
                       BYOK External Providers
                     </h3>
                     {savingFeatureKey === "BYOK External Providers" && (
-                      <Loader2 className="h-3 w-3 animate-spin text-[#9AA2B1]" />
+                      <Loader2 className="h-3 w-3 animate-spin text-[var(--text-secondary)]" />
                     )}
                   </div>
-                  <p className="mt-0.5 text-[12px] text-[#687082]">
+                  <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">
                     Permit routing agent model calls through tenant-supplied HTTPS OpenAI-compatible
                     and Anthropic provider keys sealed write-only in the vault.
                   </p>
@@ -488,8 +488,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                 }
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors disabled:opacity-50 ${
                   currentFeatures.byok_enabled
-                    ? "border-[#22C55E]/50 bg-[#22C55E]"
-                    : "border-white/[0.1] bg-[#161921]"
+                    ? "border-[var(--state-ok-border)] bg-[var(--state-ok)]"
+                    : "border-[var(--border-subtle)] bg-[var(--bg-surface)]"
                 }`}
               >
                 <span
@@ -502,7 +502,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
           </div>
 
           {featureError && (
-            <div className="border-t border-[#EF4444]/30 bg-[#EF4444]/[0.08] px-4 py-2.5 text-[11.5px] text-[#EF4444]">
+            <div className="border-t border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-4 py-2.5 text-[11.5px] text-[var(--state-err)]">
               {featureError}
             </div>
           )}
@@ -518,8 +518,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
     <div className="space-y-4">
       {/* Banner if org memory feature flag is disabled */}
       {!currentFeatures.org_memory_enabled && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#F59E0B]/30 bg-[#F59E0B]/[0.08] px-4 py-3">
-          <div className="flex items-center gap-2.5 text-[12px] text-[#F59E0B]">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-4 py-3">
+          <div className="flex items-center gap-2.5 text-[12px] text-[var(--state-warn)]">
             <ShieldAlert className="h-4 w-4 shrink-0" />
             <span>
               Org-Wide Shared Coding Memory is currently disabled for this tenant. Notes can still
@@ -535,7 +535,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                 "Org-Wide Shared Coding Memory",
               )
             }
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#F59E0B]/40 bg-[#F59E0B]/[0.15] px-2.5 py-1 text-[11.5px] font-medium text-[#FDE68A] hover:bg-[#F59E0B]/[0.24]"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--state-warn-text)] hover:bg-[var(--state-warn-bg)]"
           >
             {savingFeatureKey === "Org-Wide Shared Coding Memory" ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -548,20 +548,20 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
       )}
 
       {/* Toolbar: Stats + Filter Toggle + Add Clean Org Note CTA */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-white/[0.065] bg-[#0F1116] px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] px-4 py-3">
         <div className="flex flex-wrap items-center gap-2.5">
-          <Database className="h-4 w-4 text-[#9AA2B1]" />
-          <span className="text-[13px] font-medium text-[#E8EAEF]">
+          <Database className="h-4 w-4 text-[var(--text-secondary)]" />
+          <span className="text-[13px] font-medium text-[var(--text-primary)]">
             Organizational Coding Memory
           </span>
-          <span className="rounded bg-[#161921] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[#9AA2B1]">
+          <span className="rounded bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
             {memoryStats.total} total
           </span>
-          <span className="rounded border border-[#22C55E]/25 bg-[#22C55E]/[0.09] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[#22C55E]">
+          <span className="rounded border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--state-ok)]">
             {memoryStats.clean} clean
           </span>
           {memoryStats.tainted > 0 && (
-            <span className="rounded border border-[#F59E0B]/30 bg-[#F59E0B]/[0.1] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[#F59E0B]">
+            <span className="rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--state-warn)]">
               {memoryStats.tainted} tainted
             </span>
           )}
@@ -572,15 +572,15 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
           <div
             role="group"
             aria-label="Filter memory notes"
-            className="inline-flex rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5"
+            className="inline-flex rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5"
           >
             <button
               type="button"
               onClick={() => onToggleMemoryCleanOnly(false)}
               className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 !memoryCleanOnly
-                  ? "bg-[#212633] text-[#E8EAEF]"
-                  : "text-[#687082] hover:text-[#9AA2B1]"
+                  ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               All Notes
@@ -590,8 +590,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
               onClick={() => onToggleMemoryCleanOnly(true)}
               className={`rounded-[4px] px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 memoryCleanOnly
-                  ? "bg-[#212633] text-[#E8EAEF]"
-                  : "text-[#687082] hover:text-[#9AA2B1]"
+                  ? "bg-[var(--bg-surface-active)] text-[var(--text-primary)]"
+                  : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
               }`}
             >
               Clean Only
@@ -601,7 +601,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
           <button
             type="button"
             onClick={() => setAddFormOpen((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white"
+            className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white"
           >
             <Plus className="h-3.5 w-3.5" />
             Add Clean Org Note
@@ -611,12 +611,12 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
 
       {/* Add Clean Org Note Form */}
       {addFormOpen && (
-        <div className="rounded-lg border border-white/[0.08] bg-[#0F1116] p-4">
-          <div className="mb-3 flex items-center justify-between border-b border-white/[0.065] pb-2.5">
-            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#9AA2B1]">
+        <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-pane)] p-4">
+          <div className="mb-3 flex items-center justify-between border-b border-[var(--border-hairline)] pb-2.5">
+            <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
               Add Clean Org Note
             </h3>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/30 bg-[#22C55E]/[0.1] px-2 py-0.5 font-mono text-[10px] text-[#22C55E]">
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 py-0.5 font-mono text-[10px] text-[var(--state-ok)]">
               <ShieldCheck className="h-3 w-3" />
               Admin-authored (Clean)
             </span>
@@ -625,7 +625,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
           <form onSubmit={(e) => void handleCreateNote(e)} className="space-y-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Note Name
                 </label>
                 <input
@@ -634,12 +634,12 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                   value={noteName}
                   onChange={(e) => setNoteName(e.target.value)}
                   placeholder="api-error-conventions"
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Scope Type
                 </label>
                 <select
@@ -655,7 +655,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                       setNoteScopeId("");
                     }
                   }}
-                  className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                  className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                 >
                   <option value="org">org</option>
                   <option value="group">group</option>
@@ -664,7 +664,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
               </div>
 
               <div>
-                <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">
+                <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">
                   Scope Target
                 </label>
                 {noteScopeType === "org" ? (
@@ -672,13 +672,13 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                     type="text"
                     readOnly
                     value={effectiveTenant?.name || effectiveTenant?.id || "Organization"}
-                    className="w-full rounded-md border border-white/[0.065] bg-[#0B0D11]/60 px-2.5 py-1.5 font-mono text-[12px] text-[#687082]"
+                    className="w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-muted)]"
                   />
                 ) : noteScopeType === "group" && groups.length > 0 ? (
                   <select
                     value={noteScopeId}
                     onChange={(e) => setNoteScopeId(e.target.value)}
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 text-[12px] text-[#E8EAEF] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 text-[12px] text-[var(--text-primary)] outline-none focus:border-[var(--accent-cobalt)]"
                   >
                     {groups.map((g) => (
                       <option key={g.id} value={g.id}>
@@ -692,26 +692,26 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                     value={noteScopeId}
                     onChange={(e) => setNoteScopeId(e.target.value)}
                     placeholder={noteScopeType === "group" ? "group_id" : "user_id"}
-                    className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] px-2.5 py-1.5 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                    className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2.5 py-1.5 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
                   />
                 )}
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-[11px] font-medium text-[#9AA2B1]">Content</label>
+              <label className="mb-1 block text-[11px] font-medium text-[var(--text-secondary)]">Content</label>
               <textarea
                 rows={4}
                 required
                 value={noteContent}
                 onChange={(e) => setNoteContent(e.target.value)}
                 placeholder="Write concise architectural facts, service boundaries, or conventions agents should reuse..."
-                className="w-full rounded-md border border-white/[0.08] bg-[#0B0D11] p-2.5 font-mono text-[12px] leading-relaxed text-[#E8EAEF] placeholder:text-[#4B5263] outline-none focus:border-[#3B82F6]"
+                className="w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-2.5 font-mono text-[12px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-faint)] outline-none focus:border-[var(--accent-cobalt)]"
               />
             </div>
 
             {noteError && (
-              <div className="rounded-md border border-[#EF4444]/30 bg-[#EF4444]/[0.09] px-3 py-2 text-[11.5px] text-[#EF4444]">
+              <div className="rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-2 text-[11.5px] text-[var(--state-err)]">
                 {noteError}
               </div>
             )}
@@ -720,14 +720,14 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setAddFormOpen(false)}
-                className="rounded-md border border-white/[0.08] bg-[#161921] px-3 py-1.5 text-[12px] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={savingNote}
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white disabled:opacity-50"
               >
                 {savingNote ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -743,12 +743,12 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
 
       {/* Memory Notes List */}
       {memoryNotes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center rounded-lg border border-white/[0.065] bg-[#0F1116] px-6 py-14 text-center">
-          <Database className="h-7 w-7 text-[#4B5263]" />
-          <p className="mt-3 text-[13.5px] font-medium text-[#E8EAEF]">
+        <div className="flex flex-col items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] px-6 py-14 text-center">
+          <Database className="h-7 w-7 text-[var(--text-faint)]" />
+          <p className="mt-3 text-[13.5px] font-medium text-[var(--text-primary)]">
             {memoryCleanOnly ? "No clean memory notes found" : "No organizational memory notes yet"}
           </p>
-          <p className="mt-1 max-w-md text-[12px] text-[#687082]">
+          <p className="mt-1 max-w-md text-[12px] text-[var(--text-muted)]">
             {memoryCleanOnly
               ? "Switch to All Notes to inspect tainted candidates awaiting admin review, or publish a clean org note."
               : "Publish clean coding conventions or promote agent-discovered tainted notes after reviewing them."}
@@ -757,7 +757,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
             <button
               type="button"
               onClick={() => setAddFormOpen(true)}
-              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#E8EAEF] px-3.5 py-1.5 text-[12px] font-medium text-[#090A0D] hover:bg-white"
+              className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--text-primary)] px-3.5 py-1.5 text-[12px] font-medium text-[var(--bg-canvas)] hover:bg-white"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Clean Org Note
@@ -782,38 +782,38 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
             return (
               <div
                 key={note.id}
-                className="rounded-lg border border-white/[0.065] bg-[#0F1116] p-4 transition-colors hover:border-white/[0.11]"
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)] p-4 transition-colors hover:border-[var(--border-subtle)]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-[13px] font-semibold text-[#E8EAEF]">
+                      <span className="font-mono text-[13px] font-semibold text-[var(--text-primary)]">
                         {note.name}
                       </span>
-                      <span className="rounded border border-white/[0.08] bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[#9AA2B1]">
+                      <span className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] uppercase text-[var(--text-secondary)]">
                         {note.scope_type}
                       </span>
                       {scopeLabel && (
-                        <span className="max-w-[180px] truncate font-mono text-[11px] text-[#687082]">
+                        <span className="max-w-[180px] truncate font-mono text-[11px] text-[var(--text-muted)]">
                           {scopeLabel}
                         </span>
                       )}
                       {note.tainted ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/35 bg-[#F59E0B]/[0.11] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#F59E0B]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--state-warn)]">
                           <ShieldAlert className="h-3 w-3" />
                           Tainted
                         </span>
                       ) : (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#22C55E]/30 bg-[#22C55E]/[0.11] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[#22C55E]">
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 py-0.5 font-mono text-[10.5px] font-medium text-[var(--state-ok)]">
                           <ShieldCheck className="h-3 w-3" />
                           Clean
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-[#687082]">
+                    <div className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10.5px] text-[var(--text-muted)]">
                       {note.promoted_by && (
                         <span>
-                          Promoted by <span className="text-[#9AA2B1]">{note.promoted_by}</span>
+                          Promoted by <span className="text-[var(--text-secondary)]">{note.promoted_by}</span>
                         </span>
                       )}
                       {note.updated_at && (
@@ -831,7 +831,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                       type="button"
                       disabled={isPromoting}
                       onClick={() => void handlePromoteNote(note)}
-                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#22C55E]/35 bg-[#22C55E]/[0.14] px-2.5 py-1.5 text-[11.5px] font-medium text-[#22C55E] transition-colors hover:bg-[#22C55E]/[0.22] disabled:opacity-50"
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--state-ok)] transition-colors hover:bg-[var(--state-ok-bg)] disabled:opacity-50"
                     >
                       {isPromoting ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -844,8 +844,8 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                 </div>
 
                 {/* Content Preview */}
-                <div className="mt-3 rounded-md border border-white/[0.065] bg-[#0B0D11] p-3">
-                  <pre className="whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed text-[#9AA2B1]">
+                <div className="mt-3 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-3">
+                  <pre className="whitespace-pre-wrap break-words font-mono text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
                     {previewText}
                   </pre>
                   {isLong && (
@@ -854,7 +854,7 @@ export const RulesMemoryPanel: React.FC<RulesMemoryPanelProps> = ({
                       onClick={() =>
                         setExpandedNoteIds((prev) => ({ ...prev, [note.id]: !isExpanded }))
                       }
-                      className="mt-2 font-mono text-[10.5px] text-[#3B82F6] hover:underline"
+                      className="mt-2 font-mono text-[10.5px] text-[var(--state-accent-text)] hover:underline"
                     >
                       {isExpanded ? "Show less" : "Show full note"}
                     </button>

@@ -1,6 +1,7 @@
 import { BRAND_CONFIG } from "../config/brand";
 import type {
   AgentProfile,
+  AgentSkill,
   ApprovalAllowRule,
   ApprovalDecision,
   BlockContribution,
@@ -24,6 +25,7 @@ import type {
   Swarm,
   SwarmCollisionsResp,
   SwarmDetailResp,
+  SwarmMergePolicy,
   SwarmMessage,
   SwarmMessageKind,
   SwarmStatus,
@@ -145,6 +147,21 @@ export class CoderApiClient {
   async listAgentProfiles(): Promise<AgentProfile[]> {
     const res = await this.request<{ profiles: AgentProfile[] | null }>("GET", "/v1/agent-profiles");
     return res.profiles ?? [];
+  }
+
+  async listSkills(): Promise<AgentSkill[]> {
+    const res = await this.request<{ skills: AgentSkill[] | null }>("GET", "/v1/skills");
+    return res.skills ?? [];
+  }
+
+  upsertSkill(body: {
+    id: string;
+    name: string;
+    description?: string;
+    applies_to_roles?: string[];
+    content_md: string;
+  }): Promise<AgentSkill> {
+    return this.request<AgentSkill>("POST", "/v1/skills", { body });
   }
 
   async listRunners(): Promise<Runner[]> {
@@ -461,6 +478,7 @@ export class CoderApiClient {
     title: string;
     goal?: string;
     target_branch?: string;
+    merge_policy?: SwarmMergePolicy;
     tasks?: SwarmTask[];
     agents?: SpawnAgentSpec[];
     auto_coordinate?: boolean;
@@ -500,7 +518,12 @@ export class CoderApiClient {
 
   patchSwarm(
     swarmId: string,
-    body: { title?: string; status?: SwarmStatus; tasks?: SwarmTask[] },
+    body: {
+      title?: string;
+      status?: SwarmStatus;
+      tasks?: SwarmTask[];
+      merge_policy?: SwarmMergePolicy;
+    },
   ): Promise<Swarm> {
     return this.request<Swarm>("PATCH", `/v1/swarms/${encodeURIComponent(swarmId)}`, { body });
   }

@@ -1,4 +1,4 @@
-import { MICROCENTS_PER_USD, type Tenant } from "./types";
+import { MICROCENTS_PER_USD, type ModelTier, type Tenant } from "./types";
 
 /**
  * Formats microcents (1 USD = 100,000,000 microcents) into tenant currency (NPR or USD).
@@ -87,4 +87,29 @@ export function clamp(val: number, min: number, max: number): number {
 
 export function isAdminRole(role?: string | null): boolean {
   return role === "tenant_admin" || role === "group_admin";
+}
+
+/**
+ * Picks the preferred default tier (Standard -> first available), avoiding alphabetical
+ * ordering pitfalls where "economy" sorts before "standard".
+ */
+export function getPreferredDefaultTier(tiers?: ModelTier[] | null): ModelTier | null {
+  if (!tiers || tiers.length === 0) return null;
+  return tiers.find((t) => t.slug === "standard") ?? tiers[0] ?? null;
+}
+
+/**
+ * Builds a local VS Code deep-link URI (`vscode://file/...`) for a worktree/workspace path
+ * and optional relative file path.
+ */
+export function buildVsCodeUri(
+  basePath?: string | null,
+  relativeFile?: string | null,
+): string | null {
+  const root = (basePath ?? "").trim().replace(/\/+$/, "");
+  if (!root) return null;
+  const rel = (relativeFile ?? "").trim().replace(/^\/+/, "");
+  const fullPath = rel ? `${root}/${rel}` : root;
+  const normalized = fullPath.startsWith("/") ? fullPath : `/${fullPath}`;
+  return `vscode://file${encodeURI(normalized)}`;
 }

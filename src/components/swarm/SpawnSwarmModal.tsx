@@ -2,15 +2,25 @@ import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   GitBranch,
+  GitMerge,
   Layers,
   Loader2,
+  Lock,
   Plus,
   Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { ApiError } from "../../lib/api";
-import type { ModelTier, Runner, SpawnAgentSpec, Swarm, Workspace } from "../../lib/types";
+import { getPreferredDefaultTier } from "../../lib/format";
+import type {
+  ModelTier,
+  Runner,
+  SpawnAgentSpec,
+  Swarm,
+  SwarmMergePolicy,
+  Workspace,
+} from "../../lib/types";
 import { useWorkbench } from "../../state/store";
 
 export type SpawnModalMode = "create-swarm" | "spawn-agent";
@@ -35,10 +45,12 @@ interface AgentDraftRow {
 }
 
 const FALLBACK_PROFILES = [
-  { id: "coder", name: "Worktree Builder", default_tier_slug: "standard", default_worktree: "worktree", read_only: false },
-  { id: "coordinator", name: "Swarm Coordinator", default_tier_slug: "standard", default_worktree: "shared", read_only: false },
-  { id: "explorer", name: "Codebase Explorer", default_tier_slug: "economy", default_worktree: "shared", read_only: true },
-  { id: "verifier", name: "QA & Diff Verifier", default_tier_slug: "economy", default_worktree: "shared", read_only: true },
+  { id: "coordinator", name: "Tech Lead", default_tier_slug: "standard", default_model: "amazon-ergo", default_worktree: "shared", read_only: false },
+  { id: "squad_lead", name: "Squad Lead", default_tier_slug: "economy", default_model: "deepseek-v4.1-flash", default_worktree: "worktree", read_only: false },
+  { id: "fn_worker", name: "Function Worker", default_tier_slug: "economy", default_model: "qwen3.8-flash-next", default_worktree: "worktree", read_only: false },
+  { id: "coder", name: "Worktree Builder", default_tier_slug: "standard", default_model: "amazon-ergo", default_worktree: "worktree", read_only: false },
+  { id: "explorer", name: "Codebase Explorer", default_tier_slug: "economy", default_model: "glm-5.3-flash", default_worktree: "shared", read_only: true },
+  { id: "verifier", name: "QA & Diff Verifier", default_tier_slug: "economy", default_model: "glm-5.3-flash", default_worktree: "shared", read_only: true },
 ] as const;
 
 function slugifyBranch(title: string): string {
@@ -85,13 +97,15 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
   } = useWorkbench();
 
   const availableProfiles = agentProfiles.length > 0 ? agentProfiles : FALLBACK_PROFILES;
-  const defaultTierSlug = tiers[0]?.slug ?? "standard";
+  const defaultTierSlug = getPreferredDefaultTier(tiers)?.slug ?? "standard";
 
   // Create-swarm state
   const [launchStrategy, setLaunchStrategy] = useState<"auto" | "manual">("auto");
   const [coordinatorTierSlug, setCoordinatorTierSlug] = useState(defaultTierSlug);
+  const [mergePolicy, setMergePolicy] = useState<SwarmMergePolicy>("human_only");
   const [swarmTitle, setSwarmTitle] = useState("");
   const [swarmGoal, setSwarmGoal] = useState("");
+  const [acceptanceCriteria, setAcceptanceCriteria] = useState("");
   const [workspaceId, setWorkspaceId] = useState("");
   const [targetBranch, setTargetBranch] = useState("main");
   const [branchEditedManually, setBranchEditedManually] = useState(false);
@@ -122,8 +136,10 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
       const ws = workspaces.find((w) => w.id === initialWsId);
       setLaunchStrategy("auto");
       setCoordinatorTierSlug(defaultTierSlug);
+      setMergePolicy("human_only");
       setSwarmTitle("");
       setSwarmGoal("");
+      setAcceptanceCriteria("");
       setWorkspaceId(initialWsId);
       setTargetBranch(ws?.default_branch || "main");
       setBranchEditedManually(false);
@@ -225,11 +241,16 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
     setSubmitting(true);
     setErrorMsg(null);
     try {
+      const combinedGoal = acceptanceCriteria.trim()
+        ? `${swarmGoal.trim()}\n\nAcceptance Criteria & Verification:\n${acceptanceCriteria.trim()}`
+        : swarmGoal.trim();
+
       const res = await api.createSwarm({
         workspace_id: workspaceId,
         title: cleanTitle,
-        goal: swarmGoal.trim() || undefined,
+        goal: combinedGoal || undefined,
         target_branch: targetBranch.trim() || "main",
+        merge_policy: mergePolicy,
         auto_coordinate: launchStrategy === "auto",
         coordinator_tier_slug: launchStrategy === "auto" ? coordinatorTierSlug : undefined,
         agents: agents.length > 0 ? agents : undefined,
@@ -341,46 +362,57 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
         role="dialog"
         aria-modal="true"
         aria-label={isCreateMode ? "Launch New Swarm" : "Spawn Agent into Swarm"}
-        className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl bg-[#0F1116] border border-white/[0.1] shadow-2xl overflow-hidden"
+        className="studio-window w-full max-w-2xl max-h-[88vh] flex flex-col overflow-hidden"
       >
+        {/* Window Dots Strip */}
+        <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-2 border-b-[1.5px] border-[var(--border-ink)] bg-[var(--bg-pane)]">
+          <div className="window-dots" aria-hidden="true">
+            <span className="window-dot window-dot-coral" />
+            <span className="window-dot window-dot-butter" />
+            <span className="window-dot window-dot-lilac" />
+          </div>
+          <span className="studio-kicker">
+            {isCreateMode ? "01 · SWARM SPEC BRIEF" : "01 · WORKTREE AGENT SLOT"}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={submitting}
+            className="h-6 w-6 rounded-md hover:bg-[var(--hover-wash)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors cursor-pointer"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
         {/* Modal Header */}
-        <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/[0.065]">
+        <div className="shrink-0 flex items-center justify-between gap-3 px-5 py-3.5 border-b border-[var(--border-hairline)] bg-[var(--bg-surface)]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="h-7 w-7 rounded-md bg-[#161921] border border-white/[0.08] flex items-center justify-center shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-[var(--accent-cobalt)] border-[1.5px] border-[var(--border-ink)] flex items-center justify-center shrink-0">
               {isCreateMode ? (
-                <Sparkles className="h-3.5 w-3.5 text-[#3B82F6]" />
+                <Sparkles className="h-4 w-4 text-white" />
               ) : (
-                <Layers className="h-3.5 w-3.5 text-[#22C55E]" />
+                <Layers className="h-4 w-4 text-white" />
               )}
             </div>
             <div className="min-w-0">
-              <h2 className="text-[14.5px] font-semibold text-[#E8EAEF] truncate">
+              <h2 className="text-[15.5px] font-extrabold tracking-[-0.02em] text-[var(--text-primary)] truncate">
                 {isCreateMode ? "Launch New Swarm" : "Spawn Agent into Swarm"}
               </h2>
-              <p className="text-[11.5px] text-[#687082] truncate">
+              <p className="text-[11.5px] text-[var(--text-secondary)] truncate">
                 {isCreateMode
-                  ? "Provision parallel git worktrees coordinated against a shared target branch."
+                  ? "Define the spec & tests — Tech Lead evaluates complexity and right-sizes the swarm."
                   : activeSwarm
                     ? `${activeSwarm.title} · target: ${activeSwarm.target_branch}`
                     : "Add an agent slot"}
               </p>
             </div>
           </div>
-
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={submitting}
-            className="h-7 w-7 rounded-md hover:bg-white/[0.06] text-[#9AA2B1] hover:text-[#E8EAEF] inline-flex items-center justify-center transition-colors cursor-pointer"
-          >
-            <X className="h-4 w-4" />
-          </button>
         </div>
 
         {/* Error Alert */}
         {errorMsg && (
-          <div className="mx-5 mt-3.5 rounded-md bg-[#EF4444]/10 border border-[#EF4444]/30 px-3 py-2 flex items-start gap-2 text-[12px] text-[#FCA5A5]">
-            <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444] mt-0.5" />
+          <div className="mx-5 mt-3.5 rounded-md bg-[var(--state-err-bg)] border border-[var(--state-err-border)] px-3 py-2 flex items-start gap-2 text-[12px] text-[var(--state-err-text)]">
+            <AlertCircle className="h-4 w-4 shrink-0 text-[var(--state-err)] mt-0.5" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -393,12 +425,12 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
           >
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
               {workspaces.length === 0 ? (
-                <div className="rounded-lg bg-[#0B0D11] border border-white/[0.07] p-4 flex items-center justify-between gap-3">
+                <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-4 flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-[12.5px] font-medium text-[#E8EAEF]">
+                    <div className="text-[12.5px] font-medium text-[var(--text-primary)]">
                       No workspaces registered yet
                     </div>
-                    <div className="mt-0.5 text-[11.5px] text-[#687082]">
+                    <div className="mt-0.5 text-[11.5px] text-[var(--text-muted)]">
                       Register a workspace on an online runner before launching a swarm.
                     </div>
                   </div>
@@ -408,7 +440,7 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                       onClose();
                       openRunnerModal("workspace");
                     }}
-                    className="shrink-0 h-8 px-3 rounded-md bg-[#3B82F6] hover:bg-[#2563EB] text-[12px] font-medium text-white cursor-pointer"
+                    className="shrink-0 h-8 px-3 rounded-md bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] text-[12px] font-medium text-white cursor-pointer"
                   >
                     Create Workspace
                   </button>
@@ -418,8 +450,8 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                   {/* Title & Goal */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="sm:col-span-2">
-                      <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
-                        Swarm Title <span className="text-[#EF4444]">*</span>
+                      <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
+                        Swarm Title <span className="text-[var(--state-err)]">*</span>
                       </label>
                       <input
                         type="text"
@@ -428,14 +460,14 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                         placeholder="e.g. Checkout v2 Migration"
                         autoFocus
                         required
-                        className="w-full h-9 rounded-md bg-[#0B0D11] border border-white/[0.08] px-3 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                        className="w-full h-9 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
-                        Goal / Shared Context{" "}
-                        {launchStrategy === "auto" && <span className="text-[#EF4444]">*</span>}
+                      <label className="block studio-kicker mb-1.5">
+                        01 · Goal &amp; Spec{" "}
+                        {launchStrategy === "auto" && <span className="text-[var(--state-err)]">*</span>}
                       </label>
                       <textarea
                         rows={launchStrategy === "auto" ? 3 : 2}
@@ -443,22 +475,38 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                         onChange={(e) => setSwarmGoal(e.target.value)}
                         placeholder={
                           launchStrategy === "auto"
-                            ? "Describe what to build. The Swarm Coordinator will inspect the codebase and spin up Explorer, Builder, and Verifier subagents automatically."
+                            ? "Describe what to build. The Tech Lead evaluates complexity via swarm-topology-planner and right-sizes the fleet (direct solve, sequential Qwen 3.8, Flash squads, or peer Frontier sub-leads)."
                             : "Concise objective shared across all worktree agents"
                         }
                         required={launchStrategy === "auto"}
-                        className="w-full rounded-md bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60 resize-y"
+                        className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent-cobalt)] resize-y"
+                      />
+                    </div>
+
+                    <div className="sm:col-span-2">
+                      <label className="block studio-kicker mb-1.5">
+                        02 · Acceptance Criteria &amp; Tests{" "}
+                        <span className="font-sans font-normal normal-case tracking-normal text-[var(--text-muted)]">
+                          (optional — verified before merge)
+                        </span>
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={acceptanceCriteria}
+                        onChange={(e) => setAcceptanceCriteria(e.target.value)}
+                        placeholder="e.g. npm test passes, typecheck clean, preview loads with 0 console errors"
+                        className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--accent-cobalt)] resize-y"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
+                      <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
                         Workspace
                       </label>
                       <select
                         value={workspaceId}
                         onChange={(e) => handleWorkspaceChange(e.target.value)}
-                        className="w-full h-9 rounded-md bg-[#0B0D11] border border-white/[0.08] px-2.5 text-[12.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                        className="w-full h-9 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-2.5 text-[12.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                       >
                         {workspaces.map((ws) => {
                           const r = runnerById.get(ws.runner_id);
@@ -467,7 +515,7 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                             <option
                               key={ws.id}
                               value={ws.id}
-                              className="bg-[#141720] text-[#E8EAEF]"
+                              className="bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                             >
                               {ws.name} ({statusTag})
                             </option>
@@ -475,18 +523,18 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                         })}
                       </select>
                       {selectedWorkspace && (
-                        <div className="mt-1 font-mono text-[10.5px] text-[#687082] truncate">
+                        <div className="mt-1 font-mono text-[10.5px] text-[var(--text-muted)] truncate">
                           {selectedWorkspace.root_path}
                         </div>
                       )}
                     </div>
 
                     <div>
-                      <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
+                      <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
                         Target Branch
                       </label>
                       <div className="relative">
-                        <GitBranch className="h-3.5 w-3.5 text-[#687082] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <GitBranch className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                         <input
                           type="text"
                           value={targetBranch}
@@ -495,31 +543,31 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                             setBranchEditedManually(true);
                           }}
                           placeholder="main"
-                          className="w-full h-9 rounded-md bg-[#0B0D11] border border-white/[0.08] pl-8 pr-3 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                          className="w-full h-9 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] pl-8 pr-3 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                         />
                       </div>
                     </div>
                   </div>
 
                   {/* Orchestration Strategy: Auto Coordinator vs Manual Roster */}
-                  <div className="pt-2 border-t border-white/[0.065] space-y-3">
+                  <div className="pt-2 border-t border-[var(--border-hairline)] space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <div className="text-[12px] font-semibold text-[#E8EAEF]">
+                        <div className="text-[12px] font-semibold text-[var(--text-primary)]">
                           Agent Orchestration
                         </div>
-                        <div className="text-[11px] text-[#687082]">
+                        <div className="text-[11px] text-[var(--text-muted)]">
                           Let a Coordinator spin up subagents on demand, or pre-define slots manually.
                         </div>
                       </div>
-                      <div className="inline-flex rounded-md border border-white/[0.08] bg-[#0B0D11] p-0.5 text-[11px]">
+                      <div className="inline-flex rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[11px]">
                         <button
                           type="button"
                           onClick={() => setLaunchStrategy("auto")}
                           className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                             launchStrategy === "auto"
-                              ? "bg-[#3B82F6]/20 text-[#93C5FD]"
-                              : "text-[#687082] hover:text-[#9AA2B1]"
+                              ? "bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                              : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                           }`}
                         >
                           Auto Coordinator
@@ -529,8 +577,8 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                           onClick={() => setLaunchStrategy("manual")}
                           className={`rounded px-2.5 py-1 font-medium transition-colors cursor-pointer ${
                             launchStrategy === "manual"
-                              ? "bg-[#1C202A] text-[#E8EAEF]"
-                              : "text-[#687082] hover:text-[#9AA2B1]"
+                              ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                              : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                           }`}
                         >
                           Manual Roster
@@ -539,58 +587,147 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                     </div>
 
                     {launchStrategy === "auto" ? (
-                      <div className="rounded-lg border border-[#3B82F6]/25 bg-[#0B0D11] p-3.5 space-y-2.5">
-                        <div className="flex items-start justify-between gap-3">
-                          <div className="space-y-1">
-                            <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#E8EAEF]">
-                              <Sparkles className="h-3.5 w-3.5 text-[#60A5FA]" />
-                              <span>Dynamic Coordinator Lead</span>
+                      <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-3.5 space-y-3">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-1 flex-1 min-w-[240px]">
+                            <div className="flex items-center gap-1.5 text-[12.5px] font-bold text-[var(--text-primary)]">
+                              <Sparkles className="h-3.5 w-3.5 text-[var(--accent-cobalt)]" />
+                              <span>Adaptive Topology Planning</span>
+                              <span className="studio-pill-lilac px-1.5 py-0 font-mono text-[9px] leading-4">
+                                swarm-topology-planner
+                              </span>
                             </div>
-                            <p className="text-[11.5px] leading-relaxed text-[#9AA2B1]">
-                              Starts a single Lead agent with{" "}
-                              <span className="font-mono text-[#CBD5E1]">spawn_subagent</span>{" "}
-                              tools. It fans out read-only{" "}
-                              <span className="font-mono text-[#93C5FD]">Explorer</span>, isolated
-                              worktree <span className="font-mono text-[#E8EAEF]">Builder</span>,
-                              and <span className="font-mono text-[#86EFAC]">Verifier</span>{" "}
-                              subagents live onto the Swarm canvas as needed.
+                            <p className="text-[11.5px] leading-relaxed text-[var(--text-secondary)]">
+                              Not a rigid hierarchy: the Tech Lead evaluates complexity using your
+                              refinable evaluation skill, right-sizes the fleet to the task, keeps
+                              every branch an atomic PR (&lt;300 LOC), and reviews/edits diffs.
                             </p>
                           </div>
                           {tiers.length > 0 && (
-                            <div className="shrink-0 w-36">
-                              <label className="block text-[10.5px] text-[#687082] mb-1">
-                                Lead Tier
+                            <div className="shrink-0 w-44">
+                              <label className="block studio-kicker mb-1">
+                                Tech Lead Tier
                               </label>
                               <select
                                 value={coordinatorTierSlug}
                                 onChange={(e) => setCoordinatorTierSlug(e.target.value)}
-                                className="w-full h-8 rounded bg-[#141720] border border-white/[0.08] px-2 text-[11.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                                className="w-full h-8 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] px-2 font-mono text-[11px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent-cobalt)] cursor-pointer"
                               >
                                 {tiers.map((tier) => (
                                   <option
                                     key={tier.slug}
                                     value={tier.slug}
-                                    className="bg-[#141720]"
+                                    className="bg-[var(--bg-elevated)]"
                                   >
-                                    {tier.display_name}
+                                    {tier.display_name} · {tier.default_model}
                                   </option>
                                 ))}
                               </select>
                             </div>
                           )}
                         </div>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          <div className="studio-card p-2.5 space-y-0.5">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="studio-kicker">Scale A · Direct</span>
+                              <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
+                                0 agents
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] leading-snug text-[var(--text-secondary)]">
+                              Small 1–3 file change: Tech Lead executes cleanly without ceremony.
+                            </p>
+                          </div>
+
+                          <div className="studio-card p-2.5 space-y-0.5">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="studio-kicker">Scale B · Sequential Fn</span>
+                              <span className="rounded-full border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-0 font-mono text-[9px] font-semibold leading-4 text-[var(--state-warn-text)]">
+                                qwen3.8
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] leading-snug text-[var(--text-secondary)]">
+                              Well-spec&apos;d helpers: 1 Function Worker fed sequential tickets.
+                            </p>
+                          </div>
+
+                          <div className="studio-card p-2.5 space-y-0.5">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="studio-kicker">Scale C · Flash Squads</span>
+                              <span className="rounded-full border border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-1.5 py-0 font-mono text-[9px] font-semibold leading-4 text-[var(--state-accent-text)]">
+                                Flash
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] leading-snug text-[var(--text-secondary)]">
+                              Parallel tracks: isolated Flash worktrees producing atomic PRs.
+                            </p>
+                          </div>
+
+                          <div className="studio-card p-2.5 space-y-0.5">
+                            <div className="flex items-center justify-between gap-1">
+                              <span className="studio-kicker">Scale D · Peer Sub-Leads</span>
+                              <span className="studio-pill-lilac px-1.5 py-0 font-mono text-[9px] leading-4">
+                                Frontier
+                              </span>
+                            </div>
+                            <p className="text-[10.5px] leading-snug text-[var(--text-secondary)]">
+                              Complex epics: peer Ergo / Kimi sub-leads decompose subsystems.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Atomic PR Merge Gate Selector */}
+                        <div className="pt-2 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="text-[11.5px] font-bold text-[var(--text-primary)]">
+                              Atomic PR Merge Gate
+                            </div>
+                            <div className="text-[10.5px] text-[var(--text-muted)]">
+                              {mergePolicy === "human_only"
+                                ? "Lead reviews, edits, and verifies PRs; you merge in 1 click."
+                                : "Lead may auto-merge green, reviewed atomic PRs into target branch."}
+                            </div>
+                          </div>
+                          <div className="inline-flex rounded-full border-[1.5px] border-[var(--border-ink)] bg-[var(--bg-surface)] p-0.5 text-[10.5px]">
+                            <button
+                              type="button"
+                              onClick={() => setMergePolicy("human_only")}
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold cursor-pointer transition-colors ${
+                                mergePolicy === "human_only"
+                                  ? "bg-[var(--accent-cobalt)] text-white"
+                                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                              }`}
+                            >
+                              <Lock className="h-2.5 w-2.5" />
+                              <span>Human Merges</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setMergePolicy("lead_auto_merge")}
+                              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold cursor-pointer transition-colors ${
+                                mergePolicy === "lead_auto_merge"
+                                  ? "bg-[var(--state-ok)] text-white"
+                                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                              }`}
+                            >
+                              <GitMerge className="h-2.5 w-2.5" />
+                              <span>Lead Auto-Merge</span>
+                            </button>
+                          </div>
+                        </div>
                       </div>
                     ) : (
                       <>
                         <div className="flex items-center justify-between gap-2">
-                          <div className="text-[11px] text-[#687082]">
+                          <div className="text-[11px] text-[var(--text-muted)]">
                             Configure individual agent profiles and branches. Blank rows are skipped.
                           </div>
                           <button
                             type="button"
                             onClick={addAgentRow}
                             disabled={agentRows.length >= 8}
-                            className="h-7 px-2.5 rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[11.5px] font-medium text-[#E8EAEF] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                            className="h-7 px-2.5 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[11.5px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
                           >
                             <Plus className="h-3 w-3" />
                             <span>Add Slot</span>
@@ -606,10 +743,10 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                             return (
                               <div
                                 key={row.key}
-                                className="rounded-lg bg-[#0B0D11] border border-white/[0.065] p-3 space-y-2"
+                                className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] p-3 space-y-2"
                               >
                                 <div className="flex flex-wrap items-center gap-2">
-                                  <span className="font-mono text-[10.5px] text-[#687082] w-4 shrink-0">
+                                  <span className="font-mono text-[10.5px] text-[var(--text-muted)] w-4 shrink-0">
                                     #{idx + 1}
                                   </span>
                                   <select
@@ -627,10 +764,10 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                                       });
                                     }}
                                     aria-label="Agent role profile"
-                                    className="w-32 shrink-0 h-8 rounded bg-[#141720] border border-white/[0.07] px-2 text-[11.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                                    className="w-32 shrink-0 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 text-[11.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                                   >
                                     {availableProfiles.map((p) => (
-                                      <option key={p.id} value={p.id} className="bg-[#141720]">
+                                      <option key={p.id} value={p.id} className="bg-[var(--bg-elevated)]">
                                         {p.name}
                                       </option>
                                     ))}
@@ -648,7 +785,7 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                                           ? "Agent title (e.g. API Integration Tests)"
                                           : "Agent title"
                                     }
-                                    className="flex-1 min-w-[140px] h-8 rounded bg-[#141720] border border-white/[0.07] px-2.5 text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                                    className="flex-1 min-w-[140px] h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                                   />
                                   {!isReadOnlyRole && (
                                     <input
@@ -658,7 +795,7 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                                         updateAgentRow(row.key, { branch: e.target.value })
                                       }
                                       placeholder={branchPlaceholder}
-                                      className="w-32 shrink-0 h-8 rounded bg-[#141720] border border-white/[0.07] px-2 font-mono text-[11px] text-[#C7CCD8] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                                      className="w-32 shrink-0 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 font-mono text-[11px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                                     />
                                   )}
                                   {tiers.length > 0 && (
@@ -667,13 +804,13 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                                       onChange={(e) =>
                                         updateAgentRow(row.key, { tierSlug: e.target.value })
                                       }
-                                      className="w-24 shrink-0 h-8 rounded bg-[#141720] border border-white/[0.07] px-2 text-[11.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                                      className="w-24 shrink-0 h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2 text-[11.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                                     >
                                       {tiers.map((tier) => (
                                         <option
                                           key={tier.slug}
                                           value={tier.slug}
-                                          className="bg-[#141720]"
+                                          className="bg-[var(--bg-elevated)]"
                                         >
                                           {tier.display_name}
                                         </option>
@@ -685,7 +822,7 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                                     onClick={() => removeAgentRow(row.key)}
                                     disabled={agentRows.length <= 1}
                                     title="Remove agent slot"
-                                    className="h-8 w-8 shrink-0 rounded hover:bg-[#EF4444]/12 text-[#687082] hover:text-[#EF4444] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30"
+                                    className="h-8 w-8 shrink-0 rounded hover:bg-[var(--state-err-bg)] text-[var(--text-muted)] hover:text-[var(--state-err)] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30"
                                   >
                                     <Trash2 className="h-3.5 w-3.5" />
                                   </button>
@@ -698,7 +835,7 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                                     updateAgentRow(row.key, { prompt: e.target.value })
                                   }
                                   placeholder="Optional initial prompt (dispatched automatically on launch)"
-                                  className="w-full h-8 rounded bg-[#141720] border border-white/[0.06] px-2.5 text-[11.5px] text-[#C7CCD8] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                                  className="w-full h-8 rounded bg-[var(--bg-elevated)] border border-[var(--border-hairline)] px-2.5 text-[11.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                                 />
                               </div>
                             );
@@ -712,19 +849,19 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="shrink-0 flex items-center justify-end gap-2 px-5 py-3 border-t border-white/[0.065] bg-[#0B0D11]">
+            <div className="shrink-0 flex items-center justify-end gap-2 px-5 py-3 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="h-8 px-3 rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[12px] font-medium text-[#9AA2B1] hover:text-[#E8EAEF] cursor-pointer"
+                className="studio-btn h-8 px-3.5 rounded-full text-[12px] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || workspaces.length === 0 || !swarmTitle.trim()}
-                className="h-8 px-3.5 rounded-md bg-[#3B82F6] hover:bg-[#2563EB] text-[12px] font-semibold text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                className="studio-btn-orange h-8 px-4 rounded-full text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>Launch Swarm</span>
@@ -738,10 +875,10 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
           >
             <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5">
               <div>
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
                   Role Profile
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
                   {availableProfiles.map((prof) => {
                     const active = agentProfileId === prof.id;
                     return (
@@ -757,12 +894,12 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                         }}
                         className={`rounded-md border px-2 py-1.5 text-left transition-colors cursor-pointer ${
                           active
-                            ? "border-[#3B82F6]/50 bg-[#3B82F6]/15 text-[#E8EAEF]"
-                            : "border-white/[0.07] bg-[#0B0D11] text-[#9AA2B1] hover:border-white/[0.14] hover:text-[#E8EAEF]"
+                            ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                            : "border-[var(--border-hairline)] bg-[var(--bg-inset)] text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <div className="text-[11.5px] font-medium truncate">{prof.name}</div>
-                        <div className="font-mono text-[9.5px] text-[#687082]">
+                        <div className="font-mono text-[9.5px] text-[var(--text-muted)]">
                           {prof.read_only ? "read-only" : prof.default_worktree} · {prof.default_tier_slug}
                         </div>
                       </button>
@@ -772,8 +909,8 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
-                  Agent Title <span className="text-[#EF4444]">*</span>
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  Agent Title <span className="text-[var(--state-err)]">*</span>
                 </label>
                 <input
                   type="text"
@@ -782,23 +919,23 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                   placeholder="e.g. Webhook Integration Tests"
                   autoFocus
                   required
-                  className="w-full h-9 rounded-md bg-[#0B0D11] border border-white/[0.08] px-3 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                  className="w-full h-9 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
                     Worktree Mode
                   </label>
-                  <div className="grid grid-cols-2 gap-1 rounded-md bg-[#0B0D11] border border-white/[0.08] p-0.5 h-9">
+                  <div className="grid grid-cols-2 gap-1 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-0.5 h-9">
                     <button
                       type="button"
                       onClick={() => setWorktreeMode("worktree")}
                       className={`rounded text-[11.5px] font-medium transition-colors cursor-pointer ${
                         worktreeMode === "worktree"
-                          ? "bg-[#1C202A] text-[#E8EAEF]"
-                          : "text-[#687082] hover:text-[#9AA2B1]"
+                          ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       Isolated Worktree
@@ -808,8 +945,8 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                       onClick={() => setWorktreeMode("shared")}
                       className={`rounded text-[11.5px] font-medium transition-colors cursor-pointer ${
                         worktreeMode === "shared"
-                          ? "bg-[#1C202A] text-[#E8EAEF]"
-                          : "text-[#687082] hover:text-[#9AA2B1]"
+                          ? "bg-[var(--bg-surface-hover)] text-[var(--text-primary)]"
+                          : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                       }`}
                     >
                       Shared Root
@@ -818,26 +955,26 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
                     Model Tier
                   </label>
                   <select
                     value={agentTierSlug}
                     onChange={(e) => setAgentTierSlug(e.target.value)}
-                    className="w-full h-9 rounded-md bg-[#0B0D11] border border-white/[0.08] px-2.5 text-[12px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                    className="w-full h-9 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-2.5 text-[12px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                   >
                     {tiers.length > 0 ? (
                       tiers.map((tier) => (
                         <option
                           key={tier.slug}
                           value={tier.slug}
-                          className="bg-[#141720] text-[#E8EAEF]"
+                          className="bg-[var(--bg-elevated)] text-[var(--text-primary)]"
                         >
                           {tier.display_name} · {tier.default_model}
                         </option>
                       ))
                     ) : (
-                      <option value="standard" className="bg-[#141720]">
+                      <option value="standard" className="bg-[var(--bg-elevated)]">
                         Standard
                       </option>
                     )}
@@ -847,49 +984,49 @@ export const SpawnSwarmModal: React.FC<SpawnSwarmModalProps> = ({
 
               {worktreeMode === "worktree" && (
                 <div>
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
-                    Git Branch <span className="text-[#687082] font-normal">(auto-generated if blank)</span>
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
+                    Git Branch <span className="text-[var(--text-muted)] font-normal">(auto-generated if blank)</span>
                   </label>
                   <div className="relative">
-                    <GitBranch className="h-3.5 w-3.5 text-[#687082] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <GitBranch className="h-3.5 w-3.5 text-[var(--text-muted)] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="text"
                       value={agentBranch}
                       onChange={(e) => setAgentBranch(e.target.value)}
                       placeholder={autoBranchPreview}
-                      className="w-full h-9 rounded-md bg-[#0B0D11] border border-white/[0.08] pl-8 pr-3 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                      className="w-full h-9 rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] pl-8 pr-3 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                     />
                   </div>
                 </div>
               )}
 
               <div>
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1] mb-1">
-                  Initial Prompt <span className="text-[#687082] font-normal">(optional)</span>
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)] mb-1">
+                  Initial Prompt <span className="text-[var(--text-muted)] font-normal">(optional)</span>
                 </label>
                 <textarea
                   rows={3}
                   value={agentPrompt}
                   onChange={(e) => setAgentPrompt(e.target.value)}
                   placeholder="Describe the initial task for this agent. Leave blank to spawn idle."
-                  className="w-full rounded-md bg-[#0B0D11] border border-white/[0.08] p-2.5 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60 resize-y"
+                  className="w-full rounded-md bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-2.5 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)] resize-y"
                 />
               </div>
             </div>
 
-            <div className="shrink-0 flex items-center justify-end gap-2 px-5 py-3 border-t border-white/[0.065] bg-[#0B0D11]">
+            <div className="shrink-0 flex items-center justify-end gap-2 px-5 py-3 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]">
               <button
                 type="button"
                 onClick={onClose}
                 disabled={submitting}
-                className="h-8 px-3 rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[12px] font-medium text-[#9AA2B1] hover:text-[#E8EAEF] cursor-pointer"
+                className="studio-btn h-8 px-3.5 rounded-full text-[12px] cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={submitting || !agentTitle.trim() || !activeSwarm}
-                className="h-8 px-3.5 rounded-md bg-[#22C55E] hover:bg-[#1EB455] text-[12px] font-semibold text-[#04140A] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+                className="studio-btn-orange h-8 px-4 rounded-full text-[12px] inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
               >
                 {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>Spawn Agent</span>

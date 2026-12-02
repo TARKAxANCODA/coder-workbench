@@ -1,59 +1,166 @@
-/* Herdr / Ghostty / Linear Obsidian Design Tokens */
+/* Editorial Studio Paper (Default) & Obsidian Ink (Dark) Design Tokens */
 
 :root {
-  /* Core Surfaces */
-  --bg-canvas: #090a0d;
-  --bg-pane: #0f1116;
-  --bg-surface: #161921;
-  --bg-surface-hover: #1c202a;
-  --bg-surface-active: #212633;
-  --bg-inset: #0b0d11;
-  --bg-elevated: #141720;
+  color-scheme: light;
 
-  /* Hairline Borders */
-  --border-hairline: rgba(255, 255, 255, 0.065);
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-focus: rgba(59, 130, 246, 0.55);
+  /* Core Surfaces — Warm Alabaster Paper & Crisp Cards */
+  --bg-canvas: #f4f1e8;
+  --bg-pane: #faf8f2;
+  --bg-surface: #ffffff;
+  --bg-surface-hover: #f0ece1;
+  --bg-surface-active: #e7ecfd;
+  --bg-inset: #ede9de;
+  --bg-elevated: #ffffff;
 
-  /* Text Hierarchy */
-  --text-primary: #e8eaef;
-  --text-secondary: #9aa2b1;
-  --text-muted: #687082;
-  --text-faint: #4b5263;
+  /* Ink & Hairline Borders */
+  --border-hairline: rgba(23, 34, 90, 0.14);
+  --border-subtle: rgba(23, 34, 90, 0.22);
+  --border-strong: #1b2660;
+  --border-ink: #1b2660;
+  --border-focus: #1642f5;
 
-  /* Semantic States (saturated color reserved exclusively for state) */
-  --state-ok: #22c55e;
-  --state-ok-bg: rgba(34, 197, 94, 0.11);
-  --state-ok-border: rgba(34, 197, 94, 0.28);
+  /* Text Hierarchy — Deep Cobalt Ink */
+  --text-primary: #162052;
+  --text-secondary: #434f7a;
+  --text-muted: #697499;
+  --text-faint: #8f99b8;
+  --text-on-accent: #ffffff;
 
-  --state-warn: #f59e0b;
-  --state-warn-bg: rgba(245, 158, 11, 0.11);
-  --state-warn-border: rgba(245, 158, 11, 0.34);
+  /* Brand & Tactile Studio Accents */
+  --accent-cobalt: #1642f5;
+  --accent-cobalt-hover: #0f34cf;
+  --accent-orange: #ee6a1c;
+  --accent-orange-hover: #d85a0f;
+  --accent-lilac-bg: #ebd0f2;
+  --accent-lilac-text: #1b2660;
+  --accent-lilac-border: #1b2660;
+  --accent-navy-bg: #112277;
+  --accent-navy-text: #ffffff;
 
-  --state-err: #ef4444;
-  --state-err-bg: rgba(239, 68, 68, 0.11);
-  --state-err-border: rgba(239, 68, 68, 0.32);
+  /* Tactile Periwinkle & Ink Offset Shadows */
+  --shadow-card: 0 3px 0 #9daae8;
+  --shadow-card-hover: 0 4px 0 #7f91e3;
+  --shadow-card-selected: 0 3px 0 #1642f5;
+  --shadow-window: 0 5px 0 #bec7ef;
+  --shadow-cta: 0 2px 0 #162052;
+  --shadow-popover: 0 10px 28px rgba(22, 32, 82, 0.14), 0 3px 0 #9daae8;
 
-  --state-accent: #3b82f6;
-  --state-accent-bg: rgba(59, 130, 246, 0.14);
-  --state-accent-border: rgba(59, 130, 246, 0.42);
+  /* Semantic States — High-Contrast on Paper */
+  --state-ok: #15803d;
+  --state-ok-text: #14532d;
+  --state-ok-bg: #dcfce7;
+  --state-ok-border: rgba(21, 128, 61, 0.36);
 
-  --state-info: #818cf8;
-  --state-info-bg: rgba(129, 140, 248, 0.12);
-  --state-info-border: rgba(129, 140, 248, 0.32);
+  --state-warn: #d9640b;
+  --state-warn-text: #9a3412;
+  --state-warn-bg: #ffedd5;
+  --state-warn-border: rgba(217, 100, 11, 0.42);
+
+  --state-err: #dc2626;
+  --state-err-text: #991b1b;
+  --state-err-bg: #fee2e2;
+  --state-err-border: rgba(220, 38, 38, 0.4);
+
+  --state-accent: #1642f5;
+  --state-accent-text: #1337cc;
+  --state-accent-bg: rgba(22, 66, 245, 0.1);
+  --state-accent-border: rgba(22, 66, 245, 0.38);
+
+  --state-info: #6d28d9;
+  --state-info-text: #4c1d95;
+  --state-info-bg: #ede9fe;
+  --state-info-border: rgba(109, 40, 217, 0.34);
+
+  /* Hover Wash */
+  --hover-wash: rgba(22, 32, 82, 0.055);
+  --hover-wash-strong: rgba(22, 32, 82, 0.1);
 
   /* Typography */
-  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Geometry */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius-md: 8px;
-  --radius-lg: 10px;
+  --radius-xs: 5px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
 
   /* Layout metrics */
-  --topbar-height: 44px;
-  --statusbar-height: 28px;
+  --topbar-height: 48px;
+  --statusbar-height: 30px;
+}
+
+html.dark {
+  color-scheme: dark;
+
+  /* Core Surfaces — Deep Indigo-Obsidian Ink */
+  --bg-canvas: #0b0d14;
+  --bg-pane: #111420;
+  --bg-surface: #171b2b;
+  --bg-surface-hover: #1e2438;
+  --bg-surface-active: #242d49;
+  --bg-inset: #0e111b;
+  --bg-elevated: #191e30;
+
+  /* Borders */
+  --border-hairline: rgba(164, 180, 244, 0.12);
+  --border-subtle: rgba(164, 180, 244, 0.2);
+  --border-strong: rgba(164, 180, 244, 0.34);
+  --border-ink: rgba(140, 160, 242, 0.42);
+  --border-focus: #5a82ff;
+
+  /* Text Hierarchy */
+  --text-primary: #eef1fa;
+  --text-secondary: #a4aecb;
+  --text-muted: #7580a1;
+  --text-faint: #535d7b;
+  --text-on-accent: #ffffff;
+
+  /* Brand & Studio Accents (Dark Tuned) */
+  --accent-cobalt: #3b66ff;
+  --accent-cobalt-hover: #5278ff;
+  --accent-orange: #f27427;
+  --accent-orange-hover: #ff853b;
+  --accent-lilac-bg: rgba(216, 180, 254, 0.16);
+  --accent-lilac-text: #e9d5ff;
+  --accent-lilac-border: rgba(216, 180, 254, 0.38);
+  --accent-navy-bg: #1e338a;
+  --accent-navy-text: #eef1fa;
+
+  /* Shadows */
+  --shadow-card: 0 3px 0 rgba(59, 102, 255, 0.24);
+  --shadow-card-hover: 0 4px 0 rgba(90, 130, 255, 0.38);
+  --shadow-card-selected: 0 3px 0 #3b66ff;
+  --shadow-window: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-cta: 0 2px 0 rgba(0, 0, 0, 0.55);
+  --shadow-popover: 0 20px 50px rgba(0, 0, 0, 0.65);
+
+  /* Semantic States */
+  --state-ok: #22c55e;
+  --state-ok-text: #86efac;
+  --state-ok-bg: rgba(34, 197, 94, 0.12);
+  --state-ok-border: rgba(34, 197, 94, 0.32);
+
+  --state-warn: #f59e0b;
+  --state-warn-text: #fcd34d;
+  --state-warn-bg: rgba(245, 158, 11, 0.12);
+  --state-warn-border: rgba(245, 158, 11, 0.36);
+
+  --state-err: #ef4444;
+  --state-err-text: #fca5a5;
+  --state-err-bg: rgba(239, 68, 68, 0.12);
+  --state-err-border: rgba(239, 68, 68, 0.36);
+
+  --state-accent: #5a82ff;
+  --state-accent-text: #93b4ff;
+  --state-accent-bg: rgba(59, 102, 255, 0.16);
+  --state-accent-border: rgba(90, 130, 255, 0.42);
+
+  --state-info: #a78bfa;
+  --state-info-text: #d8b4fe;
+  --state-info-bg: rgba(167, 139, 250, 0.14);
+  --state-info-border: rgba(167, 139, 250, 0.36);
+
+  --hover-wash: rgba(255, 255, 255, 0.05);
+  --hover-wash-strong: rgba(255, 255, 255, 0.09);
 }

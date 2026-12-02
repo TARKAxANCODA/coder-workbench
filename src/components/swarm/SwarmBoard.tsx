@@ -13,34 +13,34 @@ const KIND_STYLE: Record<
   { dot: string; label: string; textClass: string }
 > = {
   assignment: {
-    dot: "bg-[#3B82F6]",
+    dot: "bg-[var(--accent-cobalt)]",
     label: "assignment",
-    textClass: "text-[#60A5FA]",
+    textClass: "text-[var(--state-accent-text)]",
   },
   handoff: {
-    dot: "bg-[#818CF8]",
+    dot: "bg-[var(--state-info)]",
     label: "handoff",
-    textClass: "text-[#818CF8]",
+    textClass: "text-[var(--state-info-text)]",
   },
   broadcast: {
-    dot: "bg-[#E8EAEF]",
+    dot: "bg-[var(--text-primary)]",
     label: "broadcast",
-    textClass: "text-[#C7CCD8]",
+    textClass: "text-[var(--text-primary)]",
   },
   approval: {
-    dot: "bg-[#F59E0B]",
+    dot: "bg-[var(--state-warn)]",
     label: "approval",
-    textClass: "text-[#F59E0B]",
+    textClass: "text-[var(--state-warn)]",
   },
   merge: {
-    dot: "bg-[#22C55E]",
+    dot: "bg-[var(--state-ok)]",
     label: "merge",
-    textClass: "text-[#22C55E]",
+    textClass: "text-[var(--state-ok)]",
   },
   note: {
-    dot: "bg-[#687082]",
+    dot: "bg-[var(--text-muted)]",
     label: "note",
-    textClass: "text-[#9AA2B1]",
+    textClass: "text-[var(--text-secondary)]",
   },
 };
 
@@ -64,13 +64,13 @@ export const SwarmBoard: React.FC<SwarmBoardProps> = ({ messages, onPostNote }) 
   return (
     <section
       aria-label="Swarm board"
-      className="rounded-[10px] bg-[#0F1116] border border-white/[0.065] flex flex-col min-w-0 overflow-hidden"
+      className="studio-card flex flex-col min-w-0 overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/[0.065]">
-        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9AA2B1]">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border-hairline)]">
+        <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
           Swarm Board
         </span>
-        <span className="font-mono tabular-nums text-[10.5px] text-[#687082]">
+        <span className="font-mono tabular-nums text-[10.5px] text-[var(--text-muted)]">
           {messages.length} {messages.length === 1 ? "event" : "events"}
         </span>
       </div>
@@ -78,15 +78,15 @@ export const SwarmBoard: React.FC<SwarmBoardProps> = ({ messages, onPostNote }) 
       <div className="max-h-[320px] min-h-[140px] overflow-y-auto px-3.5 py-3">
         {messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
-            <p className="text-[12px] text-[#687082]">
+            <p className="text-[12px] text-[var(--text-muted)]">
               No coordination events posted yet.
             </p>
-            <p className="mt-1 text-[11px] text-[#4B5263]">
+            <p className="mt-1 text-[11px] text-[var(--text-faint)]">
               Assignments, handoffs, approvals, and notes stream here live.
             </p>
           </div>
         ) : (
-          <ol className="relative space-y-3 before:absolute before:left-[3.5px] before:top-2 before:bottom-2 before:w-px before:bg-white/[0.07]">
+          <ol className="relative space-y-3 before:absolute before:left-[3.5px] before:top-2 before:bottom-2 before:w-px before:bg-[var(--hover-wash)]">
             {messages.map((msg) => {
               const style = KIND_STYLE[msg.kind] ?? KIND_STYLE.note;
               return (
@@ -97,13 +97,13 @@ export const SwarmBoard: React.FC<SwarmBoardProps> = ({ messages, onPostNote }) 
                   />
                   <div className="flex items-center justify-between gap-2 min-w-0">
                     <div className="flex items-center gap-1 min-w-0 text-[12px]">
-                      <span className="font-medium text-[#E8EAEF] truncate">
+                      <span className="font-medium text-[var(--text-primary)] truncate">
                         {msg.sender || "Coordinator"}
                       </span>
                       {msg.recipient && (
                         <>
-                          <ArrowRight className="h-3 w-3 shrink-0 text-[#687082]" />
-                          <span className="font-medium text-[#C7CCD8] truncate">
+                          <ArrowRight className="h-3 w-3 shrink-0 text-[var(--text-muted)]" />
+                          <span className="font-medium text-[var(--text-primary)] truncate">
                             {msg.recipient}
                           </span>
                         </>
@@ -115,12 +115,12 @@ export const SwarmBoard: React.FC<SwarmBoardProps> = ({ messages, onPostNote }) 
                       >
                         {style.label}
                       </span>
-                      <span className="font-mono tabular-nums text-[10.5px] text-[#687082]">
+                      <span className="font-mono tabular-nums text-[10.5px] text-[var(--text-muted)]">
                         {formatRelativeTime(msg.created_at)}
                       </span>
                     </div>
                   </div>
-                  <p className="mt-0.5 text-[11.5px] leading-snug text-[#9AA2B1] break-words whitespace-pre-wrap">
+                  <p className="mt-0.5 text-[11.5px] leading-snug text-[var(--text-secondary)] break-words whitespace-pre-wrap">
                     {msg.body}
                   </p>
                 </li>
@@ -132,7 +132,7 @@ export const SwarmBoard: React.FC<SwarmBoardProps> = ({ messages, onPostNote }) 
 
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="flex items-center gap-1.5 px-2.5 py-2 border-t border-white/[0.065] bg-[#0B0D11]"
+        className="flex items-center gap-1.5 px-2.5 py-2 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]"
       >
         <input
           type="text"
@@ -140,13 +140,13 @@ export const SwarmBoard: React.FC<SwarmBoardProps> = ({ messages, onPostNote }) 
           onChange={(e) => setNoteBody(e.target.value)}
           placeholder="Post note to board..."
           disabled={submitting}
-          className="flex-1 min-w-0 bg-transparent text-[12px] text-[#E8EAEF] placeholder:text-[#687082] focus:outline-none px-1.5 py-1"
+          className="flex-1 min-w-0 bg-transparent text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none px-1.5 py-1"
         />
         <button
           type="submit"
           disabled={!noteBody.trim() || submitting}
           title="Post note to swarm board"
-          className="h-7 w-7 shrink-0 rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[#9AA2B1] hover:text-[#E8EAEF] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+          className="h-7 w-7 shrink-0 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center justify-center transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
         >
           {submitting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />

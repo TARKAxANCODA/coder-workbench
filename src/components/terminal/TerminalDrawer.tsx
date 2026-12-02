@@ -35,6 +35,31 @@ interface TabConnectionMeta {
   detail?: string;
 }
 
+const STUDIO_PAPER_TERM_THEME: ITheme = {
+  background: "#FAF8F2",
+  foreground: "#162052",
+  cursor: "#1642F5",
+  cursorAccent: "#FAF8F2",
+  selectionBackground: "rgba(22, 66, 245, 0.18)",
+  selectionForeground: "#162052",
+  black: "#162052",
+  red: "#DC2626",
+  green: "#15803D",
+  yellow: "#C2570A",
+  blue: "#1642F5",
+  magenta: "#7E22CE",
+  cyan: "#0E7490",
+  white: "#EDE9DE",
+  brightBlack: "#697499",
+  brightRed: "#EF4444",
+  brightGreen: "#16A34A",
+  brightYellow: "#EA580C",
+  brightBlue: "#2563EB",
+  brightMagenta: "#9333EA",
+  brightCyan: "#0891B2",
+  brightWhite: "#FFFFFF",
+};
+
 const GHOSTTY_OBSIDIAN_THEME: ITheme = {
   background: "#090A0D",
   foreground: "#E6E8EE",
@@ -68,9 +93,9 @@ function renderOscBadge(info?: TerminalStatusInfo): React.ReactNode {
       return (
         <span
           title={info.detail || "Command running"}
-          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[#86EFAC]"
+          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[var(--state-ok-text)]"
         >
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#22C55E] animate-pulse-dot" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--state-ok)] animate-pulse-dot" />
           <span className="truncate">{info.detail || "working"}</span>
         </span>
       );
@@ -78,9 +103,9 @@ function renderOscBadge(info?: TerminalStatusInfo): React.ReactNode {
       return (
         <span
           title={info.detail || "Waiting for input"}
-          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[#F59E0B]/35 bg-[#F59E0B]/12 px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[#FCD34D]"
+          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[var(--state-warn-text)]"
         >
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#F59E0B]" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--state-warn)]" />
           <span className="truncate">{info.detail || "blocked"}</span>
         </span>
       );
@@ -88,7 +113,7 @@ function renderOscBadge(info?: TerminalStatusInfo): React.ReactNode {
       return (
         <span
           title={info.detail || "Completed"}
-          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[#22C55E]/25 bg-[#22C55E]/8 px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[#22C55E]"
+          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[var(--state-ok)]"
         >
           <span className="truncate">{info.detail || "done"}</span>
         </span>
@@ -97,9 +122,9 @@ function renderOscBadge(info?: TerminalStatusInfo): React.ReactNode {
       return (
         <span
           title={info.detail || "Exited with error"}
-          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[#EF4444]/35 bg-[#EF4444]/12 px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[#FCA5A5]"
+          className="inline-flex max-w-[110px] items-center gap-1 truncate rounded border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-1.5 py-0 font-mono text-[9.5px] leading-4 text-[var(--state-err-text)]"
         >
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#EF4444]" />
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--state-err)]" />
           <span className="truncate">{info.detail || "error"}</span>
         </span>
       );
@@ -114,6 +139,7 @@ interface TerminalSessionPaneProps {
   isActive: boolean;
   isRunnerOffline: boolean;
   maximized: boolean;
+  theme: "light" | "dark";
   onStatusChange: (tabId: string, meta: TabConnectionMeta) => void;
 }
 
@@ -123,6 +149,7 @@ const TerminalSessionPane: React.FC<TerminalSessionPaneProps> = ({
   isActive,
   isRunnerOffline,
   maximized,
+  theme,
   onStatusChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -175,7 +202,7 @@ const TerminalSessionPane: React.FC<TerminalSessionPaneProps> = ({
       letterSpacing: 0,
       scrollback: 5000,
       convertEol: false,
-      theme: GHOSTTY_OBSIDIAN_THEME,
+      theme: theme === "dark" ? GHOSTTY_OBSIDIAN_THEME : STUDIO_PAPER_TERM_THEME,
     });
 
     const fitAddon = new FitAddon();
@@ -366,6 +393,14 @@ const TerminalSessionPane: React.FC<TerminalSessionPaneProps> = ({
     }
   }, [tab.clearNonce]);
 
+  // 3b. Keep xterm palette synced with active Studio Paper / Obsidian Dark theme
+  useEffect(() => {
+    if (termRef.current) {
+      termRef.current.options.theme =
+        theme === "dark" ? GHOSTTY_OBSIDIAN_THEME : STUDIO_PAPER_TERM_THEME;
+    }
+  }, [theme]);
+
   // 4. Re-fit & focus when switching active tab or toggling maximize
   useEffect(() => {
     if (!isActive) return;
@@ -385,7 +420,7 @@ const TerminalSessionPane: React.FC<TerminalSessionPaneProps> = ({
   return (
     <div
       onMouseDown={() => termRef.current?.focus()}
-      className={`absolute inset-0 bg-[#090A0D] ${
+      className={`absolute inset-0 bg-[var(--bg-canvas)] ${
         isActive ? "z-10 opacity-100 pointer-events-auto" : "z-0 opacity-0 pointer-events-none invisible"
       }`}
     >
@@ -403,6 +438,7 @@ export const TerminalDrawer: React.FC = () => {
     terminalStatusByPtyId,
     setTerminalOpen,
     openRunnerModal,
+    theme,
   } = useWorkbench();
 
   const [tabsByWorkspace, setTabsByWorkspace] = useState<Record<string, TerminalTab[]>>({});
@@ -571,15 +607,15 @@ export const TerminalDrawer: React.FC = () => {
     <div
       className={
         maximized
-          ? "fixed inset-x-0 bottom-0 top-11 z-40 flex flex-col border-t border-white/[0.1] bg-[#090A0D] text-[#E8EAEF] shadow-[0_-16px_48px_rgba(0,0,0,0.75)]"
-          : "flex h-full min-h-0 w-full flex-col bg-[#090A0D] text-[#E8EAEF]"
+          ? "fixed inset-x-0 bottom-0 top-11 z-40 flex flex-col border-t border-[var(--border-subtle)] bg-[var(--bg-canvas)] text-[var(--text-primary)] shadow-[0_-16px_48px_rgba(0,0,0,0.75)]"
+          : "flex h-full min-h-0 w-full flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]"
       }
     >
       {/* Tab Bar */}
-      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-white/[0.065] bg-[#0F1116] px-2 select-none">
+      <div className="flex h-8 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-2 select-none">
         {/* Left: Shell Tabs + New Terminal */}
         <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-          <div className="mr-1 flex shrink-0 items-center gap-1.5 pl-1 text-[#687082]">
+          <div className="mr-1 flex shrink-0 items-center gap-1.5 pl-1 text-[var(--text-muted)]">
             <TerminalIcon className="h-3.5 w-3.5" />
           </div>
 
@@ -589,12 +625,12 @@ export const TerminalDrawer: React.FC = () => {
             const oscInfo = terminalStatusByPtyId[tab.ptyId];
 
             const statusDotClass = isRunnerOffline
-              ? "bg-[#EF4444]"
+              ? "bg-[var(--state-err)]"
               : conn === "connected"
-                ? "bg-[#22C55E]"
+                ? "bg-[var(--state-ok)]"
                 : conn === "connecting"
-                  ? "bg-[#F59E0B] animate-pulse-dot"
-                  : "bg-[#EF4444]";
+                  ? "bg-[var(--state-warn)] animate-pulse-dot"
+                  : "bg-[var(--state-err)]";
 
             return (
               <div
@@ -620,8 +656,8 @@ export const TerminalDrawer: React.FC = () => {
                 }
                 className={`group flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded px-2 font-mono text-[11px] transition-colors ${
                   isSelected
-                    ? "border border-white/[0.09] bg-[#161921] text-[#E8EAEF]"
-                    : "border border-transparent text-[#9AA2B1] hover:bg-white/[0.04] hover:text-[#E8EAEF]"
+                    ? "border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "border border-transparent text-[var(--text-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusDotClass}`} />
@@ -632,7 +668,7 @@ export const TerminalDrawer: React.FC = () => {
                     type="button"
                     onClick={(e) => handleCloseTab(tab.id, e)}
                     aria-label={`Close ${tab.label}`}
-                    className="ml-0.5 flex h-4 w-4 items-center justify-center rounded text-[#687082] opacity-70 transition-colors hover:bg-white/[0.08] hover:text-[#E8EAEF] group-hover:opacity-100"
+                    className="ml-0.5 flex h-4 w-4 items-center justify-center rounded text-[var(--text-muted)] opacity-70 transition-colors hover:bg-[var(--hover-wash-strong)] hover:text-[var(--text-primary)] group-hover:opacity-100"
                   >
                     <X className="h-2.5 w-2.5" />
                   </button>
@@ -645,7 +681,7 @@ export const TerminalDrawer: React.FC = () => {
             type="button"
             onClick={handleAddTab}
             disabled={!activeWorkspace}
-            className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35"
+            className="inline-flex h-6 shrink-0 items-center gap-1 rounded px-1.5 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
             title="New Terminal Tab"
           >
             <Plus className="h-3 w-3" />
@@ -656,7 +692,7 @@ export const TerminalDrawer: React.FC = () => {
         {/* Right: Scope Badge + Reconnect / Clear / Maximize / Close */}
         <div className="flex shrink-0 items-center gap-1">
           {activeWorkspace && (
-            <span className="hidden md:inline-flex max-w-[160px] truncate items-center rounded border border-white/[0.06] bg-[#0B0D11] px-1.5 py-0.5 font-mono text-[10px] text-[#687082]">
+            <span className="hidden md:inline-flex max-w-[160px] truncate items-center rounded border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-muted)]">
               {activeTab?.branchLabel || activeWorkspace.name}
             </span>
           )}
@@ -665,7 +701,7 @@ export const TerminalDrawer: React.FC = () => {
             type="button"
             onClick={handleReconnectActive}
             disabled={!activeTab}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35"
+            className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
             title="Reconnect PTY session"
             aria-label="Reconnect terminal"
           >
@@ -680,7 +716,7 @@ export const TerminalDrawer: React.FC = () => {
             type="button"
             onClick={handleClearActive}
             disabled={!activeTab}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF] disabled:opacity-35"
+            className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
             title="Clear terminal screen"
             aria-label="Clear terminal"
           >
@@ -690,7 +726,7 @@ export const TerminalDrawer: React.FC = () => {
           <button
             type="button"
             onClick={() => setMaximized((v) => !v)}
-            className="flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF]"
+            className="flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
             title={maximized ? "Restore terminal height" : "Maximize terminal"}
             aria-label={maximized ? "Restore terminal" : "Maximize terminal"}
           >
@@ -707,11 +743,11 @@ export const TerminalDrawer: React.FC = () => {
               setMaximized(false);
               setTerminalOpen(false);
             }}
-            className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10.5px] text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF]"
+            className="inline-flex h-6 items-center gap-1 rounded px-1.5 text-[10.5px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
             title="Close Terminal Drawer (Ctrl+`)"
             aria-label="Close terminal drawer"
           >
-            <span className="hidden lg:inline font-mono text-[9.5px] text-[#687082]">Ctrl+`</span>
+            <span className="hidden lg:inline font-mono text-[9.5px] text-[var(--text-muted)]">Ctrl+`</span>
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -722,15 +758,15 @@ export const TerminalDrawer: React.FC = () => {
         <div
           className={`flex shrink-0 items-center justify-between gap-2 border-b px-3 py-1.5 text-[11.5px] ${
             isRunnerOffline
-              ? "border-[#EF4444]/25 bg-[#EF4444]/10 text-[#FCA5A5]"
-              : "border-[#F59E0B]/25 bg-[#F59E0B]/10 text-[#FDE68A]"
+              ? "border-[var(--state-err-border)] bg-[var(--state-err-bg)] text-[var(--state-err-text)]"
+              : "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn-text)]"
           }`}
         >
           <div className="flex min-w-0 items-center gap-2">
             {isRunnerOffline ? (
-              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
+              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[var(--state-err)]" />
             ) : (
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
             )}
             <span className="truncate font-mono text-[11px]">
               {isRunnerOffline
@@ -746,7 +782,7 @@ export const TerminalDrawer: React.FC = () => {
               <button
                 type="button"
                 onClick={() => openRunnerModal("runner")}
-                className="rounded border border-white/[0.12] bg-[#161921] px-2 py-0.5 text-[11px] font-medium text-[#E8EAEF] hover:bg-[#1C202A]"
+                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
               >
                 Manage Runners
               </button>
@@ -754,7 +790,7 @@ export const TerminalDrawer: React.FC = () => {
             <button
               type="button"
               onClick={handleReconnectActive}
-              className="inline-flex items-center gap-1 rounded bg-[#3B82F6] px-2 py-0.5 text-[11px] font-medium text-white hover:bg-[#2563EB]"
+              className="inline-flex items-center gap-1 rounded bg-[var(--accent-cobalt)] px-2 py-0.5 text-[11px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
             >
               <RotateCw className="h-3 w-3" />
               Reconnect
@@ -764,9 +800,9 @@ export const TerminalDrawer: React.FC = () => {
       )}
 
       {/* Persistent Multi-Tab xterm.js Stage */}
-      <div className="relative min-h-0 flex-1 bg-[#090A0D]">
+      <div className="relative min-h-0 flex-1 bg-[var(--bg-canvas)]">
         {!activeWorkspace ? (
-          <div className="flex h-full items-center justify-center p-4 font-mono text-[12px] text-[#687082]">
+          <div className="flex h-full items-center justify-center p-4 font-mono text-[12px] text-[var(--text-muted)]">
             Select or create a workspace to launch an interactive terminal.
           </div>
         ) : (
@@ -778,6 +814,7 @@ export const TerminalDrawer: React.FC = () => {
               isActive={tab.id === activeTabId}
               isRunnerOffline={isRunnerOffline}
               maximized={maximized}
+              theme={theme}
               onStatusChange={handleStatusChange}
             />
           ))

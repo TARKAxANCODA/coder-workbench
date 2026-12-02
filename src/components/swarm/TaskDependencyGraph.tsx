@@ -38,46 +38,60 @@ const STATUS_STYLE: Record<
   }
 > = {
   merged: {
-    fill: "#0D1712",
-    stroke: "rgba(34, 197, 94, 0.48)",
-    dot: "#22C55E",
+    fill: "var(--state-ok-bg)",
+    stroke: "var(--state-ok-border)",
+    dot: "var(--state-ok)",
     label: "Merged",
-    labelColor: "#4ADE80",
+    labelColor: "var(--state-ok-text)",
   },
   ready: {
-    fill: "#0D1712",
-    stroke: "rgba(34, 197, 94, 0.42)",
-    dot: "#22C55E",
+    fill: "var(--state-ok-bg)",
+    stroke: "var(--state-ok-border)",
+    dot: "var(--state-ok)",
     label: "Ready",
-    labelColor: "#4ADE80",
+    labelColor: "var(--state-ok-text)",
   },
   running: {
-    fill: "#0E1420",
-    stroke: "rgba(59, 130, 246, 0.55)",
-    dot: "#3B82F6",
+    fill: "var(--state-accent-bg)",
+    stroke: "var(--accent-cobalt)",
+    dot: "var(--accent-cobalt)",
     label: "Running",
-    labelColor: "#60A5FA",
+    labelColor: "var(--state-accent-text)",
   },
   waiting_approval: {
-    fill: "#17130B",
-    stroke: "rgba(245, 158, 11, 0.55)",
-    dot: "#F59E0B",
+    fill: "var(--state-warn-bg)",
+    stroke: "var(--state-warn-border)",
+    dot: "var(--state-warn)",
     label: "Approval",
-    labelColor: "#FBBF24",
+    labelColor: "var(--state-warn-text)",
+  },
+  in_review: {
+    fill: "var(--accent-lilac-bg)",
+    stroke: "var(--accent-lilac-border)",
+    dot: "var(--accent-cobalt)",
+    label: "In Review",
+    labelColor: "var(--accent-lilac-text)",
   },
   failed: {
-    fill: "#180E10",
-    stroke: "rgba(239, 68, 68, 0.5)",
-    dot: "#EF4444",
+    fill: "var(--state-err-bg)",
+    stroke: "var(--state-err-border)",
+    dot: "var(--state-err)",
     label: "Failed",
-    labelColor: "#F87171",
+    labelColor: "var(--state-err-text)",
+  },
+  backlog: {
+    fill: "var(--bg-inset)",
+    stroke: "var(--border-hairline)",
+    dot: "var(--text-faint)",
+    label: "Backlog",
+    labelColor: "var(--text-muted)",
   },
   queued: {
-    fill: "#13161D",
-    stroke: "rgba(255, 255, 255, 0.11)",
-    dot: "#687082",
+    fill: "var(--bg-inset)",
+    stroke: "var(--border-subtle)",
+    dot: "var(--text-muted)",
     label: "Queued",
-    labelColor: "#687082",
+    labelColor: "var(--text-muted)",
   },
 };
 
@@ -263,15 +277,15 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
   return (
     <section
       aria-label="Task dependency graph"
-      className="relative rounded-[10px] bg-[#0F1116] border border-white/[0.065] flex flex-col min-w-0"
+      className="studio-card relative flex flex-col min-w-0 overflow-hidden"
     >
-      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-white/[0.065]">
+      <div className="flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[var(--border-hairline)]">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9AA2B1]">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
             Task Graph
           </span>
           {!hasExplicitTasks && threads.length > 0 && (
-            <span className="rounded bg-[#161921] border border-white/[0.065] px-1.5 py-0.5 font-mono text-[9.5px] leading-none text-[#687082]">
+            <span className="rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[9.5px] leading-none text-[var(--text-muted)]">
               auto
             </span>
           )}
@@ -280,7 +294,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
         <button
           type="button"
           onClick={() => setPopoverOpen((v) => !v)}
-          className="h-6 px-2 rounded bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[11px] font-medium text-[#C7CCD8] hover:text-[#E8EAEF] inline-flex items-center gap-1 transition-colors cursor-pointer"
+          className="h-6 px-2 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-primary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1 transition-colors cursor-pointer"
         >
           {popoverOpen ? <X className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
           <span>{popoverOpen ? "Close" : "Add Task"}</span>
@@ -291,7 +305,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
       {popoverOpen && (
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="p-3 border-b border-white/[0.065] bg-[#0B0D11] flex flex-col gap-2.5"
+          className="p-3 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] flex flex-col gap-2.5"
         >
           <div className="grid grid-cols-1 gap-2">
             <input
@@ -301,14 +315,14 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
               placeholder="Milestone title (e.g. Integration & Merge)"
               autoFocus
               required
-              className="w-full h-8 rounded-md bg-[#141720] border border-white/[0.08] px-2.5 text-[12px] text-[#E8EAEF] placeholder:text-[#687082] focus:outline-none focus:border-[#3B82F6]/60"
+              className="w-full h-8 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2.5 text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:outline-none focus:border-[var(--state-accent-border)]"
             />
 
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as SwarmTaskStatus)}
-                className="h-8 rounded-md bg-[#141720] border border-white/[0.08] px-2 text-[11.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                className="h-8 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 text-[11.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
               >
                 <option value="queued">Queued</option>
                 <option value="running">Running</option>
@@ -321,7 +335,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
               <select
                 value={threadId}
                 onChange={(e) => setThreadId(e.target.value)}
-                className="h-8 rounded-md bg-[#141720] border border-white/[0.08] px-2 text-[11.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                className="h-8 rounded-md bg-[var(--bg-elevated)] border border-[var(--border-subtle)] px-2 text-[11.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
               >
                 <option value="">No linked agent</option>
                 {threads.map((th) => (
@@ -335,7 +349,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
 
           {hasExplicitTasks && swarm.tasks && swarm.tasks.length > 0 && (
             <div>
-              <div className="text-[10.5px] font-medium text-[#687082] mb-1">Depends on</div>
+              <div className="text-[10.5px] font-medium text-[var(--text-muted)] mb-1">Depends on</div>
               <div className="max-h-24 overflow-y-auto flex flex-wrap gap-1.5">
                 {swarm.tasks.map((t) => {
                   const checked = dependsOn.includes(t.id);
@@ -344,8 +358,8 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                       key={t.id}
                       className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-[11px] cursor-pointer transition-colors ${
                         checked
-                          ? "bg-[#3B82F6]/14 border-[#3B82F6]/45 text-[#E8EAEF]"
-                          : "bg-[#141720] border-white/[0.065] text-[#9AA2B1] hover:border-white/[0.12]"
+                          ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--text-primary)]"
+                          : "bg-[var(--bg-elevated)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-subtle)]"
                       }`}
                     >
                       <input
@@ -366,14 +380,14 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
             <button
               type="button"
               onClick={() => setPopoverOpen(false)}
-              className="h-7 px-2.5 rounded bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[11.5px] text-[#9AA2B1] cursor-pointer"
+              className="h-7 px-2.5 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[11.5px] text-[var(--text-secondary)] cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!title.trim() || saving}
-              className="h-7 px-3 rounded bg-[#3B82F6] hover:bg-[#2563EB] text-[11.5px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
+              className="h-7 px-3 rounded bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] text-[11.5px] font-medium text-white inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-45"
             >
               {saving && <Loader2 className="h-3 w-3 animate-spin" />}
               <span>Save Task</span>
@@ -383,9 +397,9 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
       )}
 
       {/* SVG DAG Viewport */}
-      <div className="px-2 py-2.5 bg-[#0B0D11]/45 rounded-b-[10px]">
+      <div className="px-2 py-2.5 bg-[var(--bg-inset)] rounded-b-[10px]">
         {effectiveTasks.length === 0 ? (
-          <div className="py-8 text-center text-[12px] text-[#687082]">
+          <div className="py-8 text-center text-[12px] text-[var(--text-muted)]">
             Spawn agents or add milestones to visualize execution dependencies.
           </div>
         ) : (
@@ -406,7 +420,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                 markerHeight="5.5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1 L 7 4 L 0 7 z" fill="rgba(255,255,255,0.28)" />
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--text-muted)" />
               </marker>
               <marker
                 id="dag-arrow-done"
@@ -417,7 +431,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                 markerHeight="5.5"
                 orient="auto-start-reverse"
               >
-                <path d="M 0 1 L 7 4 L 0 7 z" fill="rgba(34,197,94,0.62)" />
+                <path d="M 0 1 L 7 4 L 0 7 z" fill="var(--state-ok)" />
               </marker>
             </defs>
 
@@ -434,8 +448,8 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                   key={`${edge.from.task.id}->${edge.to.task.id}`}
                   d={d}
                   fill="none"
-                  stroke={edge.done ? "rgba(34,197,94,0.5)" : "rgba(255,255,255,0.2)"}
-                  strokeWidth={1.35}
+                  stroke={edge.done ? "var(--state-ok)" : "var(--border-subtle)"}
+                  strokeWidth={1.5}
                   markerEnd={edge.done ? "url(#dag-arrow-done)" : "url(#dag-arrow-muted)"}
                 />
               );
@@ -472,21 +486,21 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                     y={0}
                     width={node.w}
                     height={node.h}
-                    rx={7}
+                    rx={8}
                     fill={st.fill}
-                    stroke={isSelected ? "#3B82F6" : st.stroke}
-                    strokeWidth={isSelected ? 1.6 : 1}
+                    stroke={isSelected ? "var(--accent-cobalt)" : st.stroke}
+                    strokeWidth={isSelected ? 1.8 : 1.25}
                   />
 
                   {/* Status dot / checkmark */}
                   {isDone ? (
                     <g transform="translate(10, 12)">
-                      <circle cx={4} cy={4} r={4} fill="rgba(34,197,94,0.18)" />
+                      <circle cx={4} cy={4} r={4} fill="var(--state-ok-bg)" />
                       <path
                         d="M 2.2 4.1 L 3.5 5.4 L 6 2.8"
                         fill="none"
-                        stroke="#22C55E"
-                        strokeWidth={1.3}
+                        stroke="var(--state-ok)"
+                        strokeWidth={1.4}
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       />
@@ -505,10 +519,10 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                   <text
                     x={24}
                     y={19.5}
-                    fill="#E8EAEF"
+                    fill="var(--text-primary)"
                     fontSize={11}
-                    fontWeight={500}
-                    fontFamily="Inter, -apple-system, sans-serif"
+                    fontWeight={600}
+                    fontFamily="var(--font-sans)"
                   >
                     {truncateSvgLabel(node.task.title, 15)}
                   </text>
@@ -519,7 +533,7 @@ export const TaskDependencyGraph: React.FC<TaskDependencyGraphProps> = ({
                     y={33}
                     fill={st.labelColor}
                     fontSize={9.5}
-                    fontFamily="JetBrains Mono, ui-monospace, monospace"
+                    fontFamily="var(--font-mono)"
                   >
                     {st.label}
                   </text>

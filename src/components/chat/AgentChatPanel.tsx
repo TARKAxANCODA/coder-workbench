@@ -38,19 +38,19 @@ function appendBounded(prev: string, chunk: string): string {
 function getThreadStateDotClass(state: ThreadState): string {
   switch (state) {
     case "working":
-      return "bg-[#22C55E] animate-pulse-dot";
+      return "bg-[var(--state-ok)] animate-pulse-dot";
     case "waiting_approval":
-      return "bg-[#F59E0B] animate-pulse-dot";
+      return "bg-[var(--state-warn)] animate-pulse-dot";
     case "waiting_user":
-      return "bg-[#818CF8] animate-pulse-dot";
+      return "bg-[var(--state-info)] animate-pulse-dot";
     case "completed":
-      return "bg-[#22C55E]";
+      return "bg-[var(--state-ok)]";
     case "failed":
     case "budget_blocked":
-      return "bg-[#EF4444]";
+      return "bg-[var(--state-err)]";
     case "idle":
     default:
-      return "bg-[#687082]";
+      return "bg-[var(--text-muted)]";
   }
 }
 
@@ -354,35 +354,35 @@ export const AgentChatPanel: React.FC = () => {
   // Empty state when no thread is selected
   if (!activeThread) {
     return (
-      <section className="flex h-full w-full flex-col border-l border-white/[0.065] bg-[#090A0D]">
-        <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-white/[0.065] bg-[#0F1116] px-3">
+      <section className="flex h-full w-full flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
+        <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
           <div className="flex min-w-0 items-center gap-2">
-            <Bot className="h-3.5 w-3.5 shrink-0 text-[#687082]" />
-            <span className="truncate text-xs font-semibold text-[#E8EAEF]">Agent</span>
+            <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            <span className="truncate text-xs font-semibold text-[var(--text-primary)]">Agent</span>
           </div>
           <button
             type="button"
             onClick={toggleChat}
             title="Collapse agent panel"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF]"
+            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
           >
             <PanelRightClose className="h-3.5 w-3.5" />
           </button>
         </header>
 
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-white/[0.065] bg-[#0F1116]">
-            <Bot className="h-5 w-5 text-[#687082]" />
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+            <Bot className="h-5 w-5 text-[var(--text-muted)]" />
           </div>
-          <h2 className="text-sm font-semibold text-[#E8EAEF]">No thread selected</h2>
-          <p className="mt-1 max-w-[260px] text-xs leading-relaxed text-[#687082]">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">No thread selected</h2>
+          <p className="mt-1 max-w-[260px] text-xs leading-relaxed text-[var(--text-muted)]">
             Select a thread from the sidebar or launch a new isolated agent thread in{" "}
             {getBrandName(me?.tenant.name)}.
           </p>
           <button
             type="button"
             onClick={() => openRunnerModal("thread")}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#3B82F6] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#2563EB]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)]"
           >
             <Plus className="h-3.5 w-3.5" />
             <span>New Agent Thread</span>
@@ -401,10 +401,10 @@ export const AgentChatPanel: React.FC = () => {
 
   const streamDotClass =
     streamStatus === "live"
-      ? "bg-[#22C55E]"
+      ? "bg-[var(--state-ok)]"
       : streamStatus === "connecting" || streamStatus === "reconnecting"
-        ? "bg-[#F59E0B] animate-pulse-dot"
-        : "bg-[#687082]";
+        ? "bg-[var(--state-warn)] animate-pulse-dot"
+        : "bg-[var(--text-muted)]";
 
   const streamTooltip =
     streamStatus === "live"
@@ -416,16 +416,16 @@ export const AgentChatPanel: React.FC = () => {
           : "Stream disconnected";
 
   return (
-    <section className="flex h-full min-h-0 w-full flex-col border-l border-white/[0.065] bg-[#090A0D]">
+    <section className="flex h-full min-h-0 w-full flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
       {/* Header */}
-      <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-white/[0.065] bg-[#0F1116] px-3">
+      <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
         <div className="flex min-w-0 flex-1 items-center gap-2">
           <span
             className={`h-2 w-2 shrink-0 rounded-full ${getThreadStateDotClass(activeThread.state)}`}
             title={getThreadStateLabel(activeThread.state)}
           />
           <h2
-            className="min-w-0 truncate text-xs font-semibold text-[#E8EAEF]"
+            className="min-w-0 truncate text-xs font-semibold text-[var(--text-primary)]"
             title={activeThread.title}
           >
             {activeThread.title}
@@ -433,17 +433,17 @@ export const AgentChatPanel: React.FC = () => {
 
           {activeThread.git_branch && (
             <span
-              className="hidden max-w-[115px] shrink items-center gap-1 overflow-hidden rounded border border-white/[0.065] bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA2B1] sm:inline-flex"
+              className="hidden max-w-[115px] shrink items-center gap-1 overflow-hidden rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:inline-flex"
               title={`Branch: ${activeThread.git_branch}`}
             >
-              <GitBranch className="h-2.5 w-2.5 shrink-0 text-[#687082]" />
+              <GitBranch className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)]" />
               <span className="truncate">{activeThread.git_branch}</span>
             </span>
           )}
 
           {tierModelChip && (
             <span
-              className="hidden max-w-[120px] shrink truncate rounded border border-white/[0.065] bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA2B1] md:inline-block"
+              className="hidden max-w-[120px] shrink truncate rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] md:inline-block"
               title={`Tier: ${activeThread.selected_tier_slug}${activeThread.selected_model ? ` · Model: ${activeThread.selected_model}` : ""}`}
             >
               {tierModelChip}
@@ -467,7 +467,7 @@ export const AgentChatPanel: React.FC = () => {
               disabled={!canAbort || isAborting}
               onClick={() => void handleAbort()}
               title={canAbort ? "Abort active agent run" : "Waiting for run identifier..."}
-              className="inline-flex h-6 items-center gap-1 rounded border border-red-500/30 bg-red-500/10 px-2 text-[11px] font-medium text-red-300 transition-colors hover:bg-red-500/20 hover:text-red-200 disabled:cursor-not-allowed disabled:opacity-45"
+              className="inline-flex h-6 items-center gap-1 rounded border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 text-[11px] font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)] disabled:cursor-not-allowed disabled:opacity-45"
             >
               {isAborting ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
@@ -483,7 +483,7 @@ export const AgentChatPanel: React.FC = () => {
             type="button"
             onClick={toggleChat}
             title="Collapse agent panel"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[#9AA2B1] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF]"
+            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
           >
             <PanelRightClose className="h-3.5 w-3.5" />
           </button>
@@ -492,8 +492,8 @@ export const AgentChatPanel: React.FC = () => {
 
       {/* Offline workspace runner notice */}
       {runnerOffline && (
-        <div className="flex shrink-0 items-center gap-2 border-b border-amber-500/25 bg-amber-500/[0.07] px-3 py-1.5 text-[11px] text-amber-200">
-          <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+        <div className="flex shrink-0 items-center gap-2 border-b border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3 py-1.5 text-[11px] text-[var(--state-warn-text)]">
+          <WifiOff className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
           <span className="min-w-0 flex-1 truncate">
             Workspace runner is offline. Reconnect the runner to execute new tool runs.
           </span>
@@ -502,21 +502,21 @@ export const AgentChatPanel: React.FC = () => {
 
       {/* Soft-cap Auto-Downgrade Notice Banner */}
       {showDowngradeBanner && lastDowngradeNotice && (
-        <div className="flex shrink-0 items-start gap-2 border-b border-amber-500/25 bg-amber-500/[0.08] px-3 py-2 text-xs text-amber-100">
-          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+        <div className="flex shrink-0 items-start gap-2 border-b border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3 py-2 text-xs text-[var(--state-warn-text)]">
+          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
           <div className="min-w-0 flex-1 space-y-0.5">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-medium text-amber-200">Auto-downgraded</span>
-              <span className="rounded border border-amber-500/30 bg-amber-500/15 px-1.5 py-[1px] font-mono text-[10px] text-amber-200">
+              <span className="font-medium text-[var(--state-warn-text)]">Auto-downgraded</span>
+              <span className="rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-1.5 py-[1px] font-mono text-[10px] text-[var(--state-warn-text)]">
                 {lastDowngradeNotice.effectiveTier}
               </span>
               {lastDowngradeNotice.effectiveModel && (
-                <span className="truncate font-mono text-[10px] text-amber-200/80">
+                <span className="truncate font-mono text-[10px] text-[var(--state-warn-text)]">
                   {lastDowngradeNotice.effectiveModel}
                 </span>
               )}
             </div>
-            <p className="text-[11px] leading-snug text-amber-200/85">
+            <p className="text-[11px] leading-snug text-[var(--state-warn-text)]">
               {lastDowngradeNotice.reason}
             </p>
           </div>
@@ -524,7 +524,7 @@ export const AgentChatPanel: React.FC = () => {
             type="button"
             onClick={clearDowngradeNotice}
             title="Dismiss downgrade notice"
-            className="shrink-0 rounded p-0.5 text-amber-200/70 transition-colors hover:bg-amber-500/15 hover:text-amber-100"
+            className="shrink-0 rounded p-0.5 text-[var(--state-warn-text)] transition-colors hover:bg-[var(--state-warn-bg)] hover:text-[var(--state-warn-text)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>

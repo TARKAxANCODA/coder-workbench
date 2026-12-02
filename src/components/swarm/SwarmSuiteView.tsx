@@ -1,11 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Bot,
+  Compass,
   Eye,
   FileDiff,
   FolderGit2,
   GitBranch,
+  GitMerge,
+  Kanban,
   Layers,
+  Lock,
   Plus,
   RefreshCw,
   Sparkles,
@@ -14,15 +19,27 @@ import {
 import { getBrandName } from "../../config/brand";
 import { ApiError } from "../../lib/api";
 import { formatRelativeTime } from "../../lib/format";
-import type { DiffStatResp, SwarmFileOwnership, SwarmTask, Thread } from "../../lib/types";
+import type {
+  DiffStatResp,
+  IntelligenceTier,
+  SwarmFileOwnership,
+  SwarmMergePolicy,
+  SwarmTask,
+  Thread,
+  TicketScope,
+} from "../../lib/types";
 import { useWorkbench } from "../../state/store";
 import { AgentWorktreeCard, type ThreadMergeInfo } from "./AgentWorktreeCard";
 import { SpawnSwarmModal, type SpawnModalMode } from "./SpawnSwarmModal";
 import { SwarmBoard } from "./SwarmBoard";
 import { SwarmCommandBar } from "./SwarmCommandBar";
 import { SwarmHeader } from "./SwarmHeader";
+import { SwarmSkillEditor } from "./SwarmSkillEditor";
+import { SwarmTicketBoard } from "./SwarmTicketBoard";
 import { TaskDependencyGraph } from "./TaskDependencyGraph";
 import { TelemetryStrip } from "./TelemetryStrip";
+
+type SwarmTab = "board" | "agents" | "planning";
 
 export interface SwarmSuiteViewProps {
   externalCreateOpen?: boolean;
@@ -64,6 +81,8 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
     pushToast,
   } = useWorkbench();
 
+  const [activeTab, setActiveTab] = useState<SwarmTab>("board");
+  const [updatingPolicy, setUpdatingPolicy] = useState(false);
   const [modalMode, setModalMode] = useState<SpawnModalMode | null>(null);
   const [diffStatsByThreadId, setDiffStatsByThreadId] = useState<Record<string, DiffStatResp>>({});
   const [swarmCollisions, setSwarmCollisions] = useState<SwarmFileOwnership[]>([]);
@@ -117,18 +136,56 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
     void loadSwarmDetail(activeSwarmId);
   }, [activeSwarmId, loadSwarmDetail]);
 
-  // Deterministic ordering for swarm threads so cards stay spatially stable across live SSE updates
+  // Hierarchical deterministic ordering: Tech Lead -> Squad Leads -> Fn Workers / Builders / Verifiers
   const swarmThreads = useMemo<Thread[]>(() => {
     if (!activeSwarmId) return [];
+    const roleRank = (role?: string) => {
+      switch ((role || "").toLowerCase()) {
+        case "coordinator":
+        case "tech_lead":
+          return 0;
+        case "squad_lead":
+          return 1;
+        case "coder":
+          return 2;
+        case "fn_worker":
+          return 3;
+        case "explorer":
+          return 4;
+        case "verifier":
+          return 5;
+        default:
+          return 6;
+      }
+    };
     return threads
       .filter((t) => t.swarm_id === activeSwarmId)
       .sort((a, b) => {
+        const ra = roleRank(a.agent_profile_id);
+        const rb = roleRank(b.agent_profile_id);
+        if (ra !== rb) return ra - rb;
         const ta = Date.parse(a.created_at || "") || 0;
         const tb = Date.parse(b.created_at || "") || 0;
         if (ta !== tb) return ta - tb;
         return a.id.localeCompare(b.id);
       });
   }, [threads, activeSwarmId]);
+
+  const threadTitleById = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const t of swarmThreads) m.set(t.id, t.title);
+    return m;
+  }, [swarmThreads]);
+
+  const ticketsByThreadId = useMemo(() => {
+    const m: Record<string, SwarmTask[]> = {};
+    for (const tk of activeSwarm?.tasks ?? []) {
+      if (!tk.thread_id) continue;
+      if (!m[tk.thread_id]) m[tk.thread_id] = [];
+      m[tk.thread_id].push(tk);
+    }
+    return m;
+  }, [activeSwarm?.tasks]);
 
   const swarmWorkspace = useMemo(
     () =>
@@ -418,6 +475,38 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
     }
   }, [activeSwarm, readyToMergeThreads, batchMerging, handleMergeThread, pushToast]);
 
+  // Update per-swarm PR merge policy ("human_only" | "lead_auto_merge")
+  const handleChangeMergePolicy = useCallback(
+    async (nextPolicy: SwarmMergePolicy) => {
+      if (!api || !activeSwarm || updatingPolicy) return;
+      setUpdatingPolicy(true);
+      try {
+        await api.patchSwarm(activeSwarm.id, { merge_policy: nextPolicy });
+        await Promise.all([refreshSwarmDetail(activeSwarm.id), refreshSwarms()]);
+        pushToast({
+          kind: "success",
+          title:
+            nextPolicy === "lead_auto_merge"
+              ? "Lead Auto-Merge enabled"
+              : "Human Merge Gate enabled",
+          detail:
+            nextPolicy === "lead_auto_merge"
+              ? "Tech Lead may auto-merge green, reviewed atomic PRs."
+              : "Tech Lead reviews & edits PRs, leaving final merge to you.",
+        });
+      } catch (err) {
+        pushToast({
+          kind: "error",
+          title: "Failed to update merge policy",
+          detail: err instanceof Error ? err.message : String(err),
+        });
+      } finally {
+        setUpdatingPolicy(false);
+      }
+    },
+    [api, activeSwarm, updatingPolicy, refreshSwarmDetail, refreshSwarms, pushToast],
+  );
+
   // Pause / Resume Swarm
   const handleTogglePause = useCallback(async () => {
     if (!api || !activeSwarm || togglingPause) return;
@@ -464,6 +553,44 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
       }
     },
     [api, activeSwarm, refreshSwarmDetail, pushToast],
+  );
+
+  const handleAddStructuredTicket = useCallback(
+    async (ticket: {
+      title: string;
+      description?: string;
+      scope: TicketScope;
+      intelligence_tier: IntelligenceTier;
+      parent_task_id?: string;
+    }) => {
+      if (!activeSwarm) return;
+      const existing = activeSwarm.tasks ?? [];
+      let nextId: string;
+      if (ticket.parent_task_id) {
+        const siblings = existing.filter((t) => t.parent_task_id === ticket.parent_task_id).length;
+        nextId = `${ticket.parent_task_id}.${siblings + 1}`;
+      } else {
+        const roots = existing.filter((t) => !t.parent_task_id).length;
+        nextId = `T-${roots + 1}`;
+      }
+      const modelHint =
+        ticket.intelligence_tier === "tech_lead"
+          ? "amazon-ergo"
+          : ticket.intelligence_tier === "fn_worker"
+            ? "qwen3.8-flash-next"
+            : "deepseek-v4.1-flash";
+      await handleAddTask({
+        id: nextId,
+        title: ticket.title,
+        description: ticket.description,
+        scope: ticket.scope,
+        intelligence_tier: ticket.intelligence_tier,
+        model_hint: modelHint,
+        parent_task_id: ticket.parent_task_id,
+        status: "queued",
+      });
+    },
+    [activeSwarm, handleAddTask],
   );
 
   // Post note to Swarm Board
@@ -579,21 +706,21 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
   // Clean Obsidian Empty State when no swarm exists yet
   if (!activeSwarm) {
     return (
-      <div className="flex flex-col h-full w-full bg-[#090A0D] overflow-y-auto">
+      <div className="flex flex-col h-full w-full bg-[var(--bg-canvas)] overflow-y-auto">
         <div className="flex-1 flex flex-col items-center justify-center p-6">
-          <div className="w-full max-w-xl rounded-xl bg-[#0F1116] border border-white/[0.065] p-6">
+          <div className="w-full max-w-xl rounded-xl bg-[var(--bg-pane)] border border-[var(--border-hairline)] p-6">
             <div className="flex items-start gap-3.5">
-              <div className="h-9 w-9 rounded-lg bg-[#161921] border border-white/[0.08] flex items-center justify-center shrink-0">
-                <Layers className="h-4.5 w-4.5 text-[#3B82F6]" />
+              <div className="h-9 w-9 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-center shrink-0">
+                <Layers className="h-4.5 w-4.5 text-[var(--state-accent-text)]" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-mono uppercase tracking-[0.06em] text-[#687082]">
+                <div className="text-[11px] font-mono uppercase tracking-[0.06em] text-[var(--text-muted)]">
                   {getBrandName(me?.tenant.name)} · Swarm Orchestration
                 </div>
-                <h1 className="mt-1 text-[17px] font-semibold tracking-[-0.015em] text-[#E8EAEF]">
+                <h1 className="mt-1 text-[17px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
                   No active swarms yet
                 </h1>
-                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#9AA2B1]">
+                <p className="mt-1.5 text-[12.5px] leading-relaxed text-[var(--text-secondary)]">
                   Launch a swarm to run multiple coding agents in isolated git worktrees, coordinate
                   milestones in a dependency graph, approve commands inline, and merge branches into
                   your target branch.
@@ -603,7 +730,7 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setModalMode("create-swarm")}
-                    className="h-8 px-3.5 rounded-md bg-[#3B82F6] hover:bg-[#2563EB] active:bg-[#1D4ED8] text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="h-8 px-3.5 rounded-md bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] active:bg-[var(--accent-cobalt-hover)] text-[12.5px] font-semibold text-white inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Launch Swarm</span>
@@ -613,9 +740,9 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
                     <button
                       type="button"
                       onClick={() => openRunnerModal("workspace")}
-                      className="h-8 px-3 rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.065] text-[12px] font-medium text-[#E8EAEF] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="h-8 px-3 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[12px] font-medium text-[var(--text-primary)] inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
-                      <FolderGit2 className="h-3.5 w-3.5 text-[#9AA2B1]" />
+                      <FolderGit2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                       <span>Create Workspace</span>
                     </button>
                   )}
@@ -625,28 +752,28 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
 
             {/* Standalone worktree threads summary when standalone threads exist */}
             {standaloneThreads.length > 0 && (
-              <div className="mt-5 pt-4 border-t border-white/[0.065]">
+              <div className="mt-5 pt-4 border-t border-[var(--border-hairline)]">
                 <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#9AA2B1]">
+                  <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--text-secondary)]">
                     Standalone Threads{activeWorkspace ? ` · ${activeWorkspace.name}` : ""}
                   </span>
-                  <span className="font-mono tabular-nums text-[10.5px] text-[#687082]">
+                  <span className="font-mono tabular-nums text-[10.5px] text-[var(--text-muted)]">
                     {standaloneThreads.length} active
                   </span>
                 </div>
 
-                <div className="divide-y divide-white/[0.05] rounded-lg bg-[#0B0D11] border border-white/[0.06]">
+                <div className="divide-y divide-[var(--border-hairline)] rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)]">
                   {standaloneThreads.map((th) => {
                     const dotClass =
                       th.state === "working"
-                        ? "bg-[#22C55E] animate-pulse-dot"
+                        ? "bg-[var(--state-ok)] animate-pulse-dot"
                         : th.state === "waiting_approval"
-                          ? "bg-[#F59E0B]"
+                          ? "bg-[var(--state-warn)]"
                           : th.state === "completed"
-                            ? "bg-[#22C55E]"
+                            ? "bg-[var(--state-ok)]"
                             : th.state === "failed" || th.state === "budget_blocked"
-                              ? "bg-[#EF4444]"
-                              : "bg-[#687082]";
+                              ? "bg-[var(--state-err)]"
+                              : "bg-[var(--text-muted)]";
                     return (
                       <div
                         key={th.id}
@@ -654,37 +781,37 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1">
                           <span className={`h-2 w-2 rounded-full shrink-0 ${dotClass}`} />
-                          <span className="text-[12px] font-medium text-[#E8EAEF] truncate">
+                          <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">
                             {th.title}
                           </span>
-                          <span className="shrink-0 inline-flex items-center gap-1 rounded bg-[#161921] border border-white/[0.065] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA2B1]">
-                            <GitBranch className="h-2.5 w-2.5 text-[#687082]" />
+                          <span className="shrink-0 inline-flex items-center gap-1 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]">
+                            <GitBranch className="h-2.5 w-2.5 text-[var(--text-muted)]" />
                             <span>
                               {th.worktree_mode === "worktree" && th.git_branch
                                 ? th.git_branch
                                 : "shared"}
                             </span>
                           </span>
-                          <span className="hidden sm:inline text-[11px] text-[#687082] truncate">
+                          <span className="hidden sm:inline text-[11px] text-[var(--text-muted)] truncate">
                             {formatRelativeTime(th.updated_at)}
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0 text-[11px] text-[#9AA2B1]">
+                        <div className="flex items-center gap-2 shrink-0 text-[11px] text-[var(--text-secondary)]">
                           <button
                             type="button"
                             onClick={() => inspectThread(th.id)}
-                            className="inline-flex items-center gap-1 hover:text-[#E8EAEF] cursor-pointer"
+                            className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
                           >
-                            <Eye className="h-3 w-3 text-[#687082]" />
+                            <Eye className="h-3 w-3 text-[var(--text-muted)]" />
                             <span>Inspect</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => openFileInDiffs(undefined, th.id)}
-                            className="inline-flex items-center gap-1 hover:text-[#E8EAEF] cursor-pointer"
+                            className="inline-flex items-center gap-1 hover:text-[var(--text-primary)] cursor-pointer"
                           >
-                            <FileDiff className="h-3 w-3 text-[#687082]" />
+                            <FileDiff className="h-3 w-3 text-[var(--text-muted)]" />
                             <span>Diffs</span>
                           </button>
                         </div>
@@ -710,8 +837,12 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
     );
   }
 
+  const activeMergePolicy: SwarmMergePolicy =
+    activeSwarm?.merge_policy === "lead_auto_merge" ? "lead_auto_merge" : "human_only";
+  const taskCount = activeSwarm?.tasks?.length ?? 0;
+
   return (
-    <div className="flex flex-col h-full w-full bg-[#090A0D] min-w-0 overflow-hidden">
+    <div className="flex flex-col h-full w-full bg-[var(--bg-canvas)] min-w-0 overflow-hidden">
       {/* Top Swarm Header */}
       <SwarmHeader
         swarm={activeSwarm}
@@ -728,13 +859,98 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
         onMergeReady={() => void handleMergeReady()}
       />
 
-      {/* Scrollable Main Content: Telemetry Strip + 12-Col Grid */}
+      {/* Clean 3-Tab Sub-Navigation Strip */}
+      <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 py-2 border-b-[1.5px] border-[var(--border-ink)] bg-[var(--bg-pane)]">
+        <div role="tablist" aria-label="Swarm views" className="inline-flex items-center gap-1.5">
+          {(
+            [
+              {
+                id: "board" as SwarmTab,
+                label: "Board",
+                hint: "Kanban & Atomic PRs",
+                icon: Kanban,
+                badge: taskCount,
+              },
+              {
+                id: "agents" as SwarmTab,
+                label: "Agents",
+                hint: "Live Fleet & Feed",
+                icon: Bot,
+                badge: swarmThreads.length,
+              },
+              {
+                id: "planning" as SwarmTab,
+                label: "Spec & Planning",
+                hint: "Eval Skill & Task DAG",
+                icon: Compass,
+                badge: swarmCollisions.length > 0 ? swarmCollisions.length : undefined,
+                warnBadge: swarmCollisions.length > 0,
+              },
+            ] as const
+          ).map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveTab(tab.id)}
+                className={`h-8 px-3 rounded-full text-[12px] font-semibold inline-flex items-center gap-1.5 transition-all cursor-pointer border-[1.5px] ${
+                  isActive
+                    ? "bg-[var(--accent-cobalt)] text-white border-[var(--border-ink)] shadow-[0_2px_0_var(--border-ink)]"
+                    : "bg-[var(--bg-surface)] text-[var(--text-secondary)] border-[var(--border-subtle)] hover:text-[var(--text-primary)] hover:border-[var(--accent-cobalt)]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span>{tab.label}</span>
+                {typeof tab.badge === "number" && (
+                  <span
+                    className={`rounded-full px-1.5 py-0 font-mono text-[10px] leading-4 tabular-nums ${
+                      isActive
+                        ? "bg-white/20 text-white"
+                        : "warnBadge" in tab && tab.warnBadge
+                          ? "bg-[var(--state-warn-bg)] text-[var(--state-warn-text)] border border-[var(--state-warn-border)]"
+                          : "bg-[var(--bg-inset)] text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="hidden md:flex items-center gap-2 text-[11px] font-mono text-[var(--text-muted)]">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+              activeMergePolicy === "lead_auto_merge"
+                ? "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]"
+                : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)]"
+            }`}
+          >
+            {activeMergePolicy === "lead_auto_merge" ? (
+              <GitMerge className="h-2.5 w-2.5" />
+            ) : (
+              <Lock className="h-2.5 w-2.5" />
+            )}
+            <span>
+              {activeMergePolicy === "lead_auto_merge" ? "Lead Auto-Merge" : "Human Merge Gate"}
+            </span>
+          </span>
+          <span>target: {activeSwarm.target_branch}</span>
+        </div>
+      </div>
+
+      {/* Scrollable Main Content */}
       <div className="flex-1 min-h-0 overflow-y-auto px-5 py-3.5 space-y-3.5">
         {/* Offline Runner or Fetch Error Banners */}
         {runnerOffline && (
-          <div className="rounded-lg bg-[#F59E0B]/10 border border-[#F59E0B]/30 px-3.5 py-2 flex items-center justify-between gap-3 text-[12px] text-[#FCD34D]">
+          <div className="rounded-lg bg-[var(--state-warn-bg)] border border-[var(--state-warn-border)] px-3.5 py-2 flex items-center justify-between gap-3 text-[12px] text-[var(--state-warn-text)]">
             <div className="flex items-center gap-2 min-w-0">
-              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
               <span className="truncate">
                 Runner <span className="font-mono">{swarmRunner?.name}</span> is offline. Live diff
                 stats, terminal sessions, and branch merges will resume once reconnected.
@@ -744,15 +960,15 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
         )}
 
         {detailError && (
-          <div className="rounded-lg bg-[#EF4444]/10 border border-[#EF4444]/30 px-3.5 py-2 flex items-center justify-between gap-3 text-[12px] text-[#FCA5A5]">
+          <div className="rounded-lg bg-[var(--state-err-bg)] border border-[var(--state-err-border)] px-3.5 py-2 flex items-center justify-between gap-3 text-[12px] text-[var(--state-err-text)]">
             <div className="flex items-center gap-2 min-w-0">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--state-err)]" />
               <span className="truncate">{detailError}</span>
             </div>
             <button
               type="button"
               onClick={() => void loadSwarmDetail(activeSwarm.id)}
-              className="shrink-0 inline-flex items-center gap-1 rounded bg-[#161921] hover:bg-[#1C202A] border border-white/[0.08] px-2 py-1 text-[11px] font-medium text-[#E8EAEF] cursor-pointer"
+              className="shrink-0 inline-flex items-center gap-1 rounded bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] px-2 py-1 text-[11px] font-medium text-[var(--text-primary)] cursor-pointer"
             >
               <RefreshCw className={`h-3 w-3 ${loadingDetail ? "animate-spin" : ""}`} />
               <span>Retry</span>
@@ -771,35 +987,35 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
           mergedThreadIds={mergedThreadIds}
         />
 
-        {/* Swarm File-Collision Radar Banner */}
-        {swarmCollisions.length > 0 && (
-          <div className="rounded-lg border border-[#F59E0B]/35 bg-[#1B150B] px-3.5 py-2.5 space-y-2">
+        {/* Shared File-Collision Radar Banner (shown whenever active across Board / Planning) */}
+        {swarmCollisions.length > 0 && activeTab !== "agents" && (
+          <div className="rounded-xl border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3.5 py-2.5 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-[12px] font-semibold text-[#FCD34D]">
-                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+              <div className="flex items-center gap-2 text-[12px] font-semibold text-[var(--state-warn-text)]">
+                <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
                 <span>
                   File-Collision Radar: {swarmCollisions.length}{" "}
                   {swarmCollisions.length === 1 ? "file" : "files"} edited by multiple agents
                 </span>
               </div>
-              <span className="font-mono text-[10.5px] text-[#F59E0B]/80">
-                Review or accept by block before merging
+              <span className="font-mono text-[10.5px] text-[var(--state-warn-text)]/80">
+                Inspect or accept block-by-block before merging
               </span>
             </div>
             <div className="flex flex-wrap gap-2">
               {swarmCollisions.map((col) => (
                 <div
                   key={col.path}
-                  className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-[#F59E0B]/25 bg-[#0B0D11]/85 px-2 py-1 text-[11px]"
+                  className="inline-flex flex-wrap items-center gap-1.5 rounded-md border border-[var(--state-warn-border)] bg-[var(--bg-inset)] px-2 py-1 text-[11px]"
                 >
-                  <span className="font-mono font-medium text-[#FEF3C7]">{col.path}</span>
-                  <span className="text-[#687082]">→</span>
+                  <span className="font-mono font-medium text-[var(--state-warn-text)]">{col.path}</span>
+                  <span className="text-[var(--text-muted)]">→</span>
                   {col.contributors.map((c) => (
                     <button
                       key={c.thread_id}
                       type="button"
                       onClick={() => openFileInDiffs(col.path, c.thread_id)}
-                      className="rounded border border-white/[0.1] bg-[#161921] px-1.5 py-0.5 font-mono text-[10px] text-[#CBD5E1] hover:border-[#3B82F6]/50 hover:text-white cursor-pointer"
+                      className="rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-primary)] hover:border-[var(--accent-cobalt)] cursor-pointer"
                       title={`Inspect ${col.path} in ${c.title} (${c.branch || "shared"})`}
                     >
                       {c.title} (+{c.added} -{c.removed})
@@ -811,71 +1027,183 @@ export const SwarmSuiteView: React.FC<SwarmSuiteViewProps> = ({
           </div>
         )}
 
-        {/* Responsive 12-Col Body */}
-        <div className="grid grid-cols-12 gap-3.5 items-start pb-2">
-          {/* Left 8 Columns: 2-Col Worktree Agent Grid */}
-          <div className="col-span-12 xl:col-span-8 min-w-0">
-            {swarmThreads.length === 0 ? (
-              <div className="rounded-[10px] bg-[#0F1116] border border-dashed border-white/[0.1] p-8 flex flex-col items-center justify-center text-center">
-                <p className="text-[13px] font-medium text-[#E8EAEF]">
-                  No worktree agents in this swarm yet
-                </p>
-                <p className="mt-1 text-[12px] text-[#687082] max-w-sm">
-                  Spawn one or more agents on isolated git branches to execute tasks in parallel.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setModalMode("spawn-agent")}
-                  className="mt-3.5 h-8 px-3 rounded-md bg-[#161921] hover:bg-[#1C202A] border border-white/[0.08] text-[12px] font-medium text-[#E8EAEF] inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Plus className="h-3.5 w-3.5" />
-                  <span>Spawn First Agent</span>
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {swarmThreads.map((thread) => (
-                  <AgentWorktreeCard
-                    key={thread.id}
-                    thread={thread}
-                    targetBranch={activeSwarm.target_branch}
-                    tiers={me?.tiers ?? []}
-                    diffStat={diffStatsByThreadId[thread.id]}
-                    collidingFiles={collidingFilesByThreadId[thread.id]}
-                    diffLoading={Boolean(diffLoadingByThreadId[thread.id])}
-                    isSelected={activeThreadId === thread.id}
-                    focusMode={focusMode}
-                    pendingApprovalEntry={pendingApprovalsByThreadId[thread.id]}
-                    mergeInfo={mergedInfoByThreadId[thread.id]}
-                    isMerging={Boolean(mergingThreadIds[thread.id])}
-                    onEnsureApprovalsLoaded={(tid) => void ensurePendingApprovalsLoaded(tid)}
-                    onResolveApproval={resolveApproval}
-                    onSelect={(tid) => setActiveThreadId(tid)}
-                    onInspect={(tid) => inspectThread(tid)}
-                    onOpenDiffs={(path, tid) => openFileInDiffs(path, tid)}
-                    onOpenPreview={handleOpenPreview}
-                    onOpenTerminal={handleOpenTerminal}
-                    onMerge={(th) => void handleMergeThread(th)}
-                  />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Right 4 Columns: Stacked Task Dependency Graph + Swarm Board */}
-          <div className="col-span-12 xl:col-span-4 flex flex-col gap-3 min-w-0">
-            <TaskDependencyGraph
-              swarm={activeSwarm}
+        {/* TAB 1: BOARD (4-Column Kanban & Atomic PRs) */}
+        {activeTab === "board" && (
+          <div className="pb-2">
+            <SwarmTicketBoard
+              tasks={activeSwarm.tasks ?? []}
               threads={swarmThreads}
-              activeThreadId={activeThreadId}
+              targetBranch={activeSwarm.target_branch}
+              mergePolicy={activeMergePolicy}
+              updatingPolicy={updatingPolicy}
+              diffStatsByThreadId={diffStatsByThreadId}
               mergedThreadIds={mergedThreadIds}
+              mergingThreadIds={mergingThreadIds}
               onSelectThread={(tid) => inspectThread(tid)}
-              onAddTask={handleAddTask}
+              onOpenDiffs={(path, tid) => openFileInDiffs(path, tid)}
+              onMergeThread={(th) => void handleMergeThread(th)}
+              onChangeMergePolicy={handleChangeMergePolicy}
+              onAddTicket={handleAddStructuredTicket}
             />
-
-            <SwarmBoard messages={swarmMessages} onPostNote={handlePostNote} />
           </div>
-        </div>
+        )}
+
+        {/* TAB 2: AGENTS (Live Fleet Hierarchy + Swarm Activity Board) */}
+        {activeTab === "agents" && (
+          <div className="grid grid-cols-12 gap-4 items-start pb-2">
+            <div className="col-span-12 xl:col-span-8 min-w-0 space-y-2.5">
+              <div className="flex items-center justify-between gap-2 px-0.5">
+                <span className="studio-kicker">
+                  Agent Fleet &amp; Worktrees ({swarmThreads.length})
+                </span>
+                <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
+                  Adaptive Topology · 1-click Diffs, Preview &amp; VS Code
+                </span>
+              </div>
+              {swarmThreads.length === 0 ? (
+                <div className="studio-card p-8 flex flex-col items-center justify-center text-center">
+                  <p className="text-[13px] font-bold text-[var(--text-primary)]">
+                    No worktree agents in this swarm yet
+                  </p>
+                  <p className="mt-1 text-[12px] text-[var(--text-muted)] max-w-sm">
+                    Spawn one or more agents on isolated git branches to execute tasks in parallel.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setModalMode("spawn-agent")}
+                    className="studio-btn-orange mt-3.5 h-8 px-4 rounded-full text-[12px] inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Spawn First Agent</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {swarmThreads.map((thread) => (
+                    <AgentWorktreeCard
+                      key={thread.id}
+                      thread={thread}
+                      targetBranch={activeSwarm.target_branch}
+                      workspaceRootPath={swarmWorkspace?.root_path}
+                      parentTitle={
+                        thread.parent_thread_id
+                          ? threadTitleById.get(thread.parent_thread_id)
+                          : undefined
+                      }
+                      assignedTickets={ticketsByThreadId[thread.id]}
+                      tiers={me?.tiers ?? []}
+                      diffStat={diffStatsByThreadId[thread.id]}
+                      collidingFiles={collidingFilesByThreadId[thread.id]}
+                      diffLoading={Boolean(diffLoadingByThreadId[thread.id])}
+                      isSelected={activeThreadId === thread.id}
+                      focusMode={focusMode}
+                      pendingApprovalEntry={pendingApprovalsByThreadId[thread.id]}
+                      mergeInfo={mergedInfoByThreadId[thread.id]}
+                      isMerging={Boolean(mergingThreadIds[thread.id])}
+                      onEnsureApprovalsLoaded={(tid) => void ensurePendingApprovalsLoaded(tid)}
+                      onResolveApproval={resolveApproval}
+                      onSelect={(tid) => setActiveThreadId(tid)}
+                      onInspect={(tid) => inspectThread(tid)}
+                      onOpenDiffs={(path, tid) => openFileInDiffs(path, tid)}
+                      onOpenPreview={handleOpenPreview}
+                      onOpenTerminal={handleOpenTerminal}
+                      onMerge={(th) => void handleMergeThread(th)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="col-span-12 xl:col-span-4 min-w-0">
+              <SwarmBoard messages={swarmMessages} onPostNote={handlePostNote} />
+            </div>
+          </div>
+        )}
+
+        {/* TAB 3: SPEC & PLANNING (Swarm Spec + Refinable Evaluation Skill + Task DAG) */}
+        {activeTab === "planning" && (
+          <div className="space-y-4 pb-2">
+            <div className="grid grid-cols-12 gap-4 items-start">
+              {/* Left 5 cols: Spec & Acceptance Criteria */}
+              <div className="col-span-12 xl:col-span-5 min-w-0">
+                <section className="studio-card overflow-hidden">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-4 py-2.5">
+                    <span className="studio-kicker">01 · Swarm Spec &amp; Acceptance Criteria</span>
+                    <span className="studio-pill-lilac px-2 py-0 font-mono text-[10px] leading-4">
+                      target: {activeSwarm.target_branch}
+                    </span>
+                  </div>
+                  <div className="p-4 space-y-3">
+                    {activeSwarm.goal && activeSwarm.goal.trim().length > 0 ? (
+                      <p className="whitespace-pre-wrap text-[12.5px] leading-relaxed text-[var(--text-primary)]">
+                        {activeSwarm.goal}
+                      </p>
+                    ) : (
+                      <p className="text-[12px] text-[var(--text-muted)]">
+                        No goal specification attached to this swarm.
+                      </p>
+                    )}
+
+                    <div className="pt-2.5 border-t border-[var(--border-hairline)] flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                      <span className="text-[var(--text-secondary)] font-medium">
+                        PR Merge Policy:
+                      </span>
+                      <div className="inline-flex items-center rounded-full border border-[var(--border-ink)] bg-[var(--bg-inset)] p-0.5 text-[10.5px]">
+                        <button
+                          type="button"
+                          disabled={updatingPolicy}
+                          onClick={() => {
+                            if (activeMergePolicy !== "human_only") {
+                              void handleChangeMergePolicy("human_only");
+                            }
+                          }}
+                          className={`rounded-full px-2.5 py-0.5 font-semibold cursor-pointer ${
+                            activeMergePolicy !== "lead_auto_merge"
+                              ? "bg-[var(--accent-cobalt)] text-white"
+                              : "text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          Human Merges
+                        </button>
+                        <button
+                          type="button"
+                          disabled={updatingPolicy}
+                          onClick={() => {
+                            if (activeMergePolicy !== "lead_auto_merge") {
+                              void handleChangeMergePolicy("lead_auto_merge");
+                            }
+                          }}
+                          className={`rounded-full px-2.5 py-0.5 font-semibold cursor-pointer ${
+                            activeMergePolicy === "lead_auto_merge"
+                              ? "bg-[var(--state-ok)] text-white"
+                              : "text-[var(--text-secondary)]"
+                          }`}
+                        >
+                          Lead Auto-Merge
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              </div>
+
+              {/* Right 7 cols: Task Dependency Graph */}
+              <div className="col-span-12 xl:col-span-7 min-w-0">
+                <TaskDependencyGraph
+                  swarm={activeSwarm}
+                  threads={swarmThreads}
+                  activeThreadId={activeThreadId}
+                  mergedThreadIds={mergedThreadIds}
+                  onSelectThread={(tid) => inspectThread(tid)}
+                  onAddTask={handleAddTask}
+                />
+              </div>
+            </div>
+
+            {/* Full-width Live Refinable Swarm Evaluation Skill Editor */}
+            <SwarmSkillEditor />
+          </div>
+        )}
       </div>
 
       {/* Sticky Bottom Broadcast / @agent Command Bar */}

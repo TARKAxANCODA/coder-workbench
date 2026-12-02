@@ -167,13 +167,18 @@ function getRoleChip(roleId?: string): { label: string; cls: string } {
   const role = (roleId || "coder").toLowerCase();
   switch (role) {
     case "coordinator":
-      return { label: "Lead", cls: "border-[#A855F7]/35 bg-[#A855F7]/12 text-[#D8B4FE]" };
+    case "tech_lead":
+      return { label: "Tech Lead", cls: "border-[var(--accent-lilac-border)] bg-[var(--accent-lilac-bg)] text-[var(--accent-lilac-text)]" };
+    case "squad_lead":
+      return { label: "Squad Lead", cls: "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]" };
+    case "fn_worker":
+      return { label: "Fn Worker", cls: "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn-text)]" };
     case "explorer":
-      return { label: "Explorer", cls: "border-[#38BDF8]/35 bg-[#38BDF8]/12 text-[#7DD3FC]" };
+      return { label: "Explorer", cls: "border-[var(--state-info-border)] bg-[var(--state-info-bg)] text-[var(--state-info-text)]" };
     case "verifier":
-      return { label: "Verifier", cls: "border-[#22C55E]/35 bg-[#22C55E]/12 text-[#86EFAC]" };
+      return { label: "Verifier", cls: "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]" };
     default:
-      return { label: "Builder", cls: "border-[#3B82F6]/30 bg-[#3B82F6]/12 text-[#93C5FD]" };
+      return { label: "Builder", cls: "border-[var(--border-subtle)] bg-[var(--bg-inset)] text-[var(--text-primary)]" };
   }
 }
 
@@ -216,10 +221,10 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
 
   if (blocks.length === 0) {
     return (
-      <div className="flex h-full flex-col items-center justify-center p-6 text-center text-[12px] text-[#687082]">
-        <Layers className="mb-2 h-5 w-5 text-[#4B5263]" />
-        <p className="font-medium text-[#C9CED8]">No reviewable diff blocks in this view</p>
-        <p className="mt-1 max-w-sm text-[11.5px] text-[#687082]">
+      <div className="flex h-full flex-col items-center justify-center p-6 text-center text-[12px] text-[var(--text-muted)]">
+        <Layers className="mb-2 h-5 w-5 text-[var(--text-faint)]" />
+        <p className="font-medium text-[var(--text-primary)]">No reviewable diff blocks in this view</p>
+        <p className="mt-1 max-w-sm text-[11.5px] text-[var(--text-muted)]">
           Switch to Side-by-Side or Unified view for full file inspection, or toggle Staged/Unstaged.
         </p>
       </div>
@@ -227,16 +232,16 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
   }
 
   return (
-    <div className="h-full overflow-y-auto bg-[#090A0D] p-3.5 space-y-3">
+    <div className="h-full overflow-y-auto bg-[var(--bg-canvas)] p-3.5 space-y-3">
       {/* File-level Swarm Collision Radar Notice */}
       {collision && collision.collision && (
-        <div className="rounded-lg border border-[#F59E0B]/35 bg-[#1A140B] px-3 py-2 text-[11.5px]">
+        <div className="rounded-lg border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-3 py-2 text-[11.5px]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[#FCD34D] font-medium">
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
+            <div className="flex items-center gap-2 text-[var(--state-warn-text)] font-medium">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-[var(--state-warn)]" />
               <span>
                 Swarm Collision: {collision.contributors.length} agents modified{" "}
-                <span className="font-mono text-[#FEF3C7]">{filePath}</span>
+                <span className="font-mono text-[var(--state-warn-text)]">{filePath}</span>
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
@@ -249,8 +254,8 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                     onClick={() => onSwitchBranchFile(filePath, c.thread_id)}
                     className={`rounded border px-2 py-0.5 font-mono text-[10.5px] transition-colors cursor-pointer ${
                       isCurrent
-                        ? "border-[#F59E0B]/50 bg-[#F59E0B]/20 text-[#FEF3C7]"
-                        : "border-white/[0.1] bg-[#161921] text-[#CBD5E1] hover:border-[#3B82F6]/50 hover:text-white"
+                        ? "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn-text)]"
+                        : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--state-accent-border)] hover:text-white"
                     }`}
                   >
                     {c.title} (+{c.added} -{c.removed})
@@ -263,9 +268,9 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
       )}
 
       {/* Summary Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-[#687082]">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-[var(--text-muted)]">
         <div className="flex items-center gap-2">
-          <span className="font-mono text-[#9AA2B1]">
+          <span className="font-mono text-[var(--text-secondary)]">
             {blocks.length} {blocks.length === 1 ? "block" : "blocks"}
           </span>
           <span>·</span>
@@ -273,7 +278,7 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
             Accept, stage, or reject individual hunks without merging the whole branch.
           </span>
         </div>
-        <span className="font-mono text-[10.5px] text-[#687082]">
+        <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
           {sourceBranch} {canAcceptToTarget ? `→ ${targetBranch}` : ""}
         </span>
       </div>
@@ -294,13 +299,13 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
         return (
           <article
             key={blockKey}
-            className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#0F1116]"
+            className="overflow-hidden rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-pane)]"
           >
             {/* Card Header: Provenance + Block Actions */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.065] bg-[#141720] px-3 py-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-elevated)] px-3 py-2">
               {/* Left: Block index + Contributor Provenance */}
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="rounded bg-[#0B0D11] border border-white/[0.07] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[#9AA2B1]">
+                <span className="rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]">
                   Block #{block.index + 1} · L{block.newStart}–{block.newStart + Math.max(block.newCount - 1, 0)}
                 </span>
 
@@ -313,35 +318,35 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                         ? `Prompt: "${contributor.prompt_summary}" — click to inspect thread`
                         : "Click to inspect contributing agent thread"
                     }
-                    className="inline-flex max-w-[380px] items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#0B0D11] px-2 py-0.5 text-[11px] hover:border-[#3B82F6]/45 transition-colors cursor-pointer"
+                    className="inline-flex max-w-[380px] items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] hover:border-[var(--state-accent-border)] transition-colors cursor-pointer"
                   >
-                    <Bot className="h-3 w-3 shrink-0 text-[#60A5FA]" />
+                    <Bot className="h-3 w-3 shrink-0 text-[var(--state-accent-text)]" />
                     <span
                       className={`rounded border px-1 py-0 font-mono text-[9.5px] font-medium ${roleChip.cls}`}
                     >
                       {roleChip.label}
                     </span>
-                    <span className="truncate font-medium text-[#E8EAEF]">
+                    <span className="truncate font-medium text-[var(--text-primary)]">
                       {contributor.thread_title}
                     </span>
                     {contributor.model && (
-                      <span className="hidden md:inline shrink-0 font-mono text-[10px] text-[#687082]">
+                      <span className="hidden md:inline shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
                         · {contributor.model}
                       </span>
                     )}
-                    <span className="shrink-0 font-mono text-[10px] text-[#4B5263]">
+                    <span className="shrink-0 font-mono text-[10px] text-[var(--text-faint)]">
                       {formatRelativeTime(contributor.timestamp)}
                     </span>
                   </button>
                 ) : (
                   <span
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.065] bg-[#0B0D11] px-2 py-0.5 text-[11px] text-[#9AA2B1]"
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)]"
                     title="Modified directly on disk or prior to current session log"
                   >
-                    <User className="h-3 w-3 text-[#687082]" />
+                    <User className="h-3 w-3 text-[var(--text-muted)]" />
                     <span>{activeThread ? activeThread.title : "Local / Manual edit"}</span>
                     {sourceBranch && (
-                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-[#687082]">
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] text-[var(--text-muted)]">
                         <GitBranch className="h-2.5 w-2.5" />
                         {sourceBranch}
                       </span>
@@ -350,8 +355,8 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                 )}
 
                 <span className="font-mono text-[10.5px] tabular-nums">
-                  <span className="text-emerald-400">+{block.added}</span>{" "}
-                  <span className="text-red-400">-{block.removed}</span>
+                  <span className="text-[var(--state-ok-text)]">+{block.added}</span>{" "}
+                  <span className="text-[var(--state-err-text)]">-{block.removed}</span>
                 </span>
               </div>
 
@@ -359,7 +364,7 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
               <div className="flex shrink-0 flex-wrap items-center gap-1.5">
                 {canAcceptToTarget && !staged && (
                   appliedToMain ? (
-                    <span className="inline-flex h-6 items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/15 px-2 font-mono text-[10.5px] font-medium text-emerald-300">
+                    <span className="inline-flex h-6 items-center gap-1 rounded border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 font-mono text-[10.5px] font-medium text-[var(--state-ok-text)]">
                       <Check className="h-3 w-3" />
                       Applied → {targetBranch}
                     </span>
@@ -388,7 +393,7 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                       disabled={busyKey !== null}
                       onClick={() => void onHunkAction(blockKey, "stage", block.patch)}
                       title="Stage only this block in git index"
-                      className="inline-flex h-6 items-center gap-1 rounded border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-2 text-[11px] font-medium text-[#93C5FD] transition-colors hover:bg-[#3B82F6]/22 disabled:opacity-45 cursor-pointer"
+                      className="inline-flex h-6 items-center gap-1 rounded border border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-2 text-[11px] font-medium text-[var(--state-accent-text)] transition-colors hover:bg-[var(--state-accent-bg)] disabled:opacity-45 cursor-pointer"
                     >
                       {busyKey === `${blockKey}:stage` ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -403,7 +408,7 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                       disabled={busyKey !== null}
                       onClick={() => void onHunkAction(blockKey, "revert", block.patch)}
                       title="Reject and revert only this block in the worktree"
-                      className="inline-flex h-6 items-center gap-1 rounded border border-white/[0.1] bg-[#161921] px-2 text-[11px] font-medium text-[#9AA2B1] transition-colors hover:border-[#EF4444]/40 hover:bg-[#EF4444]/12 hover:text-[#FCA5A5] disabled:opacity-45 cursor-pointer"
+                      className="inline-flex h-6 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] font-medium text-[var(--text-secondary)] transition-colors hover:border-[var(--state-err-border)] hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)] disabled:opacity-45 cursor-pointer"
                     >
                       {busyKey === `${blockKey}:revert` ? (
                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -419,7 +424,7 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                     disabled={busyKey !== null}
                     onClick={() => void onHunkAction(blockKey, "unstage", block.patch)}
                     title="Unstage only this block"
-                    className="inline-flex h-6 items-center gap-1 rounded border border-white/[0.1] bg-[#161921] px-2 text-[11px] font-medium text-[#CBD5E1] transition-colors hover:bg-[#1C202A] disabled:opacity-45 cursor-pointer"
+                    className="inline-flex h-6 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)] disabled:opacity-45 cursor-pointer"
                   >
                     {busyKey === `${blockKey}:unstage` ? (
                       <Loader2 className="h-3 w-3 animate-spin" />
@@ -435,7 +440,7 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                   disabled={isBusy || !activeThread}
                   onClick={() => onAskAgentAboutBlock(block, contributor)}
                   title="Ask agent to revise this block"
-                  className="inline-flex h-6 items-center gap-1 rounded border border-white/[0.08] bg-[#161921] px-2 text-[11px] text-[#9AA2B1] transition-colors hover:border-white/[0.16] hover:text-[#E8EAEF] disabled:opacity-40 cursor-pointer"
+                  className="inline-flex h-6 items-center gap-1 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11px] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                 >
                   <MessageSquare className="h-3 w-3" />
                   <span>Ask</span>
@@ -445,23 +450,23 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
 
             {/* Prompt Motivation Strip when agent provenance exists */}
             {contributor?.prompt_summary && (
-              <div className="border-b border-white/[0.05] bg-[#0B0D11]/85 px-3 py-1 text-[11px] text-[#9AA2B1] truncate">
-                <span className="font-mono text-[10px] uppercase tracking-wide text-[#687082] mr-1.5">
+              <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 py-1 text-[11px] text-[var(--text-secondary)] truncate">
+                <span className="font-mono text-[10px] uppercase tracking-wide text-[var(--text-muted)] mr-1.5">
                   Prompt:
                 </span>
-                <span className="italic text-[#CBD5E1]">&ldquo;{contributor.prompt_summary}&rdquo;</span>
+                <span className="italic text-[var(--text-primary)]">&ldquo;{contributor.prompt_summary}&rdquo;</span>
               </div>
             )}
 
             {/* Hunk Lines */}
-            <div className="overflow-x-auto bg-[#0B0D11] font-mono text-[12px] leading-[20px]">
-              <div className="bg-blue-500/[0.07] px-3 py-0.5 text-[11px] text-blue-300/90 border-b border-white/[0.04]">
+            <div className="overflow-x-auto bg-[var(--bg-inset)] font-mono text-[12px] leading-[20px]">
+              <div className="bg-blue-500/[0.07] px-3 py-0.5 text-[11px] text-[var(--state-accent-text)] border-b border-[var(--border-hairline)]">
                 {block.header}
               </div>
               {block.lines.map((line, lIdx) => {
                 if (line.startsWith("\\ No newline")) {
                   return (
-                    <div key={lIdx} className="px-3 text-[11px] text-[#687082]">
+                    <div key={lIdx} className="px-3 text-[11px] text-[var(--text-muted)]">
                       {line}
                     </div>
                   );
@@ -471,22 +476,22 @@ export const BlockDiffReviewer: React.FC<BlockDiffReviewerProps> = ({
                 const oNum = isAdd ? "" : String(oldLine++);
                 const nNum = isDel ? "" : String(newLine++);
                 const rowCls = isAdd
-                  ? "bg-emerald-500/[0.1] text-emerald-200"
+                  ? "bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]"
                   : isDel
-                    ? "bg-red-500/[0.1] text-red-200"
-                    : "text-[#B8BFCE]";
+                    ? "bg-[var(--state-err-bg)] text-[var(--state-err-text)]"
+                    : "text-[var(--text-secondary)]";
                 const signCls = isAdd
-                  ? "text-emerald-400"
+                  ? "text-[var(--state-ok-text)]"
                   : isDel
-                    ? "text-red-400"
-                    : "text-[#4A5264]";
+                    ? "text-[var(--state-err-text)]"
+                    : "text-[var(--text-faint)]";
 
                 return (
                   <div key={lIdx} className={`flex min-w-max ${rowCls}`}>
-                    <span className="w-10 shrink-0 select-none border-r border-white/[0.04] px-2 text-right text-[10.5px] tabular-nums text-[#4A5264]">
+                    <span className="w-10 shrink-0 select-none border-r border-[var(--border-hairline)] px-2 text-right text-[10.5px] tabular-nums text-[var(--text-faint)]">
                       {oNum}
                     </span>
-                    <span className="w-10 shrink-0 select-none border-r border-white/[0.04] px-2 text-right text-[10.5px] tabular-nums text-[#4A5264]">
+                    <span className="w-10 shrink-0 select-none border-r border-[var(--border-hairline)] px-2 text-right text-[10.5px] tabular-nums text-[var(--text-faint)]">
                       {nNum}
                     </span>
                     <span className={`w-5 shrink-0 select-none text-center ${signCls}`}>

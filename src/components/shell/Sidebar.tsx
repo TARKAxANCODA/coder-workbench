@@ -5,17 +5,18 @@ import {
   ChevronDown,
   FolderGit2,
   GitBranch,
-  Layers,
   Loader2,
-  LogOut,
   Plus,
-  Settings,
   Terminal,
-  Workflow,
 } from "lucide-react";
 import { getBrandName } from "../../config/brand";
 import { extractBashCommandPrefix } from "../../lib/events";
-import { formatCurrency, formatRelativeTime, isAdminRole } from "../../lib/format";
+import {
+  formatCurrency,
+  formatRelativeTime,
+  getPreferredDefaultTier,
+  isAdminRole,
+} from "../../lib/format";
 import type {
   PendingApproval,
   RunnerStatus,
@@ -51,13 +52,13 @@ function formatApprovalSummary(ap?: PendingApproval, fallback?: string): string 
 function getRunnerStatusDotClass(status?: RunnerStatus): string {
   switch (status) {
     case "online":
-      return "bg-[#22C55E]";
+      return "bg-[var(--state-ok)]";
     case "waking":
-      return "bg-[#F59E0B] animate-pulse-dot";
+      return "bg-[var(--state-warn)] animate-pulse-dot";
     case "sleeping":
-      return "bg-[#687082]";
+      return "bg-[var(--text-muted)]";
     default:
-      return "bg-[#4B5263]";
+      return "bg-[var(--text-faint)]";
   }
 }
 
@@ -79,28 +80,28 @@ const ThreadStatusIcon: React.FC<{ state: ThreadState }> = ({ state }) => {
     case "working":
       return (
         <span
-          className="inline-block h-2 w-2 rounded-full bg-[#22C55E] animate-pulse-dot shrink-0"
+          className="inline-block h-2 w-2 rounded-full bg-[var(--state-ok)] animate-pulse-dot shrink-0"
           title="Working"
         />
       );
     case "waiting_approval":
       return (
         <span
-          className="inline-block h-2 w-2 rounded-full bg-[#F59E0B] animate-pulse-dot shrink-0"
+          className="inline-block h-2 w-2 rounded-full bg-[var(--state-warn)] animate-pulse-dot shrink-0"
           title="Waiting for approval"
         />
       );
     case "waiting_user":
       return (
         <span
-          className="inline-block h-2 w-2 rounded-full bg-[#818CF8] shrink-0"
+          className="inline-block h-2 w-2 rounded-full bg-[var(--state-info)] shrink-0"
           title="Waiting for your input"
         />
       );
     case "completed":
       return (
         <span
-          className="inline-flex items-center justify-center h-3.5 w-3.5 rounded-full bg-[#22C55E]/15 text-[#22C55E] shrink-0"
+          className="inline-flex items-center justify-center h-3.5 w-3.5 rounded-full bg-[var(--state-ok-bg)] text-[var(--state-ok)] shrink-0"
           title="Completed"
         >
           <Check className="w-2.5 h-2.5 stroke-[2.75]" />
@@ -110,14 +111,14 @@ const ThreadStatusIcon: React.FC<{ state: ThreadState }> = ({ state }) => {
     case "budget_blocked":
       return (
         <span
-          className="inline-block h-2 w-2 rounded-full bg-[#EF4444] shrink-0"
+          className="inline-block h-2 w-2 rounded-full bg-[var(--state-err)] shrink-0"
           title={state === "budget_blocked" ? "Budget cap reached" : "Failed"}
         />
       );
     default:
       return (
         <span
-          className="inline-block h-2 w-2 rounded-full bg-[#4B5263] shrink-0"
+          className="inline-block h-2 w-2 rounded-full bg-[var(--text-faint)] shrink-0"
           title="Idle"
         />
       );
@@ -127,15 +128,15 @@ const ThreadStatusIcon: React.FC<{ state: ThreadState }> = ({ state }) => {
 function getTerminalBadgeStyle(state: TerminalStatusInfo["state"]): string {
   switch (state) {
     case "working":
-      return "text-[#22C55E] bg-[#22C55E]/10 border-[#22C55E]/25";
+      return "text-[var(--state-ok)] bg-[var(--state-ok-bg)] border-[var(--state-ok-border)]";
     case "blocked":
-      return "text-[#F59E0B] bg-[#F59E0B]/10 border-[#F59E0B]/30";
+      return "text-[var(--state-warn)] bg-[var(--state-warn-bg)] border-[var(--state-warn-border)]";
     case "error":
-      return "text-[#EF4444] bg-[#EF4444]/10 border-[#EF4444]/30";
+      return "text-[var(--state-err)] bg-[var(--state-err-bg)] border-[var(--state-err-border)]";
     case "done":
-      return "text-[#22C55E] bg-[#22C55E]/10 border-[#22C55E]/25";
+      return "text-[var(--state-ok)] bg-[var(--state-ok-bg)] border-[var(--state-ok-border)]";
     default:
-      return "text-[#9AA2B1] bg-white/[0.04] border-white/[0.08]";
+      return "text-[var(--text-secondary)] bg-[var(--hover-wash)] border-[var(--border-subtle)]";
   }
 }
 
@@ -166,7 +167,6 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
     pendingApprovalsByThreadId,
     ensurePendingApprovalsLoaded,
     resolveApproval,
-    disconnect,
   } = useWorkbench();
 
   const [spaceMenuOpen, setSpaceMenuOpen] = useState(false);
@@ -218,12 +218,16 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
     );
   }, [me]);
 
-  const activeTierLabel = useMemo(() => {
+  const activeTierObj = useMemo(() => {
     const slug = activeThread?.selected_tier_slug;
-    const matched =
-      (slug ? me?.tiers.find((t) => t.slug === slug) : undefined) ?? me?.tiers[0];
-    return matched?.display_name || "Standard Tier";
+    return (
+      (slug ? me?.tiers.find((t) => t.slug === slug) : undefined) ??
+      getPreferredDefaultTier(me?.tiers)
+    );
   }, [me, activeThread]);
+
+  const activeTierLabel = activeTierObj?.display_name || "Standard";
+  const activeModelLabel = activeThread?.selected_model || activeTierObj?.default_model || "";
 
   const budgetMetrics = useMemo(() => {
     if (!effectiveBudget) return null;
@@ -231,14 +235,14 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
     const hard = effectiveBudget.hard_limit_microcents;
     const soft = effectiveBudget.soft_limit_microcents;
     const pct = hard > 0 ? Math.min(100, Math.max(0, (spent / hard) * 100)) : 0;
-    let barColor = "bg-[#22C55E]";
-    let textAccent = "text-[#9AA2B1]";
+    let barColor = "bg-[var(--state-ok)]";
+    let textAccent = "text-[var(--text-secondary)]";
     if (hard > 0 && (spent >= hard || pct >= 90)) {
-      barColor = "bg-[#EF4444]";
-      textAccent = "text-[#FCA5A5]";
+      barColor = "bg-[var(--state-err)]";
+      textAccent = "text-[var(--state-err-text)]";
     } else if ((soft && soft > 0 && spent >= soft) || pct >= 75) {
-      barColor = "bg-[#F59E0B]";
-      textAccent = "text-[#FCD34D]";
+      barColor = "bg-[var(--state-warn)]";
+      textAccent = "text-[var(--state-warn-text)]";
     }
     return {
       spentText: formatCurrency(spent, me?.tenant),
@@ -297,22 +301,22 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
       (t) => t.state === "failed" || t.state === "budget_blocked",
     );
 
-    let dotClass = "bg-[#687082]";
+    let dotClass = "bg-[var(--text-muted)]";
     let statusLabel: string = swarm.status;
     if (hasApproval) {
-      dotClass = "bg-[#F59E0B] animate-pulse-dot";
+      dotClass = "bg-[var(--state-warn)] animate-pulse-dot";
       statusLabel = "approval";
     } else if (hasWorking) {
-      dotClass = "bg-[#22C55E] animate-pulse-dot";
+      dotClass = "bg-[var(--state-ok)] animate-pulse-dot";
       statusLabel = "running";
     } else if (hasFailed) {
-      dotClass = "bg-[#EF4444]";
+      dotClass = "bg-[var(--state-err)]";
       statusLabel = "attention";
     } else if (swarm.status === "active") {
-      dotClass = "bg-[#22C55E]";
+      dotClass = "bg-[var(--state-ok)]";
       statusLabel = "active";
     } else if (swarm.status === "completed") {
-      dotClass = "bg-[#22C55E]/70";
+      dotClass = "bg-[var(--state-ok-bg)]";
       statusLabel = "completed";
     }
     return { agentCount, dotClass, statusLabel };
@@ -401,43 +405,43 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
     : [];
 
   return (
-    <div className="h-full w-full flex flex-col bg-[#0F1116] border-r border-white/[0.065] select-none overflow-hidden">
-      {/* Header: Geometric Mark + Brand + SSE Live Dot + Cmd+K */}
-      <div className="h-11 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-white/[0.065]">
+    <div className="h-full w-full flex flex-col bg-[var(--bg-pane)] border-r border-[var(--border-subtle)] select-none overflow-hidden">
+      {/* Header: Cobalt Cube Mark + Brand + SSE Live Dot + Cmd+K */}
+      <div className="h-12 shrink-0 px-3 flex items-center justify-between gap-2 border-b border-[var(--border-subtle)]">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="h-6 w-6 rounded-md bg-[#161921] border border-white/[0.09] flex items-center justify-center shrink-0">
+          <div className="h-7 w-7 rounded-lg bg-[var(--accent-cobalt)] border-[1.5px] border-[var(--border-ink)] shadow-[0_1.5px_0_var(--border-ink)] flex items-center justify-center shrink-0">
             <svg
-              width="13"
-              height="13"
+              width="14"
+              height="14"
               viewBox="0 0 24 24"
               fill="none"
               aria-hidden="true"
-              className="text-[#E8EAEF]"
+              className="text-white"
             >
               <path
                 d="M12 3.5L19.5 7.75V16.25L12 20.5L4.5 16.25V7.75L12 3.5Z"
                 stroke="currentColor"
-                strokeWidth="1.8"
+                strokeWidth="1.9"
                 strokeLinejoin="round"
               />
               <path
                 d="M12 12V20.5M12 12L19.5 7.75M12 12L4.5 7.75"
                 stroke="currentColor"
-                strokeWidth="1.8"
+                strokeWidth="1.9"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
             </svg>
           </div>
           <span
-            className="min-w-0 truncate text-[13px] font-semibold tracking-[-0.015em] text-[#E8EAEF]"
+            className="min-w-0 truncate text-[14px] font-extrabold tracking-[-0.025em] text-[var(--text-primary)]"
             title={brandTitle}
           >
             {brandTitle}
           </span>
           <span
-            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-              sseConnected ? "bg-[#22C55E]" : "bg-[#F59E0B] animate-pulse-dot"
+            className={`h-2 w-2 rounded-full shrink-0 border border-[var(--border-ink)]/40 ${
+              sseConnected ? "bg-[var(--state-ok)]" : "bg-[var(--state-warn)] animate-pulse-dot"
             }`}
             title={sseConnected ? "Live event stream connected" : "Reconnecting live event stream"}
           />
@@ -447,73 +451,14 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
           type="button"
           onClick={() => setCommandPaletteOpen(true)}
           title="Open Command Palette (⌘K)"
-          className="kbd hover:bg-white/[0.09] hover:text-[#E8EAEF] transition-colors cursor-pointer shrink-0"
+          className="kbd hover:bg-[var(--hover-wash-strong)] hover:text-[var(--text-primary)] transition-colors cursor-pointer shrink-0"
         >
           ⌘K
         </button>
       </div>
 
-      {/* Primary Nav Icon Bar */}
-      <div
-        className={`shrink-0 grid border-b border-white/[0.065] bg-[#0B0D11]/55 px-1.5 pt-1.5 ${
-          admin ? "grid-cols-4" : "grid-cols-3"
-        } gap-0.5`}
-      >
-        <button
-          type="button"
-          onClick={() => setActiveView("swarm")}
-          className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-t-md border-b-2 transition-colors ${
-            activeView === "swarm"
-              ? "border-[#3B82F6] bg-[#161921]/80 text-[#E8EAEF]"
-              : "border-transparent text-[#687082] hover:text-[#9AA2B1] hover:bg-white/[0.03]"
-          }`}
-        >
-          <Workflow className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-medium leading-none">Swarm</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openRunnerModal("workspace")}
-          title="Manage Spaces & Runners"
-          className="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-t-md border-b-2 border-transparent text-[#687082] hover:text-[#9AA2B1] hover:bg-white/[0.03] transition-colors"
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-medium leading-none">Spaces</span>
-        </button>
-
-        {admin && (
-          <button
-            type="button"
-            onClick={() => setActiveView("admin")}
-            className={`flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-t-md border-b-2 transition-colors ${
-              activeView === "admin"
-                ? "border-[#3B82F6] bg-[#161921]/80 text-[#E8EAEF]"
-                : "border-transparent text-[#687082] hover:text-[#9AA2B1] hover:bg-white/[0.03]"
-            }`}
-          >
-            <Settings className="w-3.5 h-3.5" />
-            <span className="text-[10px] font-medium leading-none">Admin</span>
-          </button>
-        )}
-
-        <button
-          type="button"
-          onClick={disconnect}
-          title={
-            me
-              ? `${me.user.display_name} (${me.user.email} · ${me.user.role}) — Click to disconnect`
-              : "Disconnect"
-          }
-          className="flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 rounded-t-md border-b-2 border-transparent text-[#687082] hover:text-[#FCA5A5] hover:bg-[#EF4444]/[0.06] transition-colors"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span className="text-[10px] font-medium leading-none">Sign out</span>
-        </button>
-      </div>
-
-      {/* Personal Budget Progress Pill */}
-      <div className="shrink-0 px-2.5 pt-2.5 pb-2 border-b border-white/[0.065]">
+      {/* Studio Model Tier & Personal Budget Card */}
+      <div className="shrink-0 px-3 pt-3 pb-2.5 border-b border-[var(--border-hairline)]">
         <button
           type="button"
           onClick={() => {
@@ -521,36 +466,43 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
           }}
           title={
             budgetMetrics
-              ? `${activeTierLabel} · ${budgetMetrics.spentText} / ${budgetMetrics.hardText} (${budgetMetrics.period})${
+              ? `${activeTierLabel}${activeModelLabel ? ` (${activeModelLabel})` : ""} · ${budgetMetrics.spentText} / ${budgetMetrics.hardText} (${budgetMetrics.period})${
                   budgetMetrics.reserved > 0
                     ? ` · ${formatCurrency(budgetMetrics.reserved, me?.tenant)} reserved`
                     : ""
                 }`
               : `${activeTierLabel} · No active budget cap`
           }
-          className={`w-full rounded-lg bg-[#161921] border border-white/[0.065] px-2.5 py-2 text-left transition-colors ${
-            admin ? "hover:border-white/[0.12] cursor-pointer" : "cursor-default"
+          className={`studio-card w-full px-3 py-2.5 text-left ${
+            admin ? "studio-card-interactive cursor-pointer" : "cursor-default"
           }`}
         >
           <div className="flex items-center justify-between gap-2 text-[11px]">
-            <span className="font-medium text-[#E8EAEF] truncate">{activeTierLabel}</span>
+            <span className="studio-pill-lilac px-2 py-0.5 text-[10px] leading-none truncate">
+              {activeTierLabel}
+            </span>
             {budgetMetrics ? (
               <span
-                className={`font-mono tabular-nums text-[10.5px] shrink-0 ${budgetMetrics.textAccent}`}
+                className={`font-mono tabular-nums text-[10.5px] font-semibold shrink-0 ${budgetMetrics.textAccent}`}
               >
                 {budgetMetrics.spentText}
-                <span className="text-[#4B5263] mx-0.5">/</span>
+                <span className="text-[var(--text-faint)] mx-0.5">/</span>
                 {budgetMetrics.hardText}
               </span>
             ) : (
-              <span className="font-mono text-[10.5px] text-[#687082] shrink-0">Active</span>
+              <span className="font-mono text-[10.5px] text-[var(--text-muted)] shrink-0">Active</span>
             )}
           </div>
+          {activeModelLabel && (
+            <div className="mt-1.5 font-mono text-[10.5px] text-[var(--text-secondary)] truncate">
+              {activeModelLabel}
+            </div>
+          )}
           {budgetMetrics && (
-            <div className="mt-1.5 h-[3px] w-full rounded-full bg-white/[0.07] overflow-hidden">
+            <div className="mt-2 h-1.5 w-full rounded-full bg-[var(--bg-inset)] border border-[var(--border-hairline)] overflow-hidden">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${budgetMetrics.barColor}`}
-                style={{ width: `${Math.max(budgetMetrics.pct, 2)}%` }}
+                style={{ width: `${Math.max(budgetMetrics.pct, 3)}%` }}
               />
             </div>
           )}
@@ -558,16 +510,16 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
       </div>
 
       {/* Space Switcher */}
-      <div className="shrink-0 px-2.5 py-2 border-b border-white/[0.065]" ref={spaceMenuRef}>
+      <div className="shrink-0 px-2.5 py-2 border-b border-[var(--border-hairline)]" ref={spaceMenuRef}>
         <div className="flex items-center justify-between mb-1.5">
-          <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#687082]">
+          <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
             Space
           </span>
           <button
             type="button"
             onClick={() => openRunnerModal("workspace")}
             title="Add Space / Runner"
-            className="inline-flex items-center gap-0.5 text-[10px] text-[#687082] hover:text-[#E8EAEF] transition-colors"
+            className="inline-flex items-center gap-0.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors"
           >
             <Plus className="w-3 h-3" />
             <span>Add</span>
@@ -578,7 +530,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
           <button
             type="button"
             onClick={() => openRunnerModal("workspace")}
-            className="w-full rounded-md border border-dashed border-white/[0.12] bg-[#0B0D11] hover:bg-[#161921] px-2.5 py-2 text-[11.5px] text-[#9AA2B1] hover:text-[#E8EAEF] flex items-center justify-center gap-1.5 transition-colors"
+            className="w-full rounded-md border border-dashed border-[var(--border-subtle)] bg-[var(--bg-inset)] hover:bg-[var(--bg-surface)] px-2.5 py-2 text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center gap-1.5 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Add Space / Runner</span>
@@ -588,7 +540,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
             <button
               type="button"
               onClick={() => setSpaceMenuOpen((v) => !v)}
-              className="w-full rounded-md bg-[#0B0D11] hover:bg-[#161921] border border-white/[0.075] px-2.5 py-1.5 flex items-center justify-between gap-2 text-left transition-colors"
+              className="w-full rounded-md bg-[var(--bg-inset)] hover:bg-[var(--bg-surface)] border border-[var(--border-hairline)] px-2.5 py-1.5 flex items-center justify-between gap-2 text-left transition-colors"
             >
               <div className="flex items-center gap-2 min-w-0">
                 <span
@@ -598,11 +550,11 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                   title={`Runner ${getRunnerStatusLabel(resolveWorkspaceRunnerStatus(activeWorkspace))}`}
                 />
                 <div className="min-w-0">
-                  <div className="text-[12px] font-medium text-[#E8EAEF] truncate leading-tight">
+                  <div className="text-[12px] font-medium text-[var(--text-primary)] truncate leading-tight">
                     {activeWorkspace?.name ?? "Select Space"}
                   </div>
                   {activeWorkspace && (
-                    <div className="text-[10px] font-mono text-[#687082] truncate leading-tight mt-0.5">
+                    <div className="text-[10px] font-mono text-[var(--text-muted)] truncate leading-tight mt-0.5">
                       {activeWorkspace.default_branch} ·{" "}
                       {getRunnerStatusLabel(resolveWorkspaceRunnerStatus(activeWorkspace))}
                     </div>
@@ -610,14 +562,14 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                 </div>
               </div>
               <ChevronDown
-                className={`w-3.5 h-3.5 text-[#687082] shrink-0 transition-transform ${
+                className={`w-3.5 h-3.5 text-[var(--text-muted)] shrink-0 transition-transform ${
                   spaceMenuOpen ? "rotate-180" : ""
                 }`}
               />
             </button>
 
             {spaceMenuOpen && (
-              <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-lg bg-[#141720] border border-white/[0.1] shadow-[0_14px_32px_rgba(0,0,0,0.6)] py-1 overflow-hidden">
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-popover)] py-1 overflow-hidden">
                 <div className="max-h-52 overflow-y-auto">
                   {workspaces.map((ws) => {
                     const status = resolveWorkspaceRunnerStatus(ws);
@@ -632,8 +584,8 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                         }}
                         className={`w-full px-2.5 py-1.5 flex items-center gap-2 text-left transition-colors ${
                           isSelected
-                            ? "bg-[#3B82F6]/12 text-[#E8EAEF]"
-                            : "text-[#9AA2B1] hover:bg-white/[0.04] hover:text-[#E8EAEF]"
+                            ? "bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                            : "text-[var(--text-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
                         }`}
                       >
                         <span
@@ -641,25 +593,25 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                         />
                         <div className="min-w-0 flex-1">
                           <div className="text-[12px] font-medium truncate">{ws.name}</div>
-                          <div className="text-[10px] font-mono text-[#687082] truncate">
+                          <div className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                             {ws.root_path}
                           </div>
                         </div>
-                        {isSelected && <Check className="w-3.5 h-3.5 text-[#3B82F6] shrink-0" />}
+                        {isSelected && <Check className="w-3.5 h-3.5 text-[var(--state-accent-text)] shrink-0" />}
                       </button>
                     );
                   })}
                 </div>
-                <div className="border-t border-white/[0.065] mt-1 pt-1 px-1">
+                <div className="border-t border-[var(--border-hairline)] mt-1 pt-1 px-1">
                   <button
                     type="button"
                     onClick={() => {
                       setSpaceMenuOpen(false);
                       openRunnerModal("workspace");
                     }}
-                    className="w-full rounded px-2 py-1.5 text-[11.5px] text-[#9AA2B1] hover:text-[#E8EAEF] hover:bg-white/[0.05] flex items-center gap-1.5 transition-colors"
+                    className="w-full rounded px-2 py-1.5 text-[11.5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] flex items-center gap-1.5 transition-colors"
                   >
-                    <Plus className="w-3.5 h-3.5 text-[#3B82F6]" />
+                    <Plus className="w-3.5 h-3.5 text-[var(--state-accent-text)]" />
                     <span>Add Space / Runner</span>
                   </button>
                 </div>
@@ -675,11 +627,11 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
         <section>
           <div className="flex items-center justify-between mb-1.5 px-0.5">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#687082]">
+              <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
                 Swarm Runs
               </span>
               {visibleSwarms.length > 0 && (
-                <span className="font-mono tabular-nums text-[10px] text-[#4B5263]">
+                <span className="font-mono tabular-nums text-[10px] text-[var(--text-faint)]">
                   {visibleSwarms.length}
                 </span>
               )}
@@ -689,20 +641,20 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
               onClick={() => onLaunchSwarm?.()}
               disabled={!onLaunchSwarm}
               title="Launch Swarm"
-              className="p-0.5 rounded text-[#687082] hover:text-[#E8EAEF] hover:bg-white/[0.05] disabled:opacity-35 transition-colors"
+              className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] disabled:opacity-35 transition-colors"
             >
               <Plus className="w-3.5 h-3.5" />
             </button>
           </div>
 
           {visibleSwarms.length === 0 ? (
-            <div className="rounded-md bg-[#0B0D11]/70 border border-white/[0.05] px-2.5 py-2 text-[11px] text-[#687082] flex items-center justify-between gap-2">
+            <div className="rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-2.5 py-2 text-[11px] text-[var(--text-muted)] flex items-center justify-between gap-2">
               <span className="truncate">No swarms yet</span>
               {onLaunchSwarm && (
                 <button
                   type="button"
                   onClick={onLaunchSwarm}
-                  className="text-[11px] text-[#3B82F6] hover:text-[#60A5FA] font-medium shrink-0"
+                  className="text-[11px] text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)] font-medium shrink-0"
                 >
                   Launch
                 </button>
@@ -724,8 +676,8 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                     }}
                     className={`w-full rounded-lg border px-2.5 py-2 text-left transition-colors ${
                       isActive
-                        ? "bg-[#161921] border-[#3B82F6]/45 text-[#E8EAEF]"
-                        : "bg-[#0B0D11]/45 border-white/[0.05] text-[#9AA2B1] hover:bg-[#161921]/70 hover:text-[#E8EAEF]"
+                        ? "bg-[var(--bg-surface)] border-[var(--state-accent-border)] text-[var(--text-primary)]"
+                        : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
@@ -734,7 +686,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                         {swarm.title}
                       </span>
                     </div>
-                    <div className="mt-1 pl-4 flex items-center gap-1.5 text-[10.5px] text-[#687082] font-mono tabular-nums">
+                    <div className="mt-1 pl-4 flex items-center gap-1.5 text-[10.5px] text-[var(--text-muted)] font-mono tabular-nums">
                       <span>
                         {agentCount} {agentCount === 1 ? "agent" : "agents"}
                       </span>
@@ -752,11 +704,11 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
         <section>
           <div className="flex items-center justify-between mb-1.5 px-0.5">
             <div className="flex items-center gap-1.5">
-              <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[#687082]">
+              <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-[var(--text-muted)]">
                 Worktree Agents
               </span>
               {visibleThreads.length > 0 && (
-                <span className="font-mono tabular-nums text-[10px] text-[#4B5263]">
+                <span className="font-mono tabular-nums text-[10px] text-[var(--text-faint)]">
                   {visibleThreads.length}
                 </span>
               )}
@@ -765,7 +717,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
               type="button"
               onClick={() => openRunnerModal("thread")}
               title="New Worktree Agent"
-              className="inline-flex items-center gap-0.5 text-[10px] text-[#687082] hover:text-[#E8EAEF] px-1 py-0.5 rounded hover:bg-white/[0.05] transition-colors"
+              className="inline-flex items-center gap-0.5 text-[10px] text-[var(--text-muted)] hover:text-[var(--text-primary)] px-1 py-0.5 rounded hover:bg-[var(--hover-wash)] transition-colors"
             >
               <Plus className="w-3 h-3" />
               <span>New Thread</span>
@@ -773,15 +725,15 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
           </div>
 
           {visibleThreads.length === 0 ? (
-            <div className="rounded-md bg-[#0B0D11]/70 border border-white/[0.05] px-2.5 py-2.5 text-[11px] text-[#687082] space-y-1.5">
-              <div className="flex items-center gap-1.5 text-[#9AA2B1]">
-                <FolderGit2 className="w-3.5 h-3.5 text-[#687082]" />
+            <div className="rounded-md bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-2.5 py-2.5 text-[11px] text-[var(--text-muted)] space-y-1.5">
+              <div className="flex items-center gap-1.5 text-[var(--text-secondary)]">
+                <FolderGit2 className="w-3.5 h-3.5 text-[var(--text-muted)]" />
                 <span>No active worktree threads</span>
               </div>
               <button
                 type="button"
                 onClick={() => openRunnerModal("thread")}
-                className="text-[11px] text-[#3B82F6] hover:text-[#60A5FA] font-medium"
+                className="text-[11px] text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)] font-medium"
               >
                 + Spawn worktree agent
               </button>
@@ -838,8 +790,8 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                     }}
                     className={`w-full rounded-lg border px-2.5 py-2 text-left cursor-pointer transition-colors ${
                       isSelected
-                        ? "bg-[#161921] border-[#3B82F6]/40 text-[#E8EAEF]"
-                        : "bg-transparent border-transparent hover:bg-[#161921]/65 hover:border-white/[0.05] text-[#9AA2B1]"
+                        ? "bg-[var(--bg-surface)] border-[var(--state-accent-border)] text-[var(--text-primary)]"
+                        : "bg-transparent border-transparent hover:bg-[var(--bg-surface)] hover:border-[var(--border-hairline)] text-[var(--text-secondary)]"
                     } ${dimmed ? "focus-mode-dim" : ""}`}
                   >
                     {/* Top row: status dot + 1-line truncated title + relative time */}
@@ -847,18 +799,18 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                       <ThreadStatusIcon state={thread.state} />
                       <span
                         className={`min-w-0 flex-1 truncate text-[12px] font-medium ${
-                          isSelected ? "text-[#E8EAEF]" : "text-[#D4D8E1]"
+                          isSelected ? "text-[var(--text-primary)]" : "text-[var(--text-primary)]"
                         }`}
                         title={thread.title}
                       >
                         {thread.title}
                       </span>
                       {thread.state === "waiting_approval" ? (
-                        <span className="shrink-0 font-mono tabular-nums text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30">
+                        <span className="shrink-0 font-mono tabular-nums text-[9.5px] font-semibold px-1.5 py-0.5 rounded bg-[var(--state-warn-bg)] text-[var(--state-warn)] border border-[var(--state-warn-border)]">
                           {Math.max(1, thread.pending_approval_count || 1)}
                         </span>
                       ) : (
-                        <span className="shrink-0 font-mono tabular-nums text-[10px] text-[#4B5263]">
+                        <span className="shrink-0 font-mono tabular-nums text-[10px] text-[var(--text-faint)]">
                           {formatRelativeTime(thread.updated_at)}
                         </span>
                       )}
@@ -867,10 +819,10 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                     {/* Metadata chips: git branch + OSC 7501 terminal badge + clickable port pills */}
                     <div className="mt-1.5 pl-4 flex items-center gap-1 flex-wrap">
                       <span
-                        className="inline-flex items-center gap-1 max-w-[126px] rounded bg-[#0B0D11] border border-white/[0.065] px-1.5 py-0.5 font-mono text-[10px] text-[#9AA2B1]"
+                        className="inline-flex items-center gap-1 max-w-[126px] rounded bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)]"
                         title={`Branch: ${branchLabel}`}
                       >
-                        <GitBranch className="w-2.5 h-2.5 text-[#687082] shrink-0" />
+                        <GitBranch className="w-2.5 h-2.5 text-[var(--text-muted)] shrink-0" />
                         <span className="truncate">{branchLabel}</span>
                       </span>
 
@@ -895,10 +847,10 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                             openPortInPreview(preview.port, thread.id);
                           }}
                           title={`Open localhost:${preview.port}${preview.branch ? ` (${preview.branch})` : ""} in Live Preview`}
-                          className="inline-flex items-center gap-1 rounded bg-[#3B82F6]/10 hover:bg-[#3B82F6]/20 border border-[#3B82F6]/25 px-1.5 py-0.5 font-mono tabular-nums text-[10px] text-[#60A5FA] transition-colors"
+                          className="inline-flex items-center gap-1 rounded bg-[var(--state-accent-bg)] hover:bg-[var(--state-accent-bg)] border border-[var(--state-accent-border)] px-1.5 py-0.5 font-mono tabular-nums text-[10px] text-[var(--state-accent-text)] transition-colors"
                         >
                           {preview.managed && (
-                            <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
                           )}
                           <span>:{preview.port}</span>
                         </button>
@@ -914,7 +866,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
 
       {/* Pinned Live Approval Alert Footer Card */}
       {activeApproval && (
-        <div className="shrink-0 p-2.5 border-t border-white/[0.065] bg-[#0B0D11]/80">
+        <div className="shrink-0 p-2.5 border-t border-[var(--border-hairline)] bg-[var(--bg-inset)]">
           <div
             role="button"
             tabIndex={0}
@@ -925,28 +877,28 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                 inspectThread(activeApproval.threadId);
               }
             }}
-            className="rounded-lg bg-[#1A140B] border border-[#F59E0B]/35 hover:border-[#F59E0B]/55 p-2.5 cursor-pointer transition-colors"
+            className="rounded-lg bg-[var(--state-warn-bg)] border border-[var(--state-warn-border)] hover:border-[var(--state-warn-border)] p-2.5 cursor-pointer transition-colors"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <AlertTriangle className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-                <span className="text-[11px] font-semibold text-[#F59E0B] truncate">
+                <AlertTriangle className="w-3.5 h-3.5 text-[var(--state-warn)] shrink-0" />
+                <span className="text-[11px] font-semibold text-[var(--state-warn)] truncate">
                   Live Approval Alert
                 </span>
               </div>
               {liveApprovalEntries.length > 1 && (
-                <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-[#F59E0B]/15 text-[#FCD34D] shrink-0">
+                <span className="font-mono tabular-nums text-[10px] px-1.5 py-0.5 rounded bg-[var(--state-warn-bg)] text-[var(--state-warn-text)] shrink-0">
                   +{liveApprovalEntries.length - 1} more
                 </span>
               )}
             </div>
 
             <div className="mt-1.5 min-w-0">
-              <div className="text-[12px] font-medium text-[#E8EAEF] truncate">
+              <div className="text-[12px] font-medium text-[var(--text-primary)] truncate">
                 {activeApproval.thread?.title || "Agent Run"}
               </div>
               <div
-                className="mt-0.5 font-mono text-[10.5px] text-[#D6C7B2] truncate"
+                className="mt-0.5 font-mono text-[10.5px] text-[var(--state-warn-text)] truncate"
                 title={formatApprovalSummary(
                   activeApproval.approval,
                   activeApproval.thread?.activity,
@@ -972,7 +924,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                   void handleApprovalAction("approve", "once");
                 }}
                 title="Allow this tool call once"
-                className="rounded-md bg-[#22C55E] hover:bg-[#16A34A] disabled:opacity-45 disabled:cursor-not-allowed text-[#05140A] font-semibold text-[11px] py-1.5 px-1.5 flex items-center justify-center gap-1 transition-colors"
+                className="rounded-md bg-[var(--state-ok)] hover:bg-[var(--state-ok)] disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-[11px] py-1.5 px-1.5 flex items-center justify-center gap-1 transition-colors"
               >
                 {submittingApprovalId === `${activeApproval.approval?.call_id}:approve` ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -994,7 +946,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                   void handleApprovalAction("approve", "workspace");
                 }}
                 title="Allow and remember for this project"
-                className="rounded-md bg-[#22C55E]/15 hover:bg-[#22C55E]/25 border border-[#22C55E]/35 disabled:opacity-45 disabled:cursor-not-allowed text-[#86EFAC] font-medium text-[11px] py-1.5 px-1.5 flex items-center justify-center gap-1 transition-colors"
+                className="rounded-md bg-[var(--state-ok-bg)] hover:bg-[var(--state-ok-bg)] border border-[var(--state-ok-border)] disabled:opacity-45 disabled:cursor-not-allowed text-[var(--state-ok-text)] font-medium text-[11px] py-1.5 px-1.5 flex items-center justify-center gap-1 transition-colors"
               >
                 {submittingApprovalId === `${activeApproval.approval?.call_id}:workspace` ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -1013,7 +965,7 @@ export const Sidebar: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLaunchSwar
                   e.stopPropagation();
                   void handleApprovalAction("deny");
                 }}
-                className="rounded-md bg-[#161921] hover:bg-[#EF4444]/15 hover:text-[#FCA5A5] hover:border-[#EF4444]/35 border border-white/[0.1] disabled:opacity-45 disabled:cursor-not-allowed text-[#9AA2B1] font-medium text-[11px] py-1.5 px-1.5 flex items-center justify-center gap-1 transition-colors"
+                className="rounded-md bg-[var(--bg-surface)] hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)] hover:border-[var(--state-err-border)] border border-[var(--border-subtle)] disabled:opacity-45 disabled:cursor-not-allowed text-[var(--text-secondary)] font-medium text-[11px] py-1.5 px-1.5 flex items-center justify-center gap-1 transition-colors"
               >
                 {submittingApprovalId === `${activeApproval.approval?.call_id}:deny` ? (
                   <Loader2 className="w-3 h-3 animate-spin" />

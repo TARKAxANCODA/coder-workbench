@@ -160,15 +160,15 @@ export const InlineAiEditPopover: React.FC<InlineAiEditPopoverProps> = ({
       style={style}
       role="dialog"
       aria-label="Inline AI Edit"
-      className="absolute z-40 w-[460px] max-w-[calc(100%-32px)] rounded-lg border border-blue-500/40 bg-[#141720] shadow-xl"
+      className="absolute z-40 w-[460px] max-w-[calc(100%-32px)] rounded-lg border border-blue-500/40 bg-[var(--bg-elevated)] shadow-xl"
     >
       {/* Header Row */}
-      <div className="flex items-center justify-between gap-2 border-b border-white/[0.065] px-3 py-2">
+      <div className="flex items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
-          <Pencil className="h-3.5 w-3.5 shrink-0 text-blue-400" />
-          <span className="text-[12px] font-medium text-[#E8EAEF]">Inline AI Edit</span>
+          <Pencil className="h-3.5 w-3.5 shrink-0 text-[var(--state-accent-text)]" />
+          <span className="text-[12px] font-medium text-[var(--text-primary)]">Inline AI Edit</span>
           <span
-            className="min-w-0 truncate rounded bg-[#0B0D11] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[#9AA2B1]"
+            className="min-w-0 truncate rounded bg-[var(--bg-inset)] px-1.5 py-0.5 font-mono text-[10.5px] tabular-nums text-[var(--text-secondary)]"
             title={`${selection.filePath} (${lineRange})`}
           >
             {basename} · {lineRange}
@@ -179,7 +179,7 @@ export const InlineAiEditPopover: React.FC<InlineAiEditPopoverProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex h-5 w-5 items-center justify-center rounded text-[#687082] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF]"
+            className="flex h-5 w-5 items-center justify-center rounded text-[var(--text-muted)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
             aria-label="Close inline edit"
           >
             <X className="h-3.5 w-3.5" />
@@ -197,12 +197,12 @@ export const InlineAiEditPopover: React.FC<InlineAiEditPopoverProps> = ({
             onChange={(e) => setInstruction(e.target.value)}
             disabled={submitting || !activeThread}
             placeholder="Add NPR currency formatter & loading spinner..."
-            className="h-9 w-full rounded-md border border-white/[0.1] bg-[#0B0D11] pr-20 pl-3 text-[12.5px] text-[#E8EAEF] placeholder-[#5B6375] transition-colors focus:border-blue-500/55 focus:outline-none disabled:opacity-50"
+            className="h-9 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] pr-20 pl-3 text-[12.5px] text-[var(--text-primary)] placeholder-[#5B6375] transition-colors focus:border-blue-500/55 focus:outline-none disabled:opacity-50"
           />
           <button
             type="submit"
             disabled={submitting || !instruction.trim() || !activeThread}
-            className="absolute right-1.5 inline-flex h-6 items-center gap-1 rounded bg-[#3B82F6] px-2 text-[11px] font-medium text-white transition-colors hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
+            className="absolute right-1.5 inline-flex h-6 items-center gap-1 rounded bg-[var(--accent-cobalt)] px-2 text-[11px] font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)] disabled:cursor-not-allowed disabled:opacity-40"
           >
             {submitting ? (
               <Loader2 className="h-3 w-3 animate-spin" />
@@ -216,31 +216,31 @@ export const InlineAiEditPopover: React.FC<InlineAiEditPopoverProps> = ({
         </div>
 
         {/* Context & Delivery Footer */}
-        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#687082]">
+        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
           <div className="flex min-w-0 items-center gap-2">
             {activeThread ? (
-              <span className="inline-flex min-w-0 items-center gap-1 truncate text-[#9AA2B1]">
-                <Sparkles className="h-3 w-3 shrink-0 text-blue-400/80" />
+              <span className="inline-flex min-w-0 items-center gap-1 truncate text-[var(--text-secondary)]">
+                <Sparkles className="h-3 w-3 shrink-0 text-[var(--state-accent-text)]" />
                 <span className="truncate">{activeThread.title}</span>
               </span>
             ) : (
-              <span className="text-amber-400">Select an agent thread to dispatch edits</span>
+              <span className="text-[var(--state-warn-text)]">Select an agent thread to dispatch edits</span>
             )}
-            <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#586070]">
+            <span className="shrink-0 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
               {lineCount} {lineCount === 1 ? "line" : "lines"}
             </span>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
             {isThreadRunning && (
-              <div className="flex items-center rounded border border-white/[0.08] bg-[#0B0D11] p-0.5 text-[10.5px]">
+              <div className="flex items-center rounded border border-[var(--border-subtle)] bg-[var(--bg-inset)] p-0.5 text-[10.5px]">
                 <button
                   type="button"
                   onClick={() => setDelivery("steer")}
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium transition-colors ${
                     delivery === "steer"
-                      ? "bg-[#3B82F6]/20 text-blue-300"
-                      : "text-[#687082] hover:text-[#9AA2B1]"
+                      ? "bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
                   title="Inject into the currently running turn immediately"
                 >
@@ -252,8 +252,8 @@ export const InlineAiEditPopover: React.FC<InlineAiEditPopoverProps> = ({
                   onClick={() => setDelivery("queue")}
                   className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium transition-colors ${
                     delivery === "queue"
-                      ? "bg-white/[0.08] text-[#E8EAEF]"
-                      : "text-[#687082] hover:text-[#9AA2B1]"
+                      ? "bg-[var(--hover-wash-strong)] text-[var(--text-primary)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
                   title="Queue after current turn completes"
                 >
@@ -262,7 +262,7 @@ export const InlineAiEditPopover: React.FC<InlineAiEditPopoverProps> = ({
                 </button>
               </div>
             )}
-            <span className="text-[10px] text-[#586070]">Esc to close</span>
+            <span className="text-[10px] text-[var(--text-muted)]">Esc to close</span>
           </div>
         </div>
       </form>

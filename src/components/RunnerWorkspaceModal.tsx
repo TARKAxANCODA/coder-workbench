@@ -15,6 +15,7 @@ import {
 import { ApiError } from "../lib/api";
 import { isAdminRole } from "../lib/format";
 import type { Runner, RunnerMode } from "../lib/types";
+import { getPreferredDefaultTier } from "../lib/format";
 import { useWorkbench } from "../state/store";
 
 type ModalTab = "workspace" | "runner" | "thread";
@@ -128,7 +129,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
     if (!runnerModalOpen || !me?.tiers.length) return;
     setThreadTierSlug((curr) => {
       if (curr && me.tiers.some((t) => t.slug === curr)) return curr;
-      return me.tiers[0]?.slug ?? "";
+      return getPreferredDefaultTier(me.tiers)?.slug ?? "";
     });
   }, [runnerModalOpen, me]);
 
@@ -303,14 +304,14 @@ export const RunnerWorkspaceModal: React.FC = () => {
       }}
       className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
-      <div className="w-full max-w-[560px] rounded-xl bg-[#0F1116] border border-white/[0.1] shadow-[0_24px_64px_rgba(0,0,0,0.72)] overflow-hidden flex flex-col max-h-[90vh]">
+      <div className="w-full max-w-[560px] rounded-xl bg-[var(--bg-pane)] border border-[var(--border-subtle)] shadow-[var(--shadow-popover)] overflow-hidden flex flex-col max-h-[90vh]">
         {/* Header */}
-        <div className="px-5 pt-4 pb-3 border-b border-white/[0.065] flex items-center justify-between gap-3">
+        <div className="px-5 pt-4 pb-3 border-b border-[var(--border-hairline)] flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[#E8EAEF]">
+            <h2 className="text-[14.5px] font-semibold tracking-[-0.015em] text-[var(--text-primary)]">
               Workspace & Agent Control
             </h2>
-            <p className="text-[11.5px] text-[#687082]">
+            <p className="text-[11.5px] text-[var(--text-muted)]">
               Bind repositories, register runners, or spawn isolated worktree agents.
             </p>
           </div>
@@ -318,14 +319,14 @@ export const RunnerWorkspaceModal: React.FC = () => {
             type="button"
             onClick={() => setRunnerModalOpen(false)}
             aria-label="Close modal"
-            className="p-1.5 rounded-md text-[#687082] hover:text-[#E8EAEF] hover:bg-white/[0.06] transition-colors"
+            className="p-1.5 rounded-md text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* 3 Clean Tabs */}
-        <div className="px-5 pt-3 pb-0 border-b border-white/[0.065] bg-[#0B0D11]/60">
+        <div className="px-5 pt-3 pb-0 border-b border-[var(--border-hairline)] bg-[var(--bg-inset)]">
           <div className="grid grid-cols-3 gap-1">
             {tabs.map((tab) => {
               const isActive = activeTab === tab.id;
@@ -339,8 +340,8 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   }}
                   className={`pb-2.5 pt-1.5 px-2 text-[12px] font-medium flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
                     isActive
-                      ? "border-[#3B82F6] text-[#E8EAEF]"
-                      : "border-transparent text-[#687082] hover:text-[#9AA2B1]"
+                      ? "border-[var(--accent-cobalt)] text-[var(--text-primary)]"
+                      : "border-transparent text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
                 >
                   {tab.icon}
@@ -356,9 +357,9 @@ export const RunnerWorkspaceModal: React.FC = () => {
           {errorMsg && (
             <div
               role="alert"
-              className="mb-4 rounded-lg bg-[#EF4444]/[0.11] border border-[#EF4444]/30 px-3 py-2 flex items-start gap-2 text-[12px] text-[#FCA5A5]"
+              className="mb-4 rounded-lg bg-[var(--state-err-bg)] border border-[var(--state-err-border)] px-3 py-2 flex items-start gap-2 text-[12px] text-[var(--state-err-text)]"
             >
-              <AlertCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />
+              <AlertCircle className="w-4 h-4 text-[var(--state-err)] shrink-0 mt-0.5" />
               <span className="min-w-0 break-words">{errorMsg}</span>
             </div>
           )}
@@ -367,7 +368,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
           {activeTab === "workspace" && (
             <form onSubmit={handleCreateWorkspace} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                   Space Name
                 </label>
                 <input
@@ -376,31 +377,31 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   value={wsName}
                   onChange={(e) => setWsName(e.target.value)}
                   placeholder="core-api"
-                  className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                  className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1]">Runner</label>
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">Runner</label>
                   <button
                     type="button"
                     onClick={() => {
                       setActiveTab("runner");
                       setErrorMsg(null);
                     }}
-                    className="text-[11px] text-[#3B82F6] hover:text-[#60A5FA]"
+                    className="text-[11px] text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)]"
                   >
                     + Register new runner
                   </button>
                 </div>
                 {runners.length === 0 ? (
-                  <div className="rounded-lg bg-[#0B0D11] border border-dashed border-white/[0.12] px-3 py-2.5 text-[12px] text-[#9AA2B1] flex items-center justify-between gap-2">
+                  <div className="rounded-lg bg-[var(--bg-inset)] border border-dashed border-[var(--border-subtle)] px-3 py-2.5 text-[12px] text-[var(--text-secondary)] flex items-center justify-between gap-2">
                     <span>No runners registered yet.</span>
                     <button
                       type="button"
                       onClick={() => setActiveTab("runner")}
-                      className="text-[#3B82F6] hover:text-[#60A5FA] font-medium"
+                      className="text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)] font-medium"
                     >
                       Register Runner →
                     </button>
@@ -410,10 +411,10 @@ export const RunnerWorkspaceModal: React.FC = () => {
                     required
                     value={wsRunnerId}
                     onChange={(e) => setWsRunnerId(e.target.value)}
-                    className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                    className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                   >
                     {runners.map((r) => (
-                      <option key={r.id} value={r.id} className="bg-[#0F1116]">
+                      <option key={r.id} value={r.id} className="bg-[var(--bg-pane)]">
                         {r.name} · {r.mode} ({r.status})
                       </option>
                     ))}
@@ -423,7 +424,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="sm:col-span-2 space-y-1.5">
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                     Root Path
                   </label>
                   <input
@@ -433,11 +434,11 @@ export const RunnerWorkspaceModal: React.FC = () => {
                     value={wsRootPath}
                     onChange={(e) => setWsRootPath(e.target.value)}
                     placeholder="/path/to/repo"
-                    className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                    className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                     Default Branch
                   </label>
                   <input
@@ -446,14 +447,14 @@ export const RunnerWorkspaceModal: React.FC = () => {
                     value={wsDefaultBranch}
                     onChange={(e) => setWsDefaultBranch(e.target.value)}
                     placeholder="main"
-                    className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                    className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
-                  Git Remote URL <span className="text-[#4B5263] font-normal">(optional)</span>
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
+                  Git Remote URL <span className="text-[var(--text-faint)] font-normal">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -461,22 +462,22 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   value={wsGitRemote}
                   onChange={(e) => setWsGitRemote(e.target.value)}
                   placeholder="https://github.com/org/repo.git"
-                  className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                  className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.065]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setRunnerModalOpen(false)}
-                  className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-[#9AA2B1] hover:text-[#E8EAEF] hover:bg-white/[0.05] transition-colors"
+                  className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || runners.length === 0}
-                  className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
+                  className="px-4 py-2 rounded-lg bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>Bind Space</span>
@@ -490,9 +491,9 @@ export const RunnerWorkspaceModal: React.FC = () => {
             <>
               {createdRunner ? (
                 <div className="space-y-4">
-                  <div className="rounded-lg bg-[#F59E0B]/[0.1] border border-[#F59E0B]/35 px-3.5 py-2.5 flex items-start gap-2.5">
-                    <Shield className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />
-                    <div className="text-[12px] text-[#FCD34D] leading-snug">
+                  <div className="rounded-lg bg-[var(--state-warn-bg)] border border-[var(--state-warn-border)] px-3.5 py-2.5 flex items-start gap-2.5">
+                    <Shield className="w-4 h-4 text-[var(--state-warn)] shrink-0 mt-0.5" />
+                    <div className="text-[12px] text-[var(--state-warn-text)] leading-snug">
                       Runner <span className="font-semibold">{createdRunner.runner.name}</span>{" "}
                       registered. Copy the one-time token below — it will not be shown again.
                     </div>
@@ -501,18 +502,18 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   {/* One-time runner token */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="text-[11px] font-medium uppercase tracking-[0.05em] text-[#687082]">
+                      <label className="text-[11px] font-medium uppercase tracking-[0.05em] text-[var(--text-muted)]">
                         One-Time Runner Token
                       </label>
                       <button
                         type="button"
                         onClick={() => void handleCopy("token", createdRunner.runner_token)}
-                        className="inline-flex items-center gap-1 text-[11px] text-[#3B82F6] hover:text-[#60A5FA] font-medium"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)] font-medium"
                       >
                         {copiedField === "token" ? (
                           <>
-                            <Check className="w-3 h-3 text-[#22C55E]" />
-                            <span className="text-[#22C55E]">Copied</span>
+                            <Check className="w-3 h-3 text-[var(--state-ok)]" />
+                            <span className="text-[var(--state-ok)]">Copied</span>
                           </>
                         ) : (
                           <>
@@ -522,7 +523,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
                         )}
                       </button>
                     </div>
-                    <div className="rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 font-mono text-[11.5px] text-[#E8EAEF] break-all select-all">
+                    <div className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-[11.5px] text-[var(--text-primary)] break-all select-all">
                       {createdRunner.runner_token}
                     </div>
                   </div>
@@ -530,19 +531,19 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   {/* CLI Command */}
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
-                      <label className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.05em] text-[#687082]">
+                      <label className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.05em] text-[var(--text-muted)]">
                         <Terminal className="w-3 h-3" />
                         <span>Connect Command</span>
                       </label>
                       <button
                         type="button"
                         onClick={() => void handleCopy("cmd", runnerConnectCommand)}
-                        className="inline-flex items-center gap-1 text-[11px] text-[#3B82F6] hover:text-[#60A5FA] font-medium"
+                        className="inline-flex items-center gap-1 text-[11px] text-[var(--state-accent-text)] hover:text-[var(--state-accent-text)] font-medium"
                       >
                         {copiedField === "cmd" ? (
                           <>
-                            <Check className="w-3 h-3 text-[#22C55E]" />
-                            <span className="text-[#22C55E]">Copied</span>
+                            <Check className="w-3 h-3 text-[var(--state-ok)]" />
+                            <span className="text-[var(--state-ok)]">Copied</span>
                           </>
                         ) : (
                           <>
@@ -552,12 +553,12 @@ export const RunnerWorkspaceModal: React.FC = () => {
                         )}
                       </button>
                     </div>
-                    <pre className="rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2.5 font-mono text-[11px] text-[#93C5FD] whitespace-pre-wrap break-all select-all">
+                    <pre className="rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2.5 font-mono text-[11px] text-[var(--state-accent-text)] whitespace-pre-wrap break-all select-all">
                       {runnerConnectCommand}
                     </pre>
                   </div>
 
-                  <div className="pt-2 flex items-center justify-between gap-2 border-t border-white/[0.065]">
+                  <div className="pt-2 flex items-center justify-between gap-2 border-t border-[var(--border-hairline)]">
                     <button
                       type="button"
                       onClick={() => {
@@ -565,14 +566,14 @@ export const RunnerWorkspaceModal: React.FC = () => {
                         setCreatedRunner(null);
                         setActiveTab("workspace");
                       }}
-                      className="px-3.5 py-2 rounded-lg bg-[#161921] hover:bg-[#1C202A] border border-white/[0.09] text-[12px] font-medium text-[#E8EAEF] transition-colors"
+                      className="px-3.5 py-2 rounded-lg bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[12px] font-medium text-[var(--text-primary)] transition-colors"
                     >
                       Bind a Space with this Runner →
                     </button>
                     <button
                       type="button"
                       onClick={() => setRunnerModalOpen(false)}
-                      className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] text-white text-[12.5px] font-medium transition-colors"
+                      className="px-4 py-2 rounded-lg bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] text-white text-[12.5px] font-medium transition-colors"
                     >
                       Done
                     </button>
@@ -581,7 +582,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
               ) : (
                 <form onSubmit={handleCreateRunner} className="space-y-4">
                   <div className="space-y-1.5">
-                    <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                    <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                       Runner Name
                     </label>
                     <input
@@ -590,12 +591,12 @@ export const RunnerWorkspaceModal: React.FC = () => {
                       value={runnerName}
                       onChange={(e) => setRunnerName(e.target.value)}
                       placeholder="dev-workstation"
-                      className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                      className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                     />
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                    <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                       Runtime Mode
                     </label>
                     <div className="grid grid-cols-3 gap-2">
@@ -610,21 +611,21 @@ export const RunnerWorkspaceModal: React.FC = () => {
                             onClick={() => setRunnerMode(m.value)}
                             className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
                               selected
-                                ? "bg-[#3B82F6]/12 border-[#3B82F6]/45 text-[#E8EAEF]"
+                                ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--text-primary)]"
                                 : disabled
-                                  ? "bg-[#0B0D11]/50 border-white/[0.04] text-[#4B5263] cursor-not-allowed"
-                                  : "bg-[#0B0D11] border-white/[0.075] text-[#9AA2B1] hover:border-white/[0.14]"
+                                  ? "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-faint)] cursor-not-allowed"
+                                  : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
                               <span className="text-[12px] font-medium">{m.label}</span>
                               {disabled && (
-                                <span className="text-[9px] uppercase font-mono text-[#687082]">
+                                <span className="text-[9px] uppercase font-mono text-[var(--text-muted)]">
                                   Admin
                                 </span>
                               )}
                             </div>
-                            <div className="text-[10.5px] text-[#687082] mt-0.5">{m.desc}</div>
+                            <div className="text-[10.5px] text-[var(--text-muted)] mt-0.5">{m.desc}</div>
                           </button>
                         );
                       })}
@@ -632,7 +633,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   </div>
 
                   <div className="space-y-2 pt-1">
-                    <label className="flex items-start gap-2.5 rounded-lg bg-[#0B0D11] border border-white/[0.065] px-3 py-2.5 cursor-pointer hover:border-white/[0.12] transition-colors">
+                    <label className="flex items-start gap-2.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-3 py-2.5 cursor-pointer hover:border-[var(--border-subtle)] transition-colors">
                       <input
                         type="checkbox"
                         checked={networkIsolated}
@@ -640,16 +641,16 @@ export const RunnerWorkspaceModal: React.FC = () => {
                         className="mt-0.5 accent-[#3B82F6]"
                       />
                       <div>
-                        <div className="text-[12px] font-medium text-[#E8EAEF]">
+                        <div className="text-[12px] font-medium text-[var(--text-primary)]">
                           Network Isolated
                         </div>
-                        <div className="text-[11px] text-[#687082]">
+                        <div className="text-[11px] text-[var(--text-muted)]">
                           Mark runner as restricted from direct outbound internet access.
                         </div>
                       </div>
                     </label>
 
-                    <label className="flex items-start gap-2.5 rounded-lg bg-[#0B0D11] border border-white/[0.065] px-3 py-2.5 cursor-pointer hover:border-white/[0.12] transition-colors">
+                    <label className="flex items-start gap-2.5 rounded-lg bg-[var(--bg-inset)] border border-[var(--border-hairline)] px-3 py-2.5 cursor-pointer hover:border-[var(--border-subtle)] transition-colors">
                       <input
                         type="checkbox"
                         checked={sandboxIsolated}
@@ -657,28 +658,28 @@ export const RunnerWorkspaceModal: React.FC = () => {
                         className="mt-0.5 accent-[#3B82F6]"
                       />
                       <div>
-                        <div className="text-[12px] font-medium text-[#E8EAEF]">
+                        <div className="text-[12px] font-medium text-[var(--text-primary)]">
                           Sandbox Isolated
                         </div>
-                        <div className="text-[11px] text-[#687082]">
+                        <div className="text-[11px] text-[var(--text-muted)]">
                           Run workspace tool execution inside OS/container sandbox boundaries.
                         </div>
                       </div>
                     </label>
                   </div>
 
-                  <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.065]">
+                  <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
                     <button
                       type="button"
                       onClick={() => setRunnerModalOpen(false)}
-                      className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-[#9AA2B1] hover:text-[#E8EAEF] hover:bg-white/[0.05] transition-colors"
+                      className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
+                      className="px-4 py-2 rounded-lg bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
                     >
                       {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       <span>Register Runner</span>
@@ -693,7 +694,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
           {activeTab === "thread" && (
             <form onSubmit={handleCreateThread} className="space-y-4">
               <div className="space-y-1.5">
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                   Agent Task Title
                 </label>
                 <input
@@ -702,18 +703,18 @@ export const RunnerWorkspaceModal: React.FC = () => {
                   value={threadTitle}
                   onChange={(e) => setThreadTitle(e.target.value)}
                   placeholder="Refactor auth middleware"
-                  className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60"
+                  className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)]"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1]">Space</label>
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">Space</label>
                   {workspaces.length === 0 ? (
                     <button
                       type="button"
                       onClick={() => setActiveTab("workspace")}
-                      className="w-full rounded-lg bg-[#0B0D11] border border-dashed border-white/[0.12] px-3 py-2 text-[12px] text-[#3B82F6] text-left"
+                      className="w-full rounded-lg bg-[var(--bg-inset)] border border-dashed border-[var(--border-subtle)] px-3 py-2 text-[12px] text-[var(--state-accent-text)] text-left"
                     >
                       + Bind a Space first →
                     </button>
@@ -722,10 +723,10 @@ export const RunnerWorkspaceModal: React.FC = () => {
                       required
                       value={threadWorkspaceId}
                       onChange={(e) => setThreadWorkspaceId(e.target.value)}
-                      className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                      className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                     >
                       {workspaces.map((ws) => (
-                        <option key={ws.id} value={ws.id} className="bg-[#0F1116]">
+                        <option key={ws.id} value={ws.id} className="bg-[var(--bg-pane)]">
                           {ws.name} ({ws.default_branch})
                         </option>
                       ))}
@@ -734,21 +735,21 @@ export const RunnerWorkspaceModal: React.FC = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                     Model Tier
                   </label>
                   <select
                     value={threadTierSlug}
                     onChange={(e) => setThreadTierSlug(e.target.value)}
-                    className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] focus:outline-none focus:border-[#3B82F6]/60"
+                    className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] focus:outline-none focus:border-[var(--state-accent-border)]"
                   >
                     {(me?.tiers ?? []).map((tier) => (
-                      <option key={tier.slug} value={tier.slug} className="bg-[#0F1116]">
+                      <option key={tier.slug} value={tier.slug} className="bg-[var(--bg-pane)]">
                         {tier.display_name} · {tier.default_model}
                       </option>
                     ))}
                     {(!me?.tiers || me.tiers.length === 0) && (
-                      <option value="standard" className="bg-[#0F1116]">
+                      <option value="standard" className="bg-[var(--bg-pane)]">
                         Standard Tier
                       </option>
                     )}
@@ -758,7 +759,7 @@ export const RunnerWorkspaceModal: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
+                  <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
                     Workspace Mode
                   </label>
                   <div className="grid grid-cols-2 gap-1.5">
@@ -767,33 +768,33 @@ export const RunnerWorkspaceModal: React.FC = () => {
                       onClick={() => setThreadMode("worktree")}
                       className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
                         threadMode === "worktree"
-                          ? "bg-[#3B82F6]/12 border-[#3B82F6]/45 text-[#E8EAEF]"
-                          : "bg-[#0B0D11] border-white/[0.075] text-[#9AA2B1] hover:border-white/[0.14]"
+                          ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--text-primary)]"
+                          : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                       }`}
                     >
                       <div className="text-[11.5px] font-medium">Worktree</div>
-                      <div className="text-[10px] text-[#687082]">Isolated branch</div>
+                      <div className="text-[10px] text-[var(--text-muted)]">Isolated branch</div>
                     </button>
                     <button
                       type="button"
                       onClick={() => setThreadMode("shared")}
                       className={`rounded-lg border px-2.5 py-2 text-left transition-colors ${
                         threadMode === "shared"
-                          ? "bg-[#3B82F6]/12 border-[#3B82F6]/45 text-[#E8EAEF]"
-                          : "bg-[#0B0D11] border-white/[0.075] text-[#9AA2B1] hover:border-white/[0.14]"
+                          ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--text-primary)]"
+                          : "bg-[var(--bg-inset)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:border-[var(--border-strong)]"
                       }`}
                     >
                       <div className="text-[11.5px] font-medium">Shared</div>
-                      <div className="text-[10px] text-[#687082]">Direct repo root</div>
+                      <div className="text-[10px] text-[var(--text-muted)]">Direct repo root</div>
                     </button>
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="flex items-center gap-1 text-[11.5px] font-medium text-[#9AA2B1]">
-                    <GitBranch className="w-3 h-3 text-[#687082]" />
+                  <label className="flex items-center gap-1 text-[11.5px] font-medium text-[var(--text-secondary)]">
+                    <GitBranch className="w-3 h-3 text-[var(--text-muted)]" />
                     <span>Branch Name</span>
-                    <span className="text-[#4B5263] font-normal">(optional)</span>
+                    <span className="text-[var(--text-faint)] font-normal">(optional)</span>
                   </label>
                   <input
                     type="text"
@@ -802,36 +803,36 @@ export const RunnerWorkspaceModal: React.FC = () => {
                     value={threadBranch}
                     onChange={(e) => setThreadBranch(e.target.value)}
                     placeholder={threadMode === "worktree" ? "feat/auth-refactor" : "Uses current HEAD"}
-                    className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 font-mono text-[12px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60 disabled:opacity-45"
+                    className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 font-mono text-[12px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)] disabled:opacity-45"
                   />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="block text-[11.5px] font-medium text-[#9AA2B1]">
-                  Initial Prompt <span className="text-[#4B5263] font-normal">(optional)</span>
+                <label className="block text-[11.5px] font-medium text-[var(--text-secondary)]">
+                  Initial Prompt <span className="text-[var(--text-faint)] font-normal">(optional)</span>
                 </label>
                 <textarea
                   rows={3}
                   value={threadPrompt}
                   onChange={(e) => setThreadPrompt(e.target.value)}
                   placeholder="Optional: give this agent an opening task to start running right away..."
-                  className="w-full rounded-lg bg-[#0B0D11] border border-white/[0.08] px-3 py-2 text-[12.5px] text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none focus:border-[#3B82F6]/60 resize-none"
+                  className="w-full rounded-lg bg-[var(--bg-inset)] border border-[var(--border-subtle)] px-3 py-2 text-[12.5px] text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none focus:border-[var(--state-accent-border)] resize-none"
                 />
               </div>
 
-              <div className="pt-2 flex items-center justify-end gap-2 border-t border-white/[0.065]">
+              <div className="pt-2 flex items-center justify-end gap-2 border-t border-[var(--border-hairline)]">
                 <button
                   type="button"
                   onClick={() => setRunnerModalOpen(false)}
-                  className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-[#9AA2B1] hover:text-[#E8EAEF] hover:bg-white/[0.05] transition-colors"
+                  className="px-3.5 py-2 rounded-lg text-[12px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || workspaces.length === 0}
-                  className="px-4 py-2 rounded-lg bg-[#3B82F6] hover:bg-[#2563EB] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
+                  className="px-4 py-2 rounded-lg bg-[var(--accent-cobalt)] hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-45 disabled:cursor-not-allowed text-white text-[12.5px] font-medium flex items-center gap-1.5 transition-colors"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{threadPrompt.trim() ? "Spawn & Run" : "Create Worktree Agent"}</span>

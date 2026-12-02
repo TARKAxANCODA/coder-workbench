@@ -106,11 +106,11 @@ export const ResizeHandle: React.FC<ResizeHandleProps> = ({
         className={`pointer-events-none absolute transition-colors duration-100 ${
           isVertical
             ? isDragging
-              ? "inset-y-0 left-[-0.5px] w-[2px] bg-[#3B82F6]"
-              : "inset-y-0 left-0 w-px bg-white/[0.065] group-hover:left-[-0.5px] group-hover:w-[2px] group-hover:bg-[#3B82F6]"
+              ? "inset-y-0 left-[-0.5px] w-[2px] bg-[var(--accent-cobalt)]"
+              : "inset-y-0 left-0 w-px bg-[var(--border-hairline)] group-hover:left-[-0.5px] group-hover:w-[2px] group-hover:bg-[var(--accent-cobalt)]"
             : isDragging
-              ? "inset-x-0 top-[-0.5px] h-[2px] bg-[#3B82F6]"
-              : "inset-x-0 top-0 h-px bg-white/[0.065] group-hover:top-[-0.5px] group-hover:h-[2px] group-hover:bg-[#3B82F6]"
+              ? "inset-x-0 top-[-0.5px] h-[2px] bg-[var(--accent-cobalt)]"
+              : "inset-x-0 top-0 h-px bg-[var(--border-hairline)] group-hover:top-[-0.5px] group-hover:h-[2px] group-hover:bg-[var(--accent-cobalt)]"
         }`}
       />
     </div>

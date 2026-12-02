@@ -35,6 +35,9 @@ const STORAGE_SERVER_URL = "workbench.serverUrl";
 const STORAGE_TOKEN = "workbench.token";
 const STORAGE_CHIME = "workbench.chimeEnabled";
 const STORAGE_LINUX_WEBRTC = "workbench.linuxDesktopUrl";
+const STORAGE_THEME = "workbench.theme";
+
+export type WorkbenchTheme = "light" | "dark";
 
 export interface ToastMessage {
   id: string;
@@ -108,6 +111,9 @@ interface WorkbenchContextValue {
   inspectThread: (threadId: string, view?: PrimaryView) => void;
 
   // Layout & Flow-State UX
+  theme: WorkbenchTheme;
+  setTheme: (t: WorkbenchTheme) => void;
+  toggleTheme: () => void;
   focusMode: boolean;
   toggleFocusMode: () => void;
   chimeEnabled: boolean;
@@ -230,6 +236,9 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [selectedDiffPath, setSelectedDiffPath] = useState<string | null>(null);
   const [selectedPreviewPort, setSelectedPreviewPort] = useState<number | null>(null);
 
+  const [theme, setThemeState] = useState<WorkbenchTheme>(() =>
+    readStorage(STORAGE_THEME, "light") === "dark" ? "dark" : "light",
+  );
   const [focusMode, setFocusMode] = useState(false);
   const [chimeEnabled, setChimeEnabled] = useState<boolean>(
     () => readStorage(STORAGE_CHIME, "false") === "true",
@@ -548,7 +557,23 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const stop = connectSSE({
       url: `${api.baseUrl}/v1/events/workspace-state`,
       token: api.token,
-      onOpen: () => setSseConnected(true),
+      onOpen: () => {
+        setSseConnected(true);
+        // Re-sync live runner & workspace status whenever SSE (re)connects after a server restart.
+        void api
+          .listRunners()
+          .then((list) => {
+            setRunners(list);
+            const statusById = new Map(list.map((r) => [r.id, r.status]));
+            setWorkspaces((prev) =>
+              prev.map((w) => ({
+                ...w,
+                runner_status: statusById.get(w.runner_id) ?? w.runner_status,
+              })),
+            );
+          })
+          .catch(() => {});
+      },
       onError: () => setSseConnected(false),
       onMessage: (msg) => {
         if (msg.event === "snapshot") {
@@ -556,6 +581,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             const snap = JSON.parse(msg.data) as {
               threads?: Thread[] | null;
               swarms?: Swarm[] | null;
+              runners?: Runner[] | null;
             };
             if (Array.isArray(snap.threads)) {
               const sorted = [...snap.threads].sort(
@@ -568,6 +594,16 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             }
             if (Array.isArray(snap.swarms)) {
               setSwarms(snap.swarms);
+            }
+            if (Array.isArray(snap.runners)) {
+              setRunners(snap.runners);
+              const statusById = new Map(snap.runners.map((r) => [r.id, r.status]));
+              setWorkspaces((prev) =>
+                prev.map((w) => ({
+                  ...w,
+                  runner_status: statusById.get(w.runner_id) ?? w.runner_status,
+                })),
+              );
             }
           } catch {
             // Ignore malformed frame
@@ -1025,6 +1061,20 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     [api, pushToast],
   );
 
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", theme === "dark");
+    }
+    writeStorage(STORAGE_THEME, theme);
+  }, [theme]);
+
+  const setTheme = useCallback((next: WorkbenchTheme) => {
+    setThemeState(next);
+  }, []);
+  const toggleTheme = useCallback(() => {
+    setThemeState((v) => (v === "dark" ? "light" : "dark"));
+  }, []);
+
   const toggleFocusMode = useCallback(() => setFocusMode((v) => !v), []);
   const toggleChime = useCallback(() => {
     setChimeEnabled((v) => {
@@ -1171,6 +1221,9 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       openFileInDiffs,
       openPortInPreview,
       inspectThread,
+      theme,
+      setTheme,
+      toggleTheme,
       focusMode,
       toggleFocusMode,
       chimeEnabled,
@@ -1254,6 +1307,9 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       openFileInDiffs,
       openPortInPreview,
       inspectThread,
+      theme,
+      setTheme,
+      toggleTheme,
       focusMode,
       toggleFocusMode,
       chimeEnabled,

@@ -14,6 +14,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
+import { getPreferredDefaultTier } from "../../lib/format";
 import type { StartRunResult, Thread, UpNextItem } from "../../lib/types";
 import { useWorkbench } from "../../state/store";
 import type { OptimisticUserMessage } from "./EventTimeline";
@@ -94,8 +95,8 @@ const UpNextRow: React.FC<UpNextRowProps> = ({
   };
 
   return (
-    <div className="group flex items-center gap-1.5 rounded-md border border-white/[0.065] bg-[#161921] px-2 py-1.5 text-xs transition-colors hover:border-white/[0.11]">
-      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[#0B0D11] font-mono text-[10px] tabular-nums text-[#9AA2B1]">
+    <div className="group flex items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2 py-1.5 text-xs transition-colors hover:border-[var(--border-subtle)]">
+      <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-[var(--bg-inset)] font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
         {index + 1}
       </span>
 
@@ -117,14 +118,14 @@ const UpNextRow: React.FC<UpNextRowProps> = ({
               }
             }}
             autoFocus
-            className="w-full rounded border border-[#3B82F6]/60 bg-[#0B0D11] px-1.5 py-0.5 text-xs text-[#E8EAEF] focus:outline-none"
+            className="w-full rounded border border-[var(--state-accent-border)] bg-[var(--bg-inset)] px-1.5 py-0.5 text-xs text-[var(--text-primary)] focus:outline-none"
           />
         ) : (
           <button
             type="button"
             onClick={() => setEditing(true)}
             title="Click to edit queued prompt"
-            className="block w-full truncate text-left text-xs text-[#E8EAEF] hover:text-white"
+            className="block w-full truncate text-left text-xs text-[var(--text-primary)] hover:text-white"
           >
             {item.prompt}
           </button>
@@ -137,7 +138,7 @@ const UpNextRow: React.FC<UpNextRowProps> = ({
           onClick={onMoveUp}
           disabled={index === 0}
           title="Move up"
-          className="rounded p-1 text-[#687082] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF] disabled:cursor-not-allowed disabled:opacity-30"
+          className="rounded p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-30"
         >
           <ChevronUp className="h-3 w-3" />
         </button>
@@ -146,7 +147,7 @@ const UpNextRow: React.FC<UpNextRowProps> = ({
           onClick={onMoveDown}
           disabled={index === total - 1}
           title="Move down"
-          className="rounded p-1 text-[#687082] transition-colors hover:bg-white/[0.06] hover:text-[#E8EAEF] disabled:cursor-not-allowed disabled:opacity-30"
+          className="rounded p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-30"
         >
           <ChevronDown className="h-3 w-3" />
         </button>
@@ -155,7 +156,7 @@ const UpNextRow: React.FC<UpNextRowProps> = ({
           type="button"
           onClick={onSteerNow}
           title="Steer agent immediately with this prompt"
-          className="ml-0.5 inline-flex items-center gap-1 rounded border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-1.5 py-0.5 text-[10.5px] font-medium text-[#60A5FA] transition-colors hover:bg-[#3B82F6]/22 hover:text-[#93C5FD]"
+          className="ml-0.5 inline-flex items-center gap-1 rounded border border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-1.5 py-0.5 text-[10.5px] font-medium text-[var(--state-accent-text)] transition-colors hover:bg-[var(--state-accent-bg)] hover:text-[var(--state-accent-text)]"
         >
           <Zap className="h-2.5 w-2.5" />
           <span>Steer Now</span>
@@ -165,7 +166,7 @@ const UpNextRow: React.FC<UpNextRowProps> = ({
           type="button"
           onClick={onRemove}
           title="Remove from queue"
-          className="ml-0.5 rounded p-1 text-[#687082] transition-colors hover:bg-red-500/10 hover:text-red-400"
+          className="ml-0.5 rounded p-1 text-[var(--text-muted)] transition-colors hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)]"
         >
           <X className="h-3 w-3" />
         </button>
@@ -199,10 +200,17 @@ export const Composer: React.FC<ComposerProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
-  const tiers = useMemo(() => me?.tiers ?? [], [me?.tiers]);
+  const tiers = useMemo(() => {
+    const raw = me?.tiers ?? [];
+    const rank = (slug: string) =>
+      slug === "standard" ? 0 : slug === "economy" ? 1 : slug === "premium" ? 2 : 3;
+    return [...raw].sort((a, b) => rank(a.slug) - rank(b.slug) || a.slug.localeCompare(b.slug));
+  }, [me?.tiers]);
+
+  const preferredDefaultTier = useMemo(() => getPreferredDefaultTier(tiers), [tiers]);
 
   const [selectedTierSlug, setSelectedTierSlug] = useState<string>(
-    () => thread.selected_tier_slug || tiers[0]?.slug || "standard",
+    () => thread.selected_tier_slug || preferredDefaultTier?.slug || "standard",
   );
   const [selectedModel, setSelectedModel] = useState<string>(() => thread.selected_model || "");
 
@@ -214,16 +222,16 @@ export const Composer: React.FC<ComposerProps> = ({
   useEffect(() => {
     const nextTier =
       thread.selected_tier_slug ||
-      tiers[0]?.slug ||
+      preferredDefaultTier?.slug ||
       "standard";
     setSelectedTierSlug(nextTier);
     setSelectedModel(thread.selected_model || "");
     setUploads([]);
-  }, [thread.id, thread.selected_tier_slug, thread.selected_model, tiers]);
+  }, [thread.id, thread.selected_tier_slug, thread.selected_model, preferredDefaultTier]);
 
   const activeTierObj = useMemo(
-    () => tiers.find((t) => t.slug === selectedTierSlug) ?? tiers[0] ?? null,
-    [tiers, selectedTierSlug],
+    () => tiers.find((t) => t.slug === selectedTierSlug) ?? preferredDefaultTier ?? null,
+    [tiers, selectedTierSlug, preferredDefaultTier],
   );
 
   const allowedModels = useMemo(
@@ -470,24 +478,24 @@ export const Composer: React.FC<ComposerProps> = ({
       onDragLeave={handleDragLeave}
       onDragOver={handleDragOver}
       onDrop={handleDrop}
-      className="relative shrink-0 border-t border-white/[0.065] bg-[#0F1116] p-2.5"
+      className="relative shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] p-2.5"
     >
       {/* Drag-and-drop overlay */}
       {isDragging && (
-        <div className="pointer-events-none absolute inset-1.5 z-20 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[#3B82F6] bg-[#0B0D11]/92 text-xs font-medium text-[#93C5FD]">
-          <Upload className="h-4 w-4 text-[#3B82F6]" />
+        <div className="pointer-events-none absolute inset-1.5 z-20 flex flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-[var(--accent-cobalt)] bg-[var(--bg-inset)] text-xs font-medium text-[var(--state-accent-text)]">
+          <Upload className="h-4 w-4 text-[var(--state-accent-text)]" />
           <span>Drop files or screenshots to upload (≤ 4 MiB)</span>
         </div>
       )}
 
       {/* Hard budget cap callout */}
       {thread.state === "budget_blocked" && (
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-red-500/35 bg-red-500/[0.08] px-2.5 py-2 text-xs">
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2.5 py-2 text-xs">
           <div className="flex min-w-0 items-start gap-2">
-            <AlertOctagon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
+            <AlertOctagon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--state-err)]" />
             <div className="min-w-0">
-              <div className="font-medium text-red-200">Hard budget cap reached</div>
-              <div className="text-[11px] text-red-200/75">
+              <div className="font-medium text-[var(--state-err-text)]">Hard budget cap reached</div>
+              <div className="text-[11px] text-[var(--state-err-text)]">
                 Further runs on this tier are blocked. Switch to a lower-cost tier or adjust budget limits.
               </div>
             </div>
@@ -496,7 +504,7 @@ export const Composer: React.FC<ComposerProps> = ({
             <button
               type="button"
               onClick={() => handleTierChange(economyTier.slug)}
-              className="shrink-0 rounded border border-amber-500/35 bg-amber-500/15 px-2 py-1 text-[11px] font-medium text-amber-200 transition-colors hover:bg-amber-500/25"
+              className="shrink-0 rounded border border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] px-2 py-1 text-[11px] font-medium text-[var(--state-warn-text)] transition-colors hover:bg-[var(--state-warn-bg)]"
             >
               Switch to {economyTier.display_name}
             </button>
@@ -506,16 +514,16 @@ export const Composer: React.FC<ComposerProps> = ({
 
       {/* Editable "Up Next" Queue Panel */}
       {upNextQueue.length > 0 && (
-        <div className="mb-2 rounded-lg border border-white/[0.065] bg-[#0B0D11] p-2">
+        <div className="mb-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-2">
           <div className="mb-1.5 flex items-center justify-between px-0.5">
             <div className="flex items-center gap-1.5">
-              <ListPlus className="h-3.5 w-3.5 text-[#3B82F6]" />
-              <span className="text-[11px] font-medium text-[#E8EAEF]">Up Next</span>
-              <span className="rounded bg-[#161921] px-1.5 py-[1px] font-mono text-[10px] tabular-nums text-[#9AA2B1]">
+              <ListPlus className="h-3.5 w-3.5 text-[var(--state-accent-text)]" />
+              <span className="text-[11px] font-medium text-[var(--text-primary)]">Up Next</span>
+              <span className="rounded bg-[var(--bg-surface)] px-1.5 py-[1px] font-mono text-[10px] tabular-nums text-[var(--text-secondary)]">
                 {upNextQueue.length}
               </span>
             </div>
-            <span className="text-[10.5px] text-[#687082]">
+            <span className="text-[10.5px] text-[var(--text-muted)]">
               Click to edit · auto-runs when idle
             </span>
           </div>
@@ -539,31 +547,31 @@ export const Composer: React.FC<ComposerProps> = ({
       )}
 
       {/* Composer Box — NEVER locked while agent is working */}
-      <div className="rounded-lg border border-white/[0.08] bg-[#0B0D11] transition-colors focus-within:border-[#3B82F6]/55">
+      <div className="studio-card overflow-hidden focus-within:border-[var(--accent-cobalt)]">
         {/* Uploaded file pills */}
         {(uploads.length > 0 || uploadingCount > 0) && (
-          <div className="flex flex-wrap items-center gap-1.5 border-b border-white/[0.06] px-2.5 py-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 border-b border-[var(--border-hairline)] px-2.5 py-1.5">
             {uploads.map((up) => (
               <span
                 key={up.id}
-                className="inline-flex max-w-full items-center gap-1.5 rounded border border-white/[0.08] bg-[#161921] px-2 py-0.5 text-[11px]"
+                className="inline-flex max-w-full items-center gap-1.5 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 text-[11px]"
                 title={up.path}
               >
                 {up.isImage ? (
-                  <ImageIcon className="h-3 w-3 shrink-0 text-[#3B82F6]" />
+                  <ImageIcon className="h-3 w-3 shrink-0 text-[var(--state-accent-text)]" />
                 ) : (
-                  <FileIcon className="h-3 w-3 shrink-0 text-[#9AA2B1]" />
+                  <FileIcon className="h-3 w-3 shrink-0 text-[var(--text-secondary)]" />
                 )}
-                <span className="max-w-[180px] truncate font-mono text-[10.5px] text-[#E8EAEF]">
+                <span className="max-w-[180px] truncate font-mono text-[10.5px] text-[var(--text-primary)]">
                   {up.path}
                 </span>
-                <span className="shrink-0 font-mono text-[10px] tabular-nums text-[#687082]">
+                <span className="shrink-0 font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
                   {formatBytes(up.bytes)}
                 </span>
                 <button
                   type="button"
                   onClick={() => setUploads((prev) => prev.filter((u) => u.id !== up.id))}
-                  className="shrink-0 rounded p-0.5 text-[#687082] hover:text-[#E8EAEF]"
+                  className="shrink-0 rounded p-0.5 text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                   title="Remove attachment"
                 >
                   <X className="h-2.5 w-2.5" />
@@ -572,7 +580,7 @@ export const Composer: React.FC<ComposerProps> = ({
             ))}
 
             {uploadingCount > 0 && (
-              <span className="inline-flex items-center gap-1.5 rounded border border-[#3B82F6]/30 bg-[#3B82F6]/10 px-2 py-0.5 text-[11px] text-[#93C5FD]">
+              <span className="inline-flex items-center gap-1.5 rounded border border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] px-2 py-0.5 text-[11px] text-[var(--state-accent-text)]">
                 <Loader2 className="h-3 w-3 animate-spin" />
                 <span>Uploading {uploadingCount}...</span>
               </span>
@@ -595,7 +603,7 @@ export const Composer: React.FC<ComposerProps> = ({
                 ? "Reply to agent question (Enter)..."
                 : "Instruct the agent... (Enter to send, Shift+Enter for newline)"
           }
-          className="block w-full resize-none bg-transparent px-2.5 pt-2 pb-1.5 text-[13px] leading-relaxed text-[#E8EAEF] placeholder:text-[#4B5263] focus:outline-none"
+          className="block w-full resize-none bg-transparent px-2.5 pt-2 pb-1.5 text-[13px] leading-relaxed text-[var(--text-primary)] placeholder:text-[var(--text-faint)] focus:outline-none"
         />
 
         {/* Hidden file picker */}
@@ -613,14 +621,14 @@ export const Composer: React.FC<ComposerProps> = ({
         />
 
         {/* Bottom control bar */}
-        <div className="flex items-center justify-between gap-1.5 border-t border-white/[0.06] px-2 py-1.5">
+        <div className="flex items-center justify-between gap-1.5 border-t border-[var(--border-hairline)] px-2 py-1.5">
           {/* Left: upload + tier & model selectors */}
           <div className="flex min-w-0 flex-1 items-center gap-1.5">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
               title="Upload file or screenshot to workspace (≤ 4 MiB)"
-              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded border border-white/[0.07] bg-[#161921] text-[#9AA2B1] transition-colors hover:border-white/[0.14] hover:bg-[#1C202A] hover:text-[#E8EAEF]"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)] cursor-pointer"
             >
               <Paperclip className="h-3.5 w-3.5" />
             </button>
@@ -630,37 +638,67 @@ export const Composer: React.FC<ComposerProps> = ({
               aria-label="Model tier"
               value={selectedTierSlug}
               onChange={(e) => handleTierChange(e.target.value)}
-              className="h-6 max-w-[96px] shrink-0 rounded border border-white/[0.07] bg-[#161921] px-1.5 font-mono text-[11px] text-[#E8EAEF] transition-colors hover:border-white/[0.14] focus:border-[#3B82F6] focus:outline-none"
+              className="h-7 max-w-[96px] shrink-0 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--accent-cobalt)] focus:outline-none cursor-pointer"
             >
               {tiers.length > 0 ? (
                 tiers.map((tier) => (
-                  <option key={tier.slug} value={tier.slug} className="bg-[#0F1116] text-[#E8EAEF]">
+                  <option key={tier.slug} value={tier.slug} className="bg-[var(--bg-pane)] text-[var(--text-primary)]">
                     {tier.display_name || tier.slug}
                   </option>
                 ))
               ) : (
-                <option value={selectedTierSlug} className="bg-[#0F1116] text-[#E8EAEF]">
+                <option value={selectedTierSlug} className="bg-[var(--bg-pane)] text-[var(--text-primary)]">
                   {selectedTierSlug}
                 </option>
               )}
             </select>
 
-            {/* Optional specific model dropdown */}
-            {allowedModels.length > 0 && (
+            {/* Cross-tier model selector (shows amazon-ergo & all tier models in 1 click) */}
+            {(tiers.length > 0 || allowedModels.length > 0) && (
               <select
                 aria-label="Specific model"
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
-                className="h-6 min-w-0 flex-1 max-w-[138px] truncate rounded border border-white/[0.07] bg-[#161921] px-1.5 font-mono text-[10.5px] text-[#9AA2B1] transition-colors hover:border-white/[0.14] hover:text-[#E8EAEF] focus:border-[#3B82F6] focus:outline-none"
+                value={selectedModel ? `${selectedTierSlug}::${selectedModel}` : ""}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) {
+                    setSelectedModel("");
+                    return;
+                  }
+                  const sep = val.indexOf("::");
+                  if (sep > 0) {
+                    const nextTier = val.slice(0, sep);
+                    const nextModel = val.slice(sep + 2);
+                    if (nextTier !== selectedTierSlug) {
+                      setSelectedTierSlug(nextTier);
+                    }
+                    setSelectedModel(nextModel);
+                  } else {
+                    setSelectedModel(val);
+                  }
+                }}
+                className="h-7 min-w-0 flex-1 max-w-[152px] truncate rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[10.5px] text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] focus:border-[var(--accent-cobalt)] focus:outline-none cursor-pointer"
                 title={selectedModel || `Default (${activeTierObj?.default_model || "auto"})`}
               >
-                <option value="" className="bg-[#0F1116] text-[#9AA2B1]">
+                <option value="" className="bg-[var(--bg-pane)] text-[var(--text-secondary)]">
                   Auto ({activeTierObj?.default_model || "tier default"})
                 </option>
-                {allowedModels.map((modelId) => (
-                  <option key={modelId} value={modelId} className="bg-[#0F1116] text-[#E8EAEF]">
-                    {modelId}
-                  </option>
+                {tiers.map((tier) => (
+                  <optgroup
+                    key={tier.slug}
+                    label={tier.display_name || tier.slug}
+                    className="bg-[var(--bg-pane)] text-[var(--text-secondary)]"
+                  >
+                    {(tier.allowed_models ?? []).map((modelId) => (
+                      <option
+                        key={`${tier.slug}::${modelId}`}
+                        value={`${tier.slug}::${modelId}`}
+                        className="bg-[var(--bg-pane)] text-[var(--text-primary)]"
+                      >
+                        {modelId}
+                        {modelId === tier.default_model ? " ★" : ""}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
             )}
@@ -674,18 +712,18 @@ export const Composer: React.FC<ComposerProps> = ({
                   type="button"
                   disabled={!hasPayload}
                   onClick={handleQueueUpNext}
-                  className="inline-flex h-6 items-center gap-1 rounded border border-white/[0.09] bg-[#161921] px-2 text-[11px] font-medium text-[#E8EAEF] transition-colors hover:border-white/[0.16] hover:bg-[#1C202A] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="studio-btn inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                   title="Add to Up Next queue (Enter)"
                 >
-                  <ListPlus className="h-3 w-3 text-[#9AA2B1]" />
+                  <ListPlus className="h-3 w-3 text-[var(--text-secondary)]" />
                   <span>Queue</span>
-                  <span className="font-mono text-[10px] text-[#687082]">↵</span>
+                  <span className="font-mono text-[10px] text-[var(--text-muted)]">↵</span>
                 </button>
                 <button
                   type="button"
                   disabled={!hasPayload || isSending}
                   onClick={() => handleSendImmediate("steer")}
-                  className="inline-flex h-6 items-center gap-1 rounded bg-[#3B82F6] px-2 text-[11px] font-medium text-white transition-colors hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
+                  className="studio-btn-cobalt inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                   title="Steer agent mid-flight immediately (⌘↵ / Ctrl+↵)"
                 >
                   {isSending ? (
@@ -702,7 +740,7 @@ export const Composer: React.FC<ComposerProps> = ({
                 type="button"
                 disabled={!hasPayload || isSending}
                 onClick={() => handleSendImmediate("queue")}
-                className="inline-flex h-6 items-center gap-1.5 rounded bg-[#3B82F6] px-2.5 text-[11px] font-medium text-white transition-colors hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-40"
+                className="studio-btn-orange inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[11.5px] disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
                 title="Send prompt (Enter) or Steer (⌘↵)"
               >
                 {isSending ? (
@@ -711,7 +749,7 @@ export const Composer: React.FC<ComposerProps> = ({
                   <Send className="h-3 w-3" />
                 )}
                 <span>Send</span>
-                <CornerDownLeft className="h-2.5 w-2.5 text-white/75" />
+                <CornerDownLeft className="h-2.5 w-2.5 text-white/80" />
               </button>
             )}
           </div>

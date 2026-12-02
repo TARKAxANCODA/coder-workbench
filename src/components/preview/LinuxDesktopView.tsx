@@ -137,13 +137,13 @@ export const LinuxDesktopView: React.FC = () => {
     return (
       <div
         ref={viewerContainerRef}
-        className="flex h-full min-h-0 flex-1 flex-col bg-[#090A0D]"
+        className="flex h-full min-h-0 flex-1 flex-col bg-[var(--bg-canvas)]"
       >
         {/* Viewer Toolbar */}
-        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-white/[0.065] bg-[#0F1116] px-3">
+        <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
           <div className="flex min-w-0 flex-1 items-center gap-2">
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[#22C55E]/30 bg-[#22C55E]/10 px-2 py-0.5 font-mono text-[10.5px] text-[#22C55E]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#22C55E]" />
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--state-ok)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
               WebRTC
             </span>
 
@@ -161,11 +161,11 @@ export const LinuxDesktopView: React.FC = () => {
                   }}
                   placeholder="http://127.0.0.1:8085"
                   autoFocus
-                  className="h-7 min-w-0 flex-1 rounded-md border border-[#3B82F6]/50 bg-[#0B0D11] px-2 font-mono text-[11.5px] text-[#E8EAEF] outline-none placeholder:text-[#4B5263]"
+                  className="h-7 min-w-0 flex-1 rounded-md border border-[var(--state-accent-border)] bg-[var(--bg-inset)] px-2 font-mono text-[11.5px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-faint)]"
                 />
                 <button
                   type="submit"
-                  className="h-7 shrink-0 rounded-md bg-[#3B82F6] px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-[#2563EB]"
+                  className="h-7 shrink-0 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11.5px] font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)]"
                 >
                   Apply
                 </button>
@@ -176,7 +176,7 @@ export const LinuxDesktopView: React.FC = () => {
                     setInputUrl(linuxDesktopUrl);
                     setUrlError(null);
                   }}
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-[#161921] text-[#9AA2B1] hover:text-[#E8EAEF]"
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   title="Cancel"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -185,13 +185,13 @@ export const LinuxDesktopView: React.FC = () => {
             ) : (
               <div className="flex min-w-0 items-center gap-2">
                 <span
-                  className="truncate font-mono text-[11.5px] text-[#CBD5E1]"
+                  className="truncate font-mono text-[11.5px] text-[var(--text-primary)]"
                   title={linuxDesktopUrl}
                 >
                   {linuxDesktopUrl}
                 </span>
                 {!iframeLoaded && (
-                  <span className="shrink-0 font-mono text-[10.5px] text-[#F59E0B]">
+                  <span className="shrink-0 font-mono text-[10.5px] text-[var(--state-warn)]">
                     connecting...
                   </span>
                 )}
@@ -206,7 +206,7 @@ export const LinuxDesktopView: React.FC = () => {
                 setIframeLoaded(false);
                 setReloadNonce((n) => n + 1);
               }}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#9AA2B1] transition-colors hover:border-white/[0.08] hover:bg-[#161921] hover:text-[#E8EAEF]"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
               title="Reload stream"
               aria-label="Reload stream"
             >
@@ -220,17 +220,17 @@ export const LinuxDesktopView: React.FC = () => {
                 setEditingUrl((v) => !v);
                 setUrlError(null);
               }}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-white/[0.08] bg-[#161921] px-2 text-[11.5px] font-medium text-[#E8EAEF] transition-colors hover:bg-[#1C202A]"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-surface-hover)]"
               title="Change endpoint URL"
             >
-              <Pencil className="h-3 w-3 text-[#9AA2B1]" />
+              <Pencil className="h-3 w-3 text-[var(--text-secondary)]" />
               <span className="hidden sm:inline">Change URL</span>
             </button>
 
             <button
               type="button"
               onClick={() => void handleToggleFullscreen()}
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#9AA2B1] transition-colors hover:border-white/[0.08] hover:bg-[#161921] hover:text-[#E8EAEF]"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
               title={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
               aria-label={isFullscreen ? "Exit fullscreen" : "Fullscreen"}
             >
@@ -245,7 +245,7 @@ export const LinuxDesktopView: React.FC = () => {
               href={linuxDesktopUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[#9AA2B1] transition-colors hover:border-white/[0.08] hover:bg-[#161921] hover:text-[#E8EAEF]"
+              className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
               title="Open in new tab"
               aria-label="Open in new tab"
             >
@@ -255,7 +255,7 @@ export const LinuxDesktopView: React.FC = () => {
             <button
               type="button"
               onClick={handleDisconnect}
-              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#EF4444]/30 bg-[#EF4444]/10 px-2 text-[11.5px] font-medium text-[#FCA5A5] transition-colors hover:bg-[#EF4444]/20"
+              className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 text-[11.5px] font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)]"
               title="Disconnect Linux Desktop stream"
             >
               <Unplug className="h-3 w-3" />
@@ -265,20 +265,20 @@ export const LinuxDesktopView: React.FC = () => {
         </div>
 
         {urlError && (
-          <div className="border-b border-[#EF4444]/25 bg-[#EF4444]/10 px-3 py-1.5 font-mono text-[11px] text-[#FCA5A5]">
+          <div className="border-b border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-3 py-1.5 font-mono text-[11px] text-[var(--state-err-text)]">
             {urlError}
           </div>
         )}
 
         {/* Live WebRTC Iframe */}
-        <div className="relative min-h-0 flex-1 bg-[#090A0D]">
+        <div className="relative min-h-0 flex-1 bg-[var(--bg-canvas)]">
           <iframe
             key={`${linuxDesktopUrl}_${reloadNonce}`}
             src={linuxDesktopUrl}
             title="Linux Desktop WebRTC Stream"
             onLoad={() => setIframeLoaded(true)}
             allow="autoplay; clipboard-read; clipboard-write; fullscreen; microphone; camera"
-            className="h-full w-full border-0 bg-[#090A0D]"
+            className="h-full w-full border-0 bg-[var(--bg-canvas)]"
           />
         </div>
       </div>
@@ -287,41 +287,41 @@ export const LinuxDesktopView: React.FC = () => {
 
   // Honest, zero-hype obsidian setup card when unconfigured
   return (
-    <div className="flex h-full min-h-0 flex-1 items-center justify-center overflow-y-auto bg-[#090A0D] p-6">
-      <div className="w-full max-w-2xl rounded-lg border border-white/[0.065] bg-[#0F1116]">
+    <div className="flex h-full min-h-0 flex-1 items-center justify-center overflow-y-auto bg-[var(--bg-canvas)] p-6">
+      <div className="w-full max-w-2xl rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/[0.065] px-5 py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[var(--border-hairline)] px-5 py-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-white/[0.08] bg-[#161921] text-[#3B82F6]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--state-accent-text)]">
               <Monitor className="h-4 w-4" />
             </div>
             <div>
-              <h2 className="text-[14px] font-semibold tracking-tight text-[#E8EAEF]">
+              <h2 className="text-[14px] font-semibold tracking-tight text-[var(--text-primary)]">
                 Linux Desktop Preview
               </h2>
-              <p className="mt-0.5 text-[12px] text-[#9AA2B1]">
+              <p className="mt-0.5 text-[12px] text-[var(--text-secondary)]">
                 Attach a Selkies-GStreamer or Neko WebRTC container alongside{" "}
-                <span className="font-mono text-[#CBD5E1]">workspace-runner</span> to inspect GUI
+                <span className="font-mono text-[var(--text-primary)]">workspace-runner</span> to inspect GUI
                 apps, desktop Electron builds, or visual browser runs.
               </p>
             </div>
           </div>
-          <span className="shrink-0 rounded border border-white/[0.09] bg-[#161921] px-2 py-0.5 font-mono text-[10.5px] text-[#9AA2B1]">
+          <span className="shrink-0 rounded border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
             WebRTC Seam
           </span>
         </div>
 
         {/* Connect Endpoint Form */}
-        <form onSubmit={handleConnect} className="border-b border-white/[0.065] px-5 py-4">
+        <form onSubmit={handleConnect} className="border-b border-[var(--border-hairline)] px-5 py-4">
           <label
             htmlFor="linux-webrtc-url"
-            className="block text-[11.5px] font-medium text-[#CBD5E1]"
+            className="block text-[11.5px] font-medium text-[var(--text-primary)]"
           >
             WebRTC Container Endpoint URL
           </label>
           <div className="mt-2 flex items-center gap-2">
             <div className="relative flex flex-1 items-center">
-              <Link2 className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#687082]" />
+              <Link2 className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[var(--text-muted)]" />
               <input
                 id="linux-webrtc-url"
                 type="text"
@@ -331,20 +331,20 @@ export const LinuxDesktopView: React.FC = () => {
                   if (urlError) setUrlError(null);
                 }}
                 placeholder={dockerSnippets[preset].portHint}
-                className="h-8 w-full rounded-md border border-white/[0.08] bg-[#0B0D11] pl-8 pr-3 font-mono text-[12px] text-[#E8EAEF] outline-none transition-colors focus:border-[#3B82F6]/60 placeholder:text-[#4B5263]"
+                className="h-8 w-full rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] pl-8 pr-3 font-mono text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
               />
             </div>
             <button
               type="submit"
-              className="h-8 shrink-0 rounded-md bg-[#3B82F6] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[#2563EB]"
+              className="h-8 shrink-0 rounded-md bg-[var(--accent-cobalt)] px-3.5 text-[12px] font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)]"
             >
               Connect Stream
             </button>
           </div>
           {urlError && (
-            <p className="mt-1.5 font-mono text-[11px] text-[#EF4444]">{urlError}</p>
+            <p className="mt-1.5 font-mono text-[11px] text-[var(--state-err)]">{urlError}</p>
           )}
-          <p className="mt-2 text-[11px] text-[#687082]">
+          <p className="mt-2 text-[11px] text-[var(--text-muted)]">
             Saved locally in browser storage. Works with any WebRTC viewer serving over HTTP/HTTPS
             (or exposed through a local tunnel).
           </p>
@@ -353,12 +353,12 @@ export const LinuxDesktopView: React.FC = () => {
         {/* Copyable Docker Setup Snippet */}
         <div className="px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#CBD5E1]">
-              <Terminal className="h-3.5 w-3.5 text-[#687082]" />
+            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[var(--text-primary)]">
+              <Terminal className="h-3.5 w-3.5 text-[var(--text-muted)]" />
               <span>Quick Container Launch</span>
             </div>
 
-            <div className="flex items-center rounded-md border border-white/[0.065] bg-[#0B0D11] p-0.5">
+            <div className="flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
               {(["selkies", "neko"] as const).map((key) => (
                 <button
                   key={key}
@@ -366,8 +366,8 @@ export const LinuxDesktopView: React.FC = () => {
                   onClick={() => setPreset(key)}
                   className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     preset === key
-                      ? "bg-[#161921] text-[#E8EAEF]"
-                      : "text-[#687082] hover:text-[#9AA2B1]"
+                      ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                      : "text-[var(--text-muted)] hover:text-[var(--text-secondary)]"
                   }`}
                 >
                   {dockerSnippets[key].label}
@@ -376,20 +376,20 @@ export const LinuxDesktopView: React.FC = () => {
             </div>
           </div>
 
-          <div className="mt-2.5 overflow-hidden rounded-md border border-white/[0.065] bg-[#0B0D11]">
-            <div className="flex items-center justify-between border-b border-white/[0.065] px-3 py-1.5">
-              <span className="font-mono text-[10.5px] text-[#687082]">
+          <div className="mt-2.5 overflow-hidden rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)]">
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-3 py-1.5">
+              <span className="font-mono text-[10.5px] text-[var(--text-muted)]">
                 Mounts {activeWorkspace ? activeWorkspace.name : "workspace"} &rarr; /workspace
               </span>
               <button
                 type="button"
                 onClick={() => void handleCopySnippet()}
-                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[#9AA2B1] transition-colors hover:bg-[#161921] hover:text-[#E8EAEF]"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)]"
               >
                 {copiedPreset ? (
                   <>
-                    <Check className="h-3 w-3 text-[#22C55E]" />
-                    <span className="text-[#22C55E]">Copied</span>
+                    <Check className="h-3 w-3 text-[var(--state-ok)]" />
+                    <span className="text-[var(--state-ok)]">Copied</span>
                   </>
                 ) : (
                   <>
@@ -399,7 +399,7 @@ export const LinuxDesktopView: React.FC = () => {
                 )}
               </button>
             </div>
-            <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[11px] leading-relaxed text-[#CBD5E1]">
+            <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[11px] leading-relaxed text-[var(--text-primary)]">
               {dockerSnippets[preset].command}
             </pre>
           </div>

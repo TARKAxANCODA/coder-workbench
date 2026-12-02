@@ -12,10 +12,12 @@ import {
   Info,
   LogOut,
   MessageSquare,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
   Settings,
+  Sun,
   Terminal,
   Volume2,
   VolumeX,
@@ -46,10 +48,10 @@ function getInitials(name?: string | null): string {
 }
 
 function getAttentionDotClass(items: AttentionItem[]): string {
-  if (items.some((i) => i.kind === "approval")) return "bg-[#F59E0B] animate-pulse-dot";
-  if (items.some((i) => i.kind === "question")) return "bg-[#818CF8]";
-  if (items.length > 0) return "bg-[#22C55E]";
-  return "bg-[#4B5263]";
+  if (items.some((i) => i.kind === "approval")) return "bg-[var(--state-warn)] animate-pulse-dot";
+  if (items.some((i) => i.kind === "question")) return "bg-[var(--state-info)]";
+  if (items.length > 0) return "bg-[var(--state-ok)]";
+  return "bg-[var(--text-faint)]";
 }
 
 function getAttentionKindMeta(kind: AttentionItem["kind"]): {
@@ -61,20 +63,20 @@ function getAttentionKindMeta(kind: AttentionItem["kind"]): {
     case "approval":
       return {
         label: "Approval",
-        dot: "bg-[#F59E0B]",
-        pill: "bg-[#F59E0B]/12 text-[#FCD34D] border-[#F59E0B]/30",
+        dot: "bg-[var(--state-warn)]",
+        pill: "bg-[var(--state-warn-bg)] text-[var(--state-warn-text)] border-[var(--state-warn-border)]",
       };
     case "question":
       return {
         label: "Input",
-        dot: "bg-[#818CF8]",
-        pill: "bg-[#818CF8]/12 text-[#C7D2FE] border-[#818CF8]/30",
+        dot: "bg-[var(--state-info)]",
+        pill: "bg-[var(--state-info-bg)] text-[var(--state-info-text)] border-[var(--state-info-border)]",
       };
     default:
       return {
         label: "Ready",
-        dot: "bg-[#22C55E]",
-        pill: "bg-[#22C55E]/12 text-[#86EFAC] border-[#22C55E]/30",
+        dot: "bg-[var(--state-ok)]",
+        pill: "bg-[var(--state-ok-bg)] text-[var(--state-ok-text)] border-[var(--state-ok-border)]",
       };
   }
 }
@@ -87,23 +89,23 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
     switch (toast.kind) {
       case "success":
         return {
-          border: "border-[#22C55E]/30",
-          icon: <CheckCircle2 className="w-4 h-4 text-[#22C55E] shrink-0 mt-0.5" />,
+          border: "border-[var(--state-ok-border)]",
+          icon: <CheckCircle2 className="w-4 h-4 text-[var(--state-ok)] shrink-0 mt-0.5" />,
         };
       case "warning":
         return {
-          border: "border-[#F59E0B]/35",
-          icon: <AlertTriangle className="w-4 h-4 text-[#F59E0B] shrink-0 mt-0.5" />,
+          border: "border-[var(--state-warn-border)]",
+          icon: <AlertTriangle className="w-4 h-4 text-[var(--state-warn)] shrink-0 mt-0.5" />,
         };
       case "error":
         return {
-          border: "border-[#EF4444]/35",
-          icon: <XCircle className="w-4 h-4 text-[#EF4444] shrink-0 mt-0.5" />,
+          border: "border-[var(--state-err-border)]",
+          icon: <XCircle className="w-4 h-4 text-[var(--state-err)] shrink-0 mt-0.5" />,
         };
       default:
         return {
-          border: "border-[#3B82F6]/30",
-          icon: <Info className="w-4 h-4 text-[#3B82F6] shrink-0 mt-0.5" />,
+          border: "border-[var(--state-accent-border)]",
+          icon: <Info className="w-4 h-4 text-[var(--state-accent-text)] shrink-0 mt-0.5" />,
         };
     }
   }, [toast.kind]);
@@ -111,13 +113,13 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
   return (
     <div
       role="status"
-      className={`pointer-events-auto rounded-lg bg-[#141720]/95 backdrop-blur-md border ${style.border} shadow-[0_12px_32px_rgba(0,0,0,0.55)] px-3 py-2.5 flex items-start gap-2.5`}
+      className={`pointer-events-auto studio-card ${style.border} px-3.5 py-2.5 flex items-start gap-2.5`}
     >
       {style.icon}
       <div className="min-w-0 flex-1">
-        <div className="text-[12px] font-medium text-[#E8EAEF] leading-snug">{toast.title}</div>
+        <div className="text-[12px] font-medium text-[var(--text-primary)] leading-snug">{toast.title}</div>
         {toast.detail && (
-          <div className="mt-0.5 text-[11px] text-[#9AA2B1] leading-snug break-words">
+          <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] leading-snug break-words">
             {toast.detail}
           </div>
         )}
@@ -126,7 +128,7 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
         type="button"
         onClick={() => onDismiss(toast.id)}
         aria-label="Dismiss notification"
-        className="p-0.5 rounded text-[#687082] hover:text-[#E8EAEF] hover:bg-white/[0.06] transition-colors shrink-0"
+        className="p-0.5 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors shrink-0"
       >
         <X className="w-3.5 h-3.5" />
       </button>
@@ -151,6 +153,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
     toggleChat,
     terminalOpen,
     toggleTerminal,
+    theme,
+    toggleTheme,
     focusMode,
     toggleFocusMode,
     chimeEnabled,
@@ -215,7 +219,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
   const hasApprovals = attentionQueue.some((i) => i.kind === "approval");
 
   return (
-    <div className="h-screen w-screen flex overflow-hidden bg-[#090A0D] text-[#E8EAEF]">
+    <div className="h-screen w-screen flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
       {/* Resizable Left Sidebar */}
       {!sidebarCollapsed && (
         <>
@@ -233,20 +237,20 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
       )}
 
       {/* Right Main Area */}
-      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[#090A0D]">
-        {/* Top Bar (44px) */}
-        <header className="h-11 shrink-0 bg-[#0F1116] border-b border-white/[0.065] px-2.5 flex items-center justify-between gap-2 select-none">
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[var(--bg-canvas)]">
+        {/* Top Bar (48px) */}
+        <header className="h-12 shrink-0 bg-[var(--bg-pane)] border-b border-[var(--border-subtle)] px-3 flex items-center justify-between gap-2 select-none">
           {/* Left: Sidebar Toggle + Main View Tabs */}
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={toggleSidebar}
               title={sidebarCollapsed ? "Show Sidebar (⌘B)" : "Hide Sidebar (⌘B)"}
               aria-label="Toggle Sidebar"
-              className={`h-7 w-7 rounded-md flex items-center justify-center border transition-colors shrink-0 ${
+              className={`h-8 w-8 rounded-lg flex items-center justify-center border transition-colors shrink-0 cursor-pointer ${
                 sidebarCollapsed
-                  ? "bg-[#161921] border-white/[0.09] text-[#E8EAEF]"
-                  : "bg-transparent border-transparent text-[#9AA2B1] hover:text-[#E8EAEF] hover:bg-white/[0.05]"
+                  ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
+                  : "bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
               }`}
             >
               {sidebarCollapsed ? (
@@ -256,11 +260,11 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               )}
             </button>
 
-            <div className="h-4 w-px bg-white/[0.065] shrink-0" />
+            <div className="h-4 w-px bg-[var(--border-hairline)] shrink-0" />
 
             <nav
               aria-label="Primary Views"
-              className="flex items-center gap-0.5 rounded-lg bg-[#0B0D11] border border-white/[0.065] p-0.5 min-w-0"
+              className="flex items-center gap-1 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-0.5 min-w-0"
             >
               {viewTabs.map((tab) => {
                 const isActive = activeView === tab.id;
@@ -270,23 +274,33 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                     type="button"
                     onClick={() => setActiveView(tab.id)}
                     title={tab.shortcut ? `${tab.label} (${tab.shortcut})` : tab.label}
-                    className={`h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                    className={`h-7 px-3 rounded-[9px] text-[12px] font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                       isActive
-                        ? "bg-[#161921] text-[#E8EAEF] border border-white/[0.09]"
-                        : "text-[#9AA2B1] hover:text-[#E8EAEF] border border-transparent hover:bg-white/[0.03]"
+                        ? "bg-[var(--accent-cobalt)] text-white"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
                     }`}
                   >
-                    <span className={isActive ? "text-[#E8EAEF]" : "text-[#687082]"}>
+                    <span className={isActive ? "text-white" : "text-[var(--text-muted)]"}>
                       {tab.icon}
                     </span>
                     <span>{tab.label}</span>
                     {typeof tab.badge === "number" && tab.badge > 0 && (
-                      <span className="font-mono tabular-nums text-[10px] px-1.5 py-0 rounded bg-[#3B82F6]/15 text-[#93C5FD] border border-[#3B82F6]/30 leading-4">
+                      <span
+                        className={`font-mono tabular-nums text-[10px] px-1.5 py-0 rounded-full leading-4 font-bold ${
+                          isActive
+                            ? "bg-white/20 text-white"
+                            : "bg-[var(--accent-lilac-bg)] text-[var(--accent-lilac-text)] border border-[var(--accent-lilac-border)]"
+                        }`}
+                      >
                         {tab.badge}
                       </span>
                     )}
                     {tab.shortcut && (
-                      <span className="hidden 2xl:inline font-mono text-[10px] text-[#4B5263] ml-0.5">
+                      <span
+                        className={`hidden 2xl:inline font-mono text-[10px] ml-0.5 ${
+                          isActive ? "text-white/70" : "text-[var(--text-faint)]"
+                        }`}
+                      >
                         {tab.shortcut}
                       </span>
                     )}
@@ -299,15 +313,15 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                   type="button"
                   onClick={() => setActiveView("admin")}
                   title="Admin & Budgets"
-                  className={`h-[26px] px-2.5 rounded-[5px] text-[12px] font-medium flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                  className={`h-7 px-3 rounded-[9px] text-[12px] font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
                     activeView === "admin"
-                      ? "bg-[#161921] text-[#E8EAEF] border border-white/[0.09]"
-                      : "text-[#9AA2B1] hover:text-[#E8EAEF] border border-transparent hover:bg-white/[0.03]"
+                      ? "bg-[var(--accent-cobalt)] text-white"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
                   }`}
                 >
                   <Settings
                     className={`w-3.5 h-3.5 ${
-                      activeView === "admin" ? "text-[#E8EAEF]" : "text-[#687082]"
+                      activeView === "admin" ? "text-white" : "text-[var(--text-muted)]"
                     }`}
                   />
                   <span>Admin</span>
@@ -323,10 +337,10 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               <div
                 className={`h-7 rounded-md border flex items-center overflow-hidden transition-colors ${
                   hasApprovals
-                    ? "bg-[#F59E0B]/[0.1] border-[#F59E0B]/35 text-[#FCD34D]"
+                    ? "bg-[var(--state-warn-bg)] border-[var(--state-warn-border)] text-[var(--state-warn-text)]"
                     : attentionQueue.length > 0
-                      ? "bg-[#22C55E]/[0.09] border-[#22C55E]/30 text-[#86EFAC]"
-                      : "bg-[#161921]/70 border-white/[0.065] text-[#9AA2B1]"
+                      ? "bg-[var(--state-ok-bg)] border-[var(--state-ok-border)] text-[var(--state-ok-text)]"
+                      : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
                 }`}
               >
                 <button
@@ -339,7 +353,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                     }
                   }}
                   title="Jump to next actionable item (⌘⇧N)"
-                  className="h-full pl-2.5 pr-1.5 flex items-center gap-1.5 text-[11.5px] font-medium hover:bg-white/[0.04] transition-colors"
+                  className="h-full pl-2.5 pr-1.5 flex items-center gap-1.5 text-[11.5px] font-medium hover:bg-[var(--hover-wash)] transition-colors"
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full shrink-0 ${getAttentionDotClass(
@@ -349,7 +363,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                   <span className="font-mono tabular-nums whitespace-nowrap">
                     {attentionQueue.length > 0 ? `${attentionQueue.length} ready` : "Inbox zero"}
                   </span>
-                  <span className="hidden xl:inline font-mono text-[9.5px] opacity-60 ml-0.5">
+                  <span className="hidden 2xl:inline font-mono text-[9.5px] opacity-60 ml-0.5">
                     ⌘⇧N
                   </span>
                 </button>
@@ -358,7 +372,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                   onClick={() => setAttentionOpen((v) => !v)}
                   aria-label="Open Attention Queue"
                   aria-expanded={attentionOpen}
-                  className="h-full px-1.5 border-l border-white/[0.08] hover:bg-white/[0.06] flex items-center justify-center transition-colors"
+                  className="h-full px-1.5 border-l border-[var(--border-subtle)] hover:bg-[var(--hover-wash)] flex items-center justify-center transition-colors"
                 >
                   <ChevronDown
                     className={`w-3 h-3 transition-transform ${attentionOpen ? "rotate-180" : ""}`}
@@ -367,13 +381,13 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               </div>
 
               {attentionOpen && (
-                <div className="absolute right-0 top-full mt-1.5 z-40 w-[336px] rounded-xl bg-[#141720] border border-white/[0.1] shadow-[0_20px_50px_rgba(0,0,0,0.65)] overflow-hidden">
-                  <div className="px-3 py-2 border-b border-white/[0.065] flex items-center justify-between gap-2 bg-[#0F1116]">
+                <div className="absolute right-0 top-full mt-1.5 z-40 w-[336px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-popover)] overflow-hidden">
+                  <div className="px-3 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-pane)]">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11.5px] font-semibold text-[#E8EAEF]">
+                      <span className="text-[11.5px] font-semibold text-[var(--text-primary)]">
                         Attention Queue
                       </span>
-                      <span className="font-mono tabular-nums text-[10px] px-1.5 py-0 rounded bg-white/[0.06] text-[#9AA2B1]">
+                      <span className="font-mono tabular-nums text-[10px] px-1.5 py-0 rounded bg-[var(--hover-wash)] text-[var(--text-secondary)]">
                         {attentionQueue.length}
                       </span>
                     </div>
@@ -382,20 +396,20 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
 
                   {attentionQueue.length === 0 ? (
                     <div className="px-4 py-6 text-center space-y-1">
-                      <div className="text-[12px] font-medium text-[#E8EAEF]">Inbox zero</div>
-                      <p className="text-[11px] text-[#687082]">
+                      <div className="text-[12px] font-medium text-[var(--text-primary)]">Inbox zero</div>
+                      <p className="text-[11px] text-[var(--text-muted)]">
                         Approvals, agent questions, and completed diffs appear here in priority
                         order.
                       </p>
                     </div>
                   ) : (
-                    <div className="max-h-72 overflow-y-auto divide-y divide-white/[0.05]">
+                    <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-hairline)]">
                       {attentionQueue.map((item) => {
                         const meta = getAttentionKindMeta(item.kind);
                         return (
                           <div
                             key={item.id}
-                            className="px-3 py-2.5 hover:bg-white/[0.03] flex items-start gap-2.5 transition-colors"
+                            className="px-3 py-2.5 hover:bg-[var(--hover-wash)] flex items-start gap-2.5 transition-colors"
                           >
                             <span className={`h-2 w-2 rounded-full shrink-0 mt-1.5 ${meta.dot}`} />
                             <button
@@ -410,7 +424,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                               className="min-w-0 flex-1 text-left"
                             >
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[12px] font-medium text-[#E8EAEF] truncate">
+                                <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">
                                   {item.title}
                                 </span>
                                 <span
@@ -419,10 +433,10 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                                   {meta.label}
                                 </span>
                               </div>
-                              <div className="mt-0.5 text-[11px] text-[#9AA2B1] truncate">
+                              <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] truncate">
                                 {item.detail}
                               </div>
-                              <div className="mt-1 flex items-center gap-2 text-[10px] font-mono text-[#687082]">
+                              <div className="mt-1 flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)]">
                                 {item.branch && (
                                   <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
                                     <GitBranch className="w-2.5 h-2.5 shrink-0" />
@@ -443,7 +457,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                                   dismissAttentionItem(item.threadId);
                                 }}
                                 title="Dismiss from queue"
-                                className="p-1 rounded text-[#687082] hover:text-[#E8EAEF] hover:bg-white/[0.06] shrink-0 transition-colors"
+                                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] shrink-0 transition-colors"
                               >
                                 <X className="w-3.5 h-3.5" />
                               </button>
@@ -464,8 +478,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               title="Toggle Focus Mode (⌘.) — dim inactive worktrees"
               className={`h-7 px-2 rounded-md border text-[11.5px] font-medium flex items-center gap-1.5 transition-colors ${
                 focusMode
-                  ? "bg-[#3B82F6]/15 border-[#3B82F6]/45 text-[#93C5FD]"
-                  : "bg-[#161921]/70 border-white/[0.065] text-[#9AA2B1] hover:text-[#E8EAEF] hover:border-white/[0.12]"
+                  ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--state-accent-text)]"
+                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-subtle)]"
               }`}
             >
               <Crosshair className="w-3.5 h-3.5" />
@@ -484,8 +498,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               aria-label="Toggle Audio Chime"
               className={`h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
                 chimeEnabled
-                  ? "bg-[#22C55E]/12 border-[#22C55E]/30 text-[#22C55E]"
-                  : "bg-[#161921]/70 border-white/[0.065] text-[#687082] hover:text-[#E8EAEF]"
+                  ? "bg-[var(--state-ok-bg)] border-[var(--state-ok-border)] text-[var(--state-ok)]"
+                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               {chimeEnabled ? (
@@ -504,8 +518,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                 aria-label="Toggle Agent Chat column"
                 className={`h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
                   !chatCollapsed
-                    ? "bg-[#161921] border-white/[0.11] text-[#E8EAEF]"
-                    : "bg-[#161921]/50 border-white/[0.065] text-[#687082] hover:text-[#E8EAEF]"
+                    ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
+                    : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5" />
@@ -520,8 +534,8 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               aria-label="Toggle Terminal Drawer"
               className={`h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
                 terminalOpen
-                  ? "bg-[#3B82F6]/15 border-[#3B82F6]/40 text-[#93C5FD]"
-                  : "bg-[#161921]/70 border-white/[0.065] text-[#687082] hover:text-[#E8EAEF]"
+                  ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--state-accent-text)]"
+                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
               }`}
             >
               <Terminal className="w-3.5 h-3.5" />
@@ -533,9 +547,28 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               onClick={() => setFeedbackOpen(true)}
               title="Pin Live Feedback Snapshot (⌘⇧F)"
               aria-label="Pin Live Feedback"
-              className="h-7 w-7 rounded-md bg-[#161921]/70 hover:bg-[#1C202A] border border-white/[0.065] text-[#687082] hover:text-[#93C5FD] flex items-center justify-center transition-colors"
+              className="h-7 w-7 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--state-accent-text)] flex items-center justify-center transition-colors"
             >
               <Bug className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Theme Toggle (Studio Paper / Obsidian Dark) */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              title={
+                theme === "light"
+                  ? "Switch to Obsidian Dark theme"
+                  : "Switch to Studio Paper light theme"
+              }
+              aria-label="Toggle Color Theme"
+              className="h-7 w-7 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
+            >
+              {theme === "light" ? (
+                <Moon className="w-3.5 h-3.5" />
+              ) : (
+                <Sun className="w-3.5 h-3.5 text-[var(--state-warn)]" />
+              )}
             </button>
 
             {/* Command Palette Trigger */}
@@ -543,23 +576,23 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               type="button"
               onClick={() => setCommandPaletteOpen(true)}
               title="Command Palette (⌘K)"
-              className="h-7 px-2 rounded-md bg-[#161921]/70 hover:bg-[#1C202A] border border-white/[0.065] text-[#9AA2B1] hover:text-[#E8EAEF] flex items-center gap-1.5 transition-colors"
+              className="h-7 px-2 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors"
             >
               <Search className="w-3 h-3" />
               <span className="font-mono text-[10px]">⌘K</span>
             </button>
 
-            <div className="h-4 w-px bg-white/[0.065]" />
+            <div className="h-4 w-px bg-[var(--border-hairline)]" />
 
             {/* User Identity Pill + Disconnect */}
-            <div className="h-7 rounded-md bg-[#161921]/70 border border-white/[0.065] pl-1.5 pr-1 flex items-center gap-1.5">
+            <div className="h-7 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] pl-1.5 pr-1 flex items-center gap-1.5">
               <div
-                className="h-[18px] w-[18px] rounded bg-[#212633] border border-white/[0.09] flex items-center justify-center font-mono text-[9.5px] font-semibold text-[#E8EAEF] shrink-0"
+                className="h-[18px] w-[18px] rounded bg-[var(--bg-surface-active)] border border-[var(--border-subtle)] flex items-center justify-center font-mono text-[9.5px] font-semibold text-[var(--text-primary)] shrink-0"
                 title={me ? `${me.user.display_name} · ${me.user.email} (${me.user.role})` : ""}
               >
                 {getInitials(me?.user.display_name)}
               </div>
-              <span className="hidden md:inline max-w-[104px] truncate text-[11.5px] font-medium text-[#D4D8E1]">
+              <span className="hidden md:inline max-w-[104px] truncate text-[11.5px] font-medium text-[var(--text-primary)]">
                 {me?.user.display_name || "User"}
               </span>
               <button
@@ -567,7 +600,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                 onClick={disconnect}
                 title="Disconnect from server"
                 aria-label="Disconnect"
-                className="h-5 w-5 rounded hover:bg-[#EF4444]/15 text-[#687082] hover:text-[#FCA5A5] flex items-center justify-center transition-colors"
+                className="h-5 w-5 rounded hover:bg-[var(--state-err-bg)] text-[var(--text-muted)] hover:text-[var(--state-err-text)] flex items-center justify-center transition-colors"
               >
                 <LogOut className="w-3 h-3" />
               </button>
@@ -579,7 +612,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
         <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
           <div className="flex-1 min-h-0 flex overflow-hidden">
             {activeView === "admin" ? (
-              <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[#090A0D]">
+              <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[var(--bg-canvas)]">
                 {mainStage}
               </main>
             ) : (
@@ -588,7 +621,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                   <>
                     <section
                       style={{ width: chatWidth }}
-                      className="shrink-0 h-full overflow-hidden flex flex-col bg-[#0B0D11]"
+                      className="shrink-0 h-full overflow-hidden flex flex-col bg-[var(--bg-inset)]"
                     >
                       {chatPane}
                     </section>
@@ -598,7 +631,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
                     />
                   </>
                 )}
-                <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[#090A0D]">
+                <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[var(--bg-canvas)]">
                   {mainStage}
                 </main>
               </>
@@ -613,7 +646,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
               />
               <section
                 style={{ height: terminalHeight }}
-                className="shrink-0 w-full overflow-hidden flex flex-col bg-[#0B0D11]"
+                className="shrink-0 w-full overflow-hidden flex flex-col bg-[var(--bg-inset)]"
               >
                 {terminalDrawer}
               </section>
