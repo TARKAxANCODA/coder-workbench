@@ -228,7 +228,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   >({});
   const [sseConnected, setSseConnected] = useState(false);
 
-  const [activeView, setActiveView] = useState<PrimaryView>("swarm");
+  const [activeView, setActiveView] = useState<PrimaryView>("preview");
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(null);
   const [activeSwarmId, setActiveSwarmId] = useState<string | null>(null);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
@@ -243,7 +243,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [chimeEnabled, setChimeEnabled] = useState<boolean>(
     () => readStorage(STORAGE_CHIME, "false") === "true",
   );
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [chatCollapsed, setChatCollapsed] = useState(false);
   const [terminalOpen, setTerminalOpen] = useState(false);
   const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
@@ -1150,11 +1150,11 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         return;
       }
 
-      // Cmd+1..4 -> Direct View Hotkeys
+      // Cmd+1..4 -> Direct View Hotkeys (Preview first, then deeper views)
       if (mod && !e.shiftKey && !e.altKey && !inEditable) {
         if (e.key === "1") {
           e.preventDefault();
-          setActiveView("swarm");
+          setActiveView("preview");
         } else if (e.key === "2") {
           e.preventDefault();
           setActiveView("source");
@@ -1163,7 +1163,7 @@ export const WorkbenchProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setActiveView("diffs");
         } else if (e.key === "4") {
           e.preventDefault();
-          setActiveView("preview");
+          setActiveView("swarm");
         }
       }
     };

@@ -293,14 +293,14 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
 
     // 3. Views
     items.push({
-      id: "view:swarm",
+      id: "view:preview",
       group: "Views",
-      label: "Swarm Suite",
-      subtitle: "Multi-agent control plane and swarm board",
+      label: "Live Preview",
+      subtitle: "Interactive live app preview and Point-to-Prompt",
       shortcut: "⌘1",
-      keywords: "swarm suite dashboard agents overview",
-      icon: <Workflow className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
-      onSelect: () => setActiveView("swarm"),
+      keywords: "preview live localhost port browser iframe point prompt",
+      icon: <Globe className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
+      onSelect: () => setActiveView("preview"),
     });
 
     items.push({
@@ -326,14 +326,14 @@ export const CommandPalette: React.FC<{ onLaunchSwarm?: () => void }> = ({ onLau
     });
 
     items.push({
-      id: "view:preview",
+      id: "view:swarm",
       group: "Views",
-      label: "Live Preview",
-      subtitle: "Interactive live port preview and visual prompt picker",
+      label: "Swarms & Agent Configs",
+      subtitle: "Multi-agent board, worktree fleet, skills, and merge policy",
       shortcut: "⌘4",
-      keywords: "preview live localhost port browser iframe",
-      icon: <Globe className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
-      onSelect: () => setActiveView("preview"),
+      keywords: "swarm suite dashboard agents overview skills config",
+      icon: <Workflow className="w-3.5 h-3.5 text-[var(--text-secondary)]" />,
+      onSelect: () => setActiveView("swarm"),
     });
 
     if (admin) {

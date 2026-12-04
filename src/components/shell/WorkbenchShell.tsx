@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
+  Bell,
   Bug,
   CheckCircle2,
-  ChevronDown,
   Crosshair,
   FileCode2,
   GitBranch,
@@ -16,6 +16,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
+  Server,
   Settings,
   Sun,
   Terminal,
@@ -25,7 +26,7 @@ import {
   X,
   XCircle,
 } from "lucide-react";
-import { clamp, formatRelativeTime, isAdminRole } from "../../lib/format";
+import { clamp, formatCurrency, formatRelativeTime, isAdminRole } from "../../lib/format";
 import type { AttentionItem, PrimaryView } from "../../lib/types";
 import { useWorkbench, type ToastMessage } from "../../state/store";
 import { ResizeHandle } from "./ResizeHandle";
@@ -45,13 +46,6 @@ function getInitials(name?: string | null): string {
   if (parts.length === 0) return "?";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[0][0] ?? ""}${parts[parts.length - 1][0] ?? ""}`.toUpperCase();
-}
-
-function getAttentionDotClass(items: AttentionItem[]): string {
-  if (items.some((i) => i.kind === "approval")) return "bg-[var(--state-warn)] animate-pulse-dot";
-  if (items.some((i) => i.kind === "question")) return "bg-[var(--state-info)]";
-  if (items.length > 0) return "bg-[var(--state-ok)]";
-  return "bg-[var(--text-faint)]";
 }
 
 function getAttentionKindMeta(kind: AttentionItem["kind"]): {
@@ -80,6 +74,16 @@ function getAttentionKindMeta(kind: AttentionItem["kind"]): {
       };
   }
 }
+
+const RailTooltip: React.FC<{ label: string; shortcut?: string }> = ({ label, shortcut }) => (
+  <span
+    role="tooltip"
+    className="pointer-events-none absolute left-[calc(100%+10px)] top-1/2 z-50 -translate-y-1/2 whitespace-nowrap rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--text-primary)] opacity-0 shadow-[var(--shadow-popover)] transition-opacity duration-150 group-hover:opacity-100 flex items-center gap-2"
+  >
+    <span>{label}</span>
+    {shortcut && <span className="font-mono text-[10px] text-[var(--text-muted)]">{shortcut}</span>}
+  </span>
+);
 
 const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void }> = ({
   toast,
@@ -117,7 +121,9 @@ const ToastItem: React.FC<{ toast: ToastMessage; onDismiss: (id: string) => void
     >
       {style.icon}
       <div className="min-w-0 flex-1">
-        <div className="text-[12px] font-medium text-[var(--text-primary)] leading-snug">{toast.title}</div>
+        <div className="text-[12px] font-medium text-[var(--text-primary)] leading-snug">
+          {toast.title}
+        </div>
         {toast.detail && (
           <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] leading-snug break-words">
             {toast.detail}
@@ -145,6 +151,10 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
 }) => {
   const {
     me,
+    threads,
+    activeWorkspace,
+    runners,
+    sseConnected,
     activeView,
     setActiveView,
     sidebarCollapsed,
@@ -161,6 +171,7 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
     toggleChime,
     setCommandPaletteOpen,
     setFeedbackOpen,
+    openRunnerModal,
     attentionQueue,
     jumpToNextAttention,
     dismissAttentionItem,
@@ -170,22 +181,31 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
     dismissToast,
   } = useWorkbench();
 
-  const [sidebarWidth, setSidebarWidth] = useState(252);
-  const [chatWidth, setChatWidth] = useState(360);
+  const [sidebarWidth, setSidebarWidth] = useState(264);
+  const [chatWidth, setChatWidth] = useState(376);
   const [terminalHeight, setTerminalHeight] = useState(240);
   const [attentionOpen, setAttentionOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const attentionRef = useRef<HTMLDivElement | null>(null);
+  const accountRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!attentionOpen) return;
+    if (!attentionOpen && !accountOpen) return;
     const handleOutside = (e: MouseEvent) => {
-      if (attentionRef.current && !attentionRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (attentionOpen && attentionRef.current && !attentionRef.current.contains(target)) {
         setAttentionOpen(false);
+      }
+      if (accountOpen && accountRef.current && !accountRef.current.contains(target)) {
+        setAccountOpen(false);
       }
     };
     const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setAttentionOpen(false);
+      if (e.key === "Escape") {
+        setAttentionOpen(false);
+        setAccountOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutside);
     document.addEventListener("keydown", handleEsc);
@@ -193,466 +213,612 @@ export const WorkbenchShell: React.FC<WorkbenchShellProps> = ({
       document.removeEventListener("mousedown", handleOutside);
       document.removeEventListener("keydown", handleEsc);
     };
-  }, [attentionOpen]);
+  }, [attentionOpen, accountOpen]);
 
-  const showAdminTab = activeView === "admin" || isAdminRole(me?.user.role);
+  const showAdminItem = activeView === "admin" || isAdminRole(me?.user.role);
 
-  const viewTabs: Array<{
+  const swarmStatus = useMemo(() => {
+    const scoped = activeWorkspace
+      ? threads.filter((t) => t.workspace_id === activeWorkspace.id && t.swarm_id)
+      : threads.filter((t) => Boolean(t.swarm_id));
+    if (scoped.some((t) => t.state === "waiting_approval")) return "approval" as const;
+    if (scoped.some((t) => t.state === "working")) return "working" as const;
+    return "idle" as const;
+  }, [threads, activeWorkspace]);
+
+  const workspaceRunnerOnline = useMemo(() => {
+    if (!activeWorkspace) return sseConnected;
+    const found = runners.find((r) => r.id === activeWorkspace.runner_id);
+    const status = found?.status ?? activeWorkspace.runner_status;
+    return status === "online";
+  }, [activeWorkspace, runners, sseConnected]);
+
+  const budgetSummary = useMemo(() => {
+    if (!me?.budgets || me.budgets.length === 0) return null;
+    const b =
+      me.budgets.find((item) => item.scope_type === "user" && item.scope_id === me.user.id) ??
+      me.budgets.find((item) => item.scope_type === "user") ??
+      me.budgets[0];
+    if (!b) return null;
+    const pct =
+      b.hard_limit_microcents > 0
+        ? Math.min(100, Math.max(0, (b.spent_microcents / b.hard_limit_microcents) * 100))
+        : 0;
+    return {
+      spent: formatCurrency(b.spent_microcents, me.tenant),
+      limit: b.hard_limit_microcents > 0 ? formatCurrency(b.hard_limit_microcents, me.tenant) : "∞",
+      pct,
+      barColor:
+        pct >= 90
+          ? "bg-[var(--state-err)]"
+          : pct >= 75
+            ? "bg-[var(--state-warn)]"
+            : "bg-[var(--state-ok)]",
+    };
+  }, [me]);
+
+  const navItems: Array<{
     id: PrimaryView;
     label: string;
-    shortcut?: string;
+    shortcut: string;
     icon: React.ReactNode;
     badge?: number;
+    dot?: "approval" | "working" | null;
   }> = [
-    { id: "swarm", label: "Swarm", shortcut: "⌘1", icon: <Workflow className="w-3.5 h-3.5" /> },
-    { id: "source", label: "Source", shortcut: "⌘2", icon: <FileCode2 className="w-3.5 h-3.5" /> },
+    { id: "preview", label: "Live Preview", shortcut: "⌘1", icon: <Globe className="w-[18px] h-[18px]" /> },
+    { id: "source", label: "Source Code", shortcut: "⌘2", icon: <FileCode2 className="w-[18px] h-[18px]" /> },
     {
       id: "diffs",
-      label: "Diffs",
+      label: "Diffs & Review",
       shortcut: "⌘3",
-      icon: <GitCompare className="w-3.5 h-3.5" />,
+      icon: <GitCompare className="w-[18px] h-[18px]" />,
       badge: diffCount,
     },
-    { id: "preview", label: "Live Preview", shortcut: "⌘4", icon: <Globe className="w-3.5 h-3.5" /> },
+    {
+      id: "swarm",
+      label: "Swarms & Configs",
+      shortcut: "⌘4",
+      icon: <Workflow className="w-[18px] h-[18px]" />,
+      dot: swarmStatus === "idle" ? null : swarmStatus,
+    },
   ];
 
   const hasApprovals = attentionQueue.some((i) => i.kind === "approval");
 
   return (
     <div className="h-screen w-screen flex overflow-hidden bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Resizable Left Sidebar */}
+      {/* Slim Left Navigation Rail (54px) */}
+      <nav
+        aria-label="Workbench Navigation"
+        className="relative z-30 flex h-full w-[54px] shrink-0 flex-col items-center border-r border-[var(--border-subtle)] bg-[var(--bg-pane)] py-2 select-none"
+      >
+        {/* Top: Workspaces & Threads Slide-Out Drawer Toggle */}
+        <div className="group relative">
+          <button
+            type="button"
+            onClick={toggleSidebar}
+            aria-label={sidebarCollapsed ? "Open Workspaces & Threads" : "Close Workspaces & Threads"}
+            aria-expanded={!sidebarCollapsed}
+            className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+              !sidebarCollapsed
+                ? "border-[var(--border-strong)] bg-[var(--bg-surface-active)] text-[var(--accent-cobalt)]"
+                : "border-transparent bg-transparent text-[var(--text-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+            }`}
+          >
+            {sidebarCollapsed ? (
+              <PanelLeftOpen className="w-[18px] h-[18px]" />
+            ) : (
+              <PanelLeftClose className="w-[18px] h-[18px]" />
+            )}
+            <span
+              className={`absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full ring-2 ring-[var(--bg-pane)] ${
+                workspaceRunnerOnline ? "bg-[var(--state-ok)]" : "bg-[var(--state-warn)]"
+              }`}
+            />
+          </button>
+          <RailTooltip
+            label={sidebarCollapsed ? "Workspaces & Threads" : "Hide Sidebar"}
+            shortcut="⌘B"
+          />
+        </div>
+
+        <div className="my-2 h-px w-6 bg-[var(--border-hairline)]" />
+
+        {/* Primary Stage Views: Preview (baseline) -> Code -> Diffs -> Swarms & Configs */}
+        <div className="flex flex-col items-center gap-1.5">
+          {navItems.map((item) => {
+            const isActive = activeView === item.id;
+            return (
+              <div key={item.id} className="group relative">
+                <button
+                  type="button"
+                  onClick={() => setActiveView(item.id)}
+                  aria-label={item.label}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`relative flex h-9 w-9 items-center justify-center rounded-xl transition-all cursor-pointer ${
+                    isActive
+                      ? "bg-[var(--accent-cobalt)] text-white shadow-[var(--shadow-cta)]"
+                      : "text-[var(--text-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {item.icon}
+                  {typeof item.badge === "number" && item.badge > 0 && (
+                    <span
+                      className={`absolute -right-1 -top-1 min-w-[16px] h-[16px] px-1 rounded-full font-mono text-[9.5px] font-bold tabular-nums leading-[16px] text-center ${
+                        isActive
+                          ? "bg-[var(--accent-orange)] text-white"
+                          : "bg-[var(--accent-cobalt)] text-white"
+                      }`}
+                    >
+                      {item.badge > 99 ? "99+" : item.badge}
+                    </span>
+                  )}
+                  {item.dot && (
+                    <span
+                      className={`absolute right-1 top-1 h-2 w-2 rounded-full ring-2 ${
+                        isActive ? "ring-[var(--accent-cobalt)]" : "ring-[var(--bg-pane)]"
+                      } ${
+                        item.dot === "approval"
+                          ? "bg-[var(--state-warn)] animate-pulse-dot"
+                          : "bg-[var(--state-ok)] animate-pulse-dot"
+                      }`}
+                    />
+                  )}
+                </button>
+                <RailTooltip label={item.label} shortcut={item.shortcut} />
+              </div>
+            );
+          })}
+        </div>
+
+        <div className="my-2 h-px w-6 bg-[var(--border-hairline)]" />
+
+        {/* Contextual Workspace Toggles: Chat, Terminal, Attention */}
+        <div className="flex flex-col items-center gap-1.5">
+          {activeView !== "admin" && (
+            <div className="group relative">
+              <button
+                type="button"
+                onClick={toggleChat}
+                aria-label={chatCollapsed ? "Show Agent Chat" : "Hide Agent Chat"}
+                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all cursor-pointer ${
+                  !chatCollapsed
+                    ? "bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-primary)]"
+                    : "text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <MessageSquare className="w-[17px] h-[17px]" />
+              </button>
+              <RailTooltip label={chatCollapsed ? "Show Agent Chat" : "Hide Agent Chat"} />
+            </div>
+          )}
+
+          <div className="group relative">
+            <button
+              type="button"
+              onClick={toggleTerminal}
+              aria-label="Toggle Terminal"
+              className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all cursor-pointer ${
+                terminalOpen
+                  ? "bg-[var(--state-accent-bg)] border border-[var(--state-accent-border)] text-[var(--state-accent-text)]"
+                  : "text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Terminal className="w-[17px] h-[17px]" />
+            </button>
+            <RailTooltip label="Terminal" shortcut="Ctrl+`" />
+          </div>
+
+          {/* Attention Inbox (calm when empty, highlighted when approvals/diffs need action) */}
+          <div ref={attentionRef} className="group relative">
+            <button
+              type="button"
+              onClick={() => {
+                setAccountOpen(false);
+                setAttentionOpen((v) => !v);
+              }}
+              aria-label="Attention Queue"
+              aria-expanded={attentionOpen}
+              className={`relative flex h-9 w-9 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+                hasApprovals
+                  ? "border-[var(--state-warn-border)] bg-[var(--state-warn-bg)] text-[var(--state-warn-text)]"
+                  : attentionQueue.length > 0
+                    ? "border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]"
+                    : "border-transparent text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Bell className="w-[17px] h-[17px]" />
+              {attentionQueue.length > 0 && (
+                <span
+                  className={`absolute -right-1 -top-1 min-w-[16px] h-[16px] px-1 rounded-full font-mono text-[9.5px] font-bold tabular-nums leading-[16px] text-center text-white ${
+                    hasApprovals ? "bg-[var(--state-warn)]" : "bg-[var(--state-ok)]"
+                  }`}
+                >
+                  {attentionQueue.length}
+                </span>
+              )}
+            </button>
+            {!attentionOpen && (
+              <RailTooltip
+                label={
+                  attentionQueue.length > 0
+                    ? `${attentionQueue.length} item${attentionQueue.length === 1 ? "" : "s"} need attention`
+                    : "Attention Inbox"
+                }
+                shortcut="⌘⇧N"
+              />
+            )}
+
+            {attentionOpen && (
+              <div className="absolute left-[calc(100%+10px)] top-0 z-50 w-[336px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-popover)] overflow-hidden">
+                <div className="px-3 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-pane)]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11.5px] font-semibold text-[var(--text-primary)]">
+                      Attention Queue
+                    </span>
+                    <span className="font-mono tabular-nums text-[10px] px-1.5 py-0 rounded bg-[var(--hover-wash)] text-[var(--text-secondary)]">
+                      {attentionQueue.length}
+                    </span>
+                  </div>
+                  {attentionQueue.length > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        jumpToNextAttention();
+                        setAttentionOpen(false);
+                      }}
+                      className="text-[10.5px] font-medium text-[var(--accent-cobalt)] hover:underline cursor-pointer"
+                    >
+                      Jump next (⌘⇧N)
+                    </button>
+                  ) : (
+                    <span className="kbd">⌘⇧N</span>
+                  )}
+                </div>
+
+                {attentionQueue.length === 0 ? (
+                  <div className="px-4 py-6 text-center space-y-1">
+                    <div className="text-[12px] font-medium text-[var(--text-primary)]">
+                      All clear
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)]">
+                      Tool approvals, agent questions, and completed diffs appear here.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-hairline)]">
+                    {attentionQueue.map((item) => {
+                      const meta = getAttentionKindMeta(item.kind);
+                      return (
+                        <div
+                          key={item.id}
+                          className="px-3 py-2.5 hover:bg-[var(--hover-wash)] flex items-start gap-2.5 transition-colors"
+                        >
+                          <span className={`h-2 w-2 rounded-full shrink-0 mt-1.5 ${meta.dot}`} />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              inspectThread(
+                                item.threadId,
+                                item.kind === "completed" ? "diffs" : undefined,
+                              );
+                              setAttentionOpen(false);
+                            }}
+                            className="min-w-0 flex-1 text-left cursor-pointer"
+                          >
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">
+                                {item.title}
+                              </span>
+                              <span
+                                className={`shrink-0 text-[9.5px] font-medium px-1.5 py-0 rounded border ${meta.pill}`}
+                              >
+                                {meta.label}
+                              </span>
+                            </div>
+                            <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] truncate">
+                              {item.detail}
+                            </div>
+                            <div className="mt-1 flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)]">
+                              {item.branch && (
+                                <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
+                                  <GitBranch className="w-2.5 h-2.5 shrink-0" />
+                                  <span className="truncate">{item.branch}</span>
+                                </span>
+                              )}
+                              <span className="tabular-nums shrink-0">
+                                {formatRelativeTime(item.updatedAt)}
+                              </span>
+                            </div>
+                          </button>
+
+                          {item.kind === "completed" && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                dismissAttentionItem(item.threadId);
+                              }}
+                              title="Dismiss from queue"
+                              className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] shrink-0 transition-colors"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="flex-1" />
+
+        {/* Bottom Utility Stack */}
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="group relative">
+            <button
+              type="button"
+              onClick={() => setCommandPaletteOpen(true)}
+              aria-label="Command Palette"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              <Search className="w-[17px] h-[17px]" />
+            </button>
+            <RailTooltip label="Command Palette" shortcut="⌘K" />
+          </div>
+
+          <div className="group relative">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label="Toggle Color Theme"
+              className="flex h-9 w-9 items-center justify-center rounded-xl text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
+            >
+              {theme === "light" ? (
+                <Moon className="w-[17px] h-[17px]" />
+              ) : (
+                <Sun className="w-[17px] h-[17px] text-[var(--state-warn)]" />
+              )}
+            </button>
+            <RailTooltip
+              label={theme === "light" ? "Dark Theme" : "Light Theme"}
+            />
+          </div>
+
+          {showAdminItem && (
+            <div className="group relative">
+              <button
+                type="button"
+                onClick={() => setActiveView("admin")}
+                aria-label="Admin Console"
+                aria-current={activeView === "admin" ? "page" : undefined}
+                className={`flex h-9 w-9 items-center justify-center rounded-xl transition-all cursor-pointer ${
+                  activeView === "admin"
+                    ? "bg-[var(--accent-cobalt)] text-white shadow-[var(--shadow-cta)]"
+                    : "text-[var(--text-muted)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                <Settings className="w-[17px] h-[17px]" />
+              </button>
+              <RailTooltip label="Admin & Budgets" />
+            </div>
+          )}
+
+          {/* Account & Preferences Popover (absorbs Focus, Chime, Feedback, Runners, Disconnect) */}
+          <div ref={accountRef} className="group relative pt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setAttentionOpen(false);
+                setAccountOpen((v) => !v);
+              }}
+              aria-label="Account and Preferences"
+              aria-expanded={accountOpen}
+              className={`flex h-9 w-9 items-center justify-center rounded-xl border font-mono text-[11px] font-bold transition-all cursor-pointer ${
+                accountOpen
+                  ? "border-[var(--border-strong)] bg-[var(--bg-surface-active)] text-[var(--accent-cobalt)]"
+                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              }`}
+            >
+              {getInitials(me?.user.display_name)}
+            </button>
+            {!accountOpen && (
+              <RailTooltip label={me?.user.display_name || "Account & Settings"} />
+            )}
+
+            {accountOpen && (
+              <div className="absolute bottom-0 left-[calc(100%+10px)] z-50 w-[264px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)] overflow-hidden">
+                <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3.5 py-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="truncate text-[12px] font-semibold text-[var(--text-primary)]">
+                        {me?.user.display_name || "User"}
+                      </div>
+                      <div className="truncate text-[11px] text-[var(--text-muted)]">
+                        {me?.user.email || me?.tenant.name}
+                      </div>
+                    </div>
+                    {me?.user.role && (
+                      <span className="shrink-0 rounded bg-[var(--hover-wash)] px-1.5 py-0.5 font-mono text-[9.5px] text-[var(--text-secondary)]">
+                        {me.user.role}
+                      </span>
+                    )}
+                  </div>
+
+                  {budgetSummary && (
+                    <div className="mt-2.5">
+                      <div className="flex items-center justify-between text-[10.5px] font-mono tabular-nums text-[var(--text-secondary)]">
+                        <span>Budget</span>
+                        <span>
+                          {budgetSummary.spent} / {budgetSummary.limit}
+                        </span>
+                      </div>
+                      <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-inset)]">
+                        <div
+                          className={`h-full rounded-full ${budgetSummary.barColor}`}
+                          style={{ width: `${budgetSummary.pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="p-1.5 space-y-0.5 text-[12px]">
+                  <button
+                    type="button"
+                    onClick={() => toggleFocusMode()}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Crosshair className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                      <span>Focus Mode</span>
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                        focusMode
+                          ? "bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {focusMode ? "ON" : "OFF"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleChime()}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      {chimeEnabled ? (
+                        <Volume2 className="w-3.5 h-3.5 text-[var(--state-ok)]" />
+                      ) : (
+                        <VolumeX className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                      )}
+                      <span>Notification Chime</span>
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                        chimeEnabled
+                          ? "bg-[var(--state-ok-bg)] text-[var(--state-ok-text)]"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {chimeEnabled ? "ON" : "OFF"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      openRunnerModal("workspace");
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors cursor-pointer"
+                  >
+                    <Server className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                    <span>Workspaces & Runners</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      setFeedbackOpen(true);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Bug className="w-3.5 h-3.5 text-[var(--text-muted)]" />
+                      <span>Pin Feedback</span>
+                    </span>
+                    <span className="font-mono text-[10px] text-[var(--text-muted)]">⌘⇧F</span>
+                  </button>
+
+                  <div className="my-1 h-px bg-[var(--border-hairline)]" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountOpen(false);
+                      disconnect();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--state-err-text)] hover:bg-[var(--state-err-bg)] transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Disconnect</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </nav>
+
+      {/* On-Demand Expandable Workspaces & Threads Drawer */}
       {!sidebarCollapsed && (
         <>
           <aside
             style={{ width: sidebarWidth }}
-            className="shrink-0 h-full overflow-hidden flex flex-col"
+            className="shrink-0 h-full overflow-hidden flex flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-pane)]"
           >
             <Sidebar onLaunchSwarm={onLaunchSwarm} />
           </aside>
           <ResizeHandle
             orientation="vertical"
-            onDelta={(dx) => setSidebarWidth((w) => clamp(w + dx, 200, 360))}
+            onDelta={(dx) => setSidebarWidth((w) => clamp(w + dx, 220, 360))}
           />
         </>
       )}
 
-      {/* Right Main Area */}
+      {/* Main Content Area: Chat + Swappable Main Stage + Optional Terminal Drawer */}
       <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden bg-[var(--bg-canvas)]">
-        {/* Top Bar (48px) */}
-        <header className="h-12 shrink-0 bg-[var(--bg-pane)] border-b border-[var(--border-subtle)] px-3 flex items-center justify-between gap-2 select-none">
-          {/* Left: Sidebar Toggle + Main View Tabs */}
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={toggleSidebar}
-              title={sidebarCollapsed ? "Show Sidebar (⌘B)" : "Hide Sidebar (⌘B)"}
-              aria-label="Toggle Sidebar"
-              className={`h-8 w-8 rounded-lg flex items-center justify-center border transition-colors shrink-0 cursor-pointer ${
-                sidebarCollapsed
-                  ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
-                  : "bg-transparent border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
-              }`}
-            >
-              {sidebarCollapsed ? (
-                <PanelLeftOpen className="w-3.5 h-3.5" />
-              ) : (
-                <PanelLeftClose className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            <div className="h-4 w-px bg-[var(--border-hairline)] shrink-0" />
-
-            <nav
-              aria-label="Primary Views"
-              className="flex items-center gap-1 rounded-xl bg-[var(--bg-inset)] border border-[var(--border-subtle)] p-0.5 min-w-0"
-            >
-              {viewTabs.map((tab) => {
-                const isActive = activeView === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveView(tab.id)}
-                    title={tab.shortcut ? `${tab.label} (${tab.shortcut})` : tab.label}
-                    className={`h-7 px-3 rounded-[9px] text-[12px] font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                      isActive
-                        ? "bg-[var(--accent-cobalt)] text-white"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
-                    }`}
+        <div className="flex-1 min-h-0 flex overflow-hidden">
+          {activeView === "admin" ? (
+            <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[var(--bg-canvas)]">
+              {mainStage}
+            </main>
+          ) : (
+            <>
+              {!chatCollapsed && (
+                <>
+                  <section
+                    style={{ width: chatWidth }}
+                    className="shrink-0 h-full overflow-hidden flex flex-col bg-[var(--bg-inset)]"
                   >
-                    <span className={isActive ? "text-white" : "text-[var(--text-muted)]"}>
-                      {tab.icon}
-                    </span>
-                    <span>{tab.label}</span>
-                    {typeof tab.badge === "number" && tab.badge > 0 && (
-                      <span
-                        className={`font-mono tabular-nums text-[10px] px-1.5 py-0 rounded-full leading-4 font-bold ${
-                          isActive
-                            ? "bg-white/20 text-white"
-                            : "bg-[var(--accent-lilac-bg)] text-[var(--accent-lilac-text)] border border-[var(--accent-lilac-border)]"
-                        }`}
-                      >
-                        {tab.badge}
-                      </span>
-                    )}
-                    {tab.shortcut && (
-                      <span
-                        className={`hidden 2xl:inline font-mono text-[10px] ml-0.5 ${
-                          isActive ? "text-white/70" : "text-[var(--text-faint)]"
-                        }`}
-                      >
-                        {tab.shortcut}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
-
-              {showAdminTab && (
-                <button
-                  type="button"
-                  onClick={() => setActiveView("admin")}
-                  title="Admin & Budgets"
-                  className={`h-7 px-3 rounded-[9px] text-[12px] font-semibold flex items-center gap-1.5 transition-all whitespace-nowrap cursor-pointer ${
-                    activeView === "admin"
-                      ? "bg-[var(--accent-cobalt)] text-white"
-                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
-                  }`}
-                >
-                  <Settings
-                    className={`w-3.5 h-3.5 ${
-                      activeView === "admin" ? "text-white" : "text-[var(--text-muted)]"
-                    }`}
+                    {chatPane}
+                  </section>
+                  <ResizeHandle
+                    orientation="vertical"
+                    onDelta={(dx) => setChatWidth((w) => clamp(w + dx, 290, 560))}
                   />
-                  <span>Admin</span>
-                </button>
+                </>
               )}
-            </nav>
-          </div>
-
-          {/* Right: Flow-State Controls */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Attention Queue Split Pill + Popover */}
-            <div className="relative" ref={attentionRef}>
-              <div
-                className={`h-7 rounded-md border flex items-center overflow-hidden transition-colors ${
-                  hasApprovals
-                    ? "bg-[var(--state-warn-bg)] border-[var(--state-warn-border)] text-[var(--state-warn-text)]"
-                    : attentionQueue.length > 0
-                      ? "bg-[var(--state-ok-bg)] border-[var(--state-ok-border)] text-[var(--state-ok-text)]"
-                      : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)]"
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (attentionQueue.length === 0) {
-                      setAttentionOpen((v) => !v);
-                    } else {
-                      jumpToNextAttention();
-                    }
-                  }}
-                  title="Jump to next actionable item (⌘⇧N)"
-                  className="h-full pl-2.5 pr-1.5 flex items-center gap-1.5 text-[11.5px] font-medium hover:bg-[var(--hover-wash)] transition-colors"
-                >
-                  <span
-                    className={`h-1.5 w-1.5 rounded-full shrink-0 ${getAttentionDotClass(
-                      attentionQueue,
-                    )}`}
-                  />
-                  <span className="font-mono tabular-nums whitespace-nowrap">
-                    {attentionQueue.length > 0 ? `${attentionQueue.length} ready` : "Inbox zero"}
-                  </span>
-                  <span className="hidden 2xl:inline font-mono text-[9.5px] opacity-60 ml-0.5">
-                    ⌘⇧N
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setAttentionOpen((v) => !v)}
-                  aria-label="Open Attention Queue"
-                  aria-expanded={attentionOpen}
-                  className="h-full px-1.5 border-l border-[var(--border-subtle)] hover:bg-[var(--hover-wash)] flex items-center justify-center transition-colors"
-                >
-                  <ChevronDown
-                    className={`w-3 h-3 transition-transform ${attentionOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-              </div>
-
-              {attentionOpen && (
-                <div className="absolute right-0 top-full mt-1.5 z-40 w-[336px] rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-subtle)] shadow-[var(--shadow-popover)] overflow-hidden">
-                  <div className="px-3 py-2 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 bg-[var(--bg-pane)]">
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11.5px] font-semibold text-[var(--text-primary)]">
-                        Attention Queue
-                      </span>
-                      <span className="font-mono tabular-nums text-[10px] px-1.5 py-0 rounded bg-[var(--hover-wash)] text-[var(--text-secondary)]">
-                        {attentionQueue.length}
-                      </span>
-                    </div>
-                    <span className="kbd">⌘⇧N</span>
-                  </div>
-
-                  {attentionQueue.length === 0 ? (
-                    <div className="px-4 py-6 text-center space-y-1">
-                      <div className="text-[12px] font-medium text-[var(--text-primary)]">Inbox zero</div>
-                      <p className="text-[11px] text-[var(--text-muted)]">
-                        Approvals, agent questions, and completed diffs appear here in priority
-                        order.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="max-h-72 overflow-y-auto divide-y divide-[var(--border-hairline)]">
-                      {attentionQueue.map((item) => {
-                        const meta = getAttentionKindMeta(item.kind);
-                        return (
-                          <div
-                            key={item.id}
-                            className="px-3 py-2.5 hover:bg-[var(--hover-wash)] flex items-start gap-2.5 transition-colors"
-                          >
-                            <span className={`h-2 w-2 rounded-full shrink-0 mt-1.5 ${meta.dot}`} />
-                            <button
-                              type="button"
-                              onClick={() => {
-                                inspectThread(
-                                  item.threadId,
-                                  item.kind === "completed" ? "diffs" : undefined,
-                                );
-                                setAttentionOpen(false);
-                              }}
-                              className="min-w-0 flex-1 text-left"
-                            >
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[12px] font-medium text-[var(--text-primary)] truncate">
-                                  {item.title}
-                                </span>
-                                <span
-                                  className={`shrink-0 text-[9.5px] font-medium px-1.5 py-0 rounded border ${meta.pill}`}
-                                >
-                                  {meta.label}
-                                </span>
-                              </div>
-                              <div className="mt-0.5 text-[11px] text-[var(--text-secondary)] truncate">
-                                {item.detail}
-                              </div>
-                              <div className="mt-1 flex items-center gap-2 text-[10px] font-mono text-[var(--text-muted)]">
-                                {item.branch && (
-                                  <span className="inline-flex items-center gap-1 truncate max-w-[140px]">
-                                    <GitBranch className="w-2.5 h-2.5 shrink-0" />
-                                    <span className="truncate">{item.branch}</span>
-                                  </span>
-                                )}
-                                <span className="tabular-nums shrink-0">
-                                  {formatRelativeTime(item.updatedAt)}
-                                </span>
-                              </div>
-                            </button>
-
-                            {item.kind === "completed" && (
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  dismissAttentionItem(item.threadId);
-                                }}
-                                title="Dismiss from queue"
-                                className="p-1 rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--hover-wash)] shrink-0 transition-colors"
-                              >
-                                <X className="w-3.5 h-3.5" />
-                              </button>
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Focus Mode Toggle (Cmd+.) */}
-            <button
-              type="button"
-              onClick={toggleFocusMode}
-              title="Toggle Focus Mode (⌘.) — dim inactive worktrees"
-              className={`h-7 px-2 rounded-md border text-[11.5px] font-medium flex items-center gap-1.5 transition-colors ${
-                focusMode
-                  ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--state-accent-text)]"
-                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--border-subtle)]"
-              }`}
-            >
-              <Crosshair className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Focus</span>
-            </button>
-
-            {/* Opt-in Audio Chime Toggle */}
-            <button
-              type="button"
-              onClick={toggleChime}
-              title={
-                chimeEnabled
-                  ? "Audio chime enabled — click to mute"
-                  : "Audio chime muted — click to enable"
-              }
-              aria-label="Toggle Audio Chime"
-              className={`h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
-                chimeEnabled
-                  ? "bg-[var(--state-ok-bg)] border-[var(--state-ok-border)] text-[var(--state-ok)]"
-                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              {chimeEnabled ? (
-                <Volume2 className="w-3.5 h-3.5" />
-              ) : (
-                <VolumeX className="w-3.5 h-3.5" />
-              )}
-            </button>
-
-            {/* Chat Column Toggle (hidden on Admin view) */}
-            {activeView !== "admin" && (
-              <button
-                type="button"
-                onClick={toggleChat}
-                title={chatCollapsed ? "Show Agent Chat column" : "Hide Agent Chat column"}
-                aria-label="Toggle Agent Chat column"
-                className={`h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
-                  !chatCollapsed
-                    ? "bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-primary)]"
-                    : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-              >
-                <MessageSquare className="w-3.5 h-3.5" />
-              </button>
-            )}
-
-            {/* Terminal Drawer Toggle (Ctrl+`) */}
-            <button
-              type="button"
-              onClick={toggleTerminal}
-              title="Toggle Terminal Drawer (Ctrl+`)"
-              aria-label="Toggle Terminal Drawer"
-              className={`h-7 w-7 rounded-md border flex items-center justify-center transition-colors ${
-                terminalOpen
-                  ? "bg-[var(--state-accent-bg)] border-[var(--state-accent-border)] text-[var(--state-accent-text)]"
-                  : "bg-[var(--bg-surface)] border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Terminal className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Pin Live Feedback Trigger */}
-            <button
-              type="button"
-              onClick={() => setFeedbackOpen(true)}
-              title="Pin Live Feedback Snapshot (⌘⇧F)"
-              aria-label="Pin Live Feedback"
-              className="h-7 w-7 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[var(--text-muted)] hover:text-[var(--state-accent-text)] flex items-center justify-center transition-colors"
-            >
-              <Bug className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Theme Toggle (Studio Paper / Obsidian Dark) */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              title={
-                theme === "light"
-                  ? "Switch to Obsidian Dark theme"
-                  : "Switch to Studio Paper light theme"
-              }
-              aria-label="Toggle Color Theme"
-              className="h-7 w-7 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center justify-center transition-colors cursor-pointer"
-            >
-              {theme === "light" ? (
-                <Moon className="w-3.5 h-3.5" />
-              ) : (
-                <Sun className="w-3.5 h-3.5 text-[var(--state-warn)]" />
-              )}
-            </button>
-
-            {/* Command Palette Trigger */}
-            <button
-              type="button"
-              onClick={() => setCommandPaletteOpen(true)}
-              title="Command Palette (⌘K)"
-              className="h-7 px-2 rounded-md bg-[var(--bg-surface)] hover:bg-[var(--bg-surface-hover)] border border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex items-center gap-1.5 transition-colors"
-            >
-              <Search className="w-3 h-3" />
-              <span className="font-mono text-[10px]">⌘K</span>
-            </button>
-
-            <div className="h-4 w-px bg-[var(--border-hairline)]" />
-
-            {/* User Identity Pill + Disconnect */}
-            <div className="h-7 rounded-md bg-[var(--bg-surface)] border border-[var(--border-hairline)] pl-1.5 pr-1 flex items-center gap-1.5">
-              <div
-                className="h-[18px] w-[18px] rounded bg-[var(--bg-surface-active)] border border-[var(--border-subtle)] flex items-center justify-center font-mono text-[9.5px] font-semibold text-[var(--text-primary)] shrink-0"
-                title={me ? `${me.user.display_name} · ${me.user.email} (${me.user.role})` : ""}
-              >
-                {getInitials(me?.user.display_name)}
-              </div>
-              <span className="hidden md:inline max-w-[104px] truncate text-[11.5px] font-medium text-[var(--text-primary)]">
-                {me?.user.display_name || "User"}
-              </span>
-              <button
-                type="button"
-                onClick={disconnect}
-                title="Disconnect from server"
-                aria-label="Disconnect"
-                className="h-5 w-5 rounded hover:bg-[var(--state-err-bg)] text-[var(--text-muted)] hover:text-[var(--state-err-text)] flex items-center justify-center transition-colors"
-              >
-                <LogOut className="w-3 h-3" />
-              </button>
-            </div>
-          </div>
-        </header>
-
-        {/* Body: Main Split + Collapsible Terminal Drawer */}
-        <div className="flex-1 min-h-0 flex flex-col overflow-hidden">
-          <div className="flex-1 min-h-0 flex overflow-hidden">
-            {activeView === "admin" ? (
               <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[var(--bg-canvas)]">
                 {mainStage}
               </main>
-            ) : (
-              <>
-                {!chatCollapsed && (
-                  <>
-                    <section
-                      style={{ width: chatWidth }}
-                      className="shrink-0 h-full overflow-hidden flex flex-col bg-[var(--bg-inset)]"
-                    >
-                      {chatPane}
-                    </section>
-                    <ResizeHandle
-                      orientation="vertical"
-                      onDelta={(dx) => setChatWidth((w) => clamp(w + dx, 280, 560))}
-                    />
-                  </>
-                )}
-                <main className="flex-1 min-w-0 h-full overflow-hidden flex flex-col bg-[var(--bg-canvas)]">
-                  {mainStage}
-                </main>
-              </>
-            )}
-          </div>
-
-          {terminalOpen && (
-            <>
-              <ResizeHandle
-                orientation="horizontal"
-                onDelta={(dy) => setTerminalHeight((h) => clamp(h - dy, 140, 520))}
-              />
-              <section
-                style={{ height: terminalHeight }}
-                className="shrink-0 w-full overflow-hidden flex flex-col bg-[var(--bg-inset)]"
-              >
-                {terminalDrawer}
-              </section>
             </>
           )}
         </div>
+
+        {terminalOpen && (
+          <>
+            <ResizeHandle
+              orientation="horizontal"
+              onDelta={(dy) => setTerminalHeight((h) => clamp(h - dy, 140, 520))}
+            />
+            <section
+              style={{ height: terminalHeight }}
+              className="shrink-0 w-full overflow-hidden flex flex-col bg-[var(--bg-inset)]"
+            >
+              {terminalDrawer}
+            </section>
+          </>
+        )}
       </div>
 
       {/* Floating Non-Intrusive Toast Stack */}

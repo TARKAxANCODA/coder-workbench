@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Check,
   ChevronDown,
-  ChevronUp,
   Columns2,
   Crosshair,
   ExternalLink,
@@ -16,6 +15,7 @@ import {
   Loader2,
   Lock,
   Monitor,
+  MoreHorizontal,
   Play,
   Plus,
   RefreshCw,
@@ -441,6 +441,7 @@ export const LivePreviewView: React.FC = () => {
     selectedPreviewPort,
     setSelectedPreviewPort,
     linuxDesktopUrl,
+    chatCollapsed,
     setTerminalOpen,
     openRunnerModal,
     dispatchPrompt,
@@ -450,6 +451,7 @@ export const LivePreviewView: React.FC = () => {
   // Target & drawers
   const [target, setTarget] = useState<PreviewTarget>("browser");
   const [addNodeOpen, setAddNodeOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
 
   // Port discovery & manual ports
   const [fetchedPorts, setFetchedPorts] = useState<number[]>([]);
@@ -507,6 +509,7 @@ export const LivePreviewView: React.FC = () => {
   const primaryIframeRef = useRef<HTMLIFrameElement | null>(null);
   const primaryFrameBoxRef = useRef<HTMLDivElement | null>(null);
   const portDropdownRef = useRef<HTMLDivElement | null>(null);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
   const popoverTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const loadStartRef = useRef<number>(performance.now());
   const selectedTargetRef = useRef<SelectedTarget | null>(null);
@@ -767,17 +770,31 @@ export const LivePreviewView: React.FC = () => {
     }
   }, [activePort, discoveredPorts, activeThreadPreview, workspacePreviews, ownPort, setSelectedPreviewPort]);
 
-  // Close port dropdown on outside click
+  // Close port & tools dropdowns on outside click / Escape
   useEffect(() => {
-    if (!portDropdownOpen) return;
+    if (!portDropdownOpen && !toolsMenuOpen) return;
     const onPointerDown = (e: MouseEvent) => {
-      if (portDropdownRef.current && !portDropdownRef.current.contains(e.target as Node)) {
+      const node = e.target as Node;
+      if (portDropdownOpen && portDropdownRef.current && !portDropdownRef.current.contains(node)) {
         setPortDropdownOpen(false);
+      }
+      if (toolsMenuOpen && toolsMenuRef.current && !toolsMenuRef.current.contains(node)) {
+        setToolsMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPortDropdownOpen(false);
+        setToolsMenuOpen(false);
       }
     };
     window.addEventListener("mousedown", onPointerDown);
-    return () => window.removeEventListener("mousedown", onPointerDown);
-  }, [portDropdownOpen]);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("mousedown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [portDropdownOpen, toolsMenuOpen]);
 
   // Global Escape handler for Click-to-Prompt selection / mode
   useEffect(() => {
@@ -1486,94 +1503,41 @@ export const LivePreviewView: React.FC = () => {
 
   return (
     <div className="flex h-full min-h-0 flex-1 flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      {/* Top Target Switcher Row (Honest targets: Browser | Linux Desktop | + Add Node) */}
-      <div className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-[12px] font-medium text-[var(--text-primary)]">
-            {activeWorkspace ? activeWorkspace.name : "No Workspace"}
-          </span>
-          {activeThread?.git_branch && (
-            <span className="hidden sm:inline-flex max-w-[180px] truncate items-center rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)]">
-              {activeThread.git_branch}
-            </span>
-          )}
-          {activeWorkspace && (
-            <span
-              className={`hidden md:inline-flex items-center gap-1 font-mono text-[10.5px] ${
-                isRunnerOffline ? "text-[var(--state-err)]" : "text-[var(--text-muted)]"
-              }`}
-              title={`Runner status: ${runnerStatus}`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  isRunnerOffline
-                    ? "bg-[var(--state-err)]"
-                    : runnerStatus === "online"
-                      ? "bg-[var(--state-ok)]"
-                      : "bg-[var(--state-warn)]"
-                }`}
-              />
-              <span>{runnerInfo?.name || runnerStatus}</span>
-            </span>
-          )}
-        </div>
-
-        {/* Honest Target Switcher Pills */}
-        <div className="flex shrink-0 items-center gap-1">
-          <div className="flex items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
+      {/* Main Content Area: Linux Desktop vs Clean Single-Bar Browser Preview */}
+      {target === "linux" ? (
+        <>
+          <div className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setTarget("browser")}
+                className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Browser Preview</span>
+              </button>
+              <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[var(--text-primary)]">
+                <Monitor className="h-3.5 w-3.5 text-[var(--accent-cobalt)]" />
+                <span>Linux Desktop</span>
+              </span>
+            </div>
             <button
               type="button"
-              onClick={() => setTarget("browser")}
-              className={`inline-flex h-6 items-center gap-1.5 rounded px-2.5 text-[11.5px] font-medium transition-colors ${
-                target === "browser"
-                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] ring-1 ring-inset ring-white/[0.08]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
+              onClick={() => setAddNodeOpen(true)}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 text-[11.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] cursor-pointer"
             >
-              <Globe className="h-3 w-3 text-[var(--state-accent-text)]" />
-              <span>Browser</span>
-              {activePort && !isRunnerOffline && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTarget("linux")}
-              className={`inline-flex h-6 items-center gap-1.5 rounded px-2.5 text-[11.5px] font-medium transition-colors ${
-                target === "linux"
-                  ? "bg-[var(--bg-surface)] text-[var(--text-primary)] ring-1 ring-inset ring-white/[0.08]"
-                  : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Monitor className="h-3 w-3 text-[var(--text-secondary)]" />
-              <span>Linux Desktop</span>
-              {linuxDesktopUrl.trim() && (
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
-              )}
+              <Plus className="h-3 w-3" />
+              <span>Add Node</span>
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setAddNodeOpen(true)}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 text-[11.5px] font-medium text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)] hover:text-[var(--text-primary)]"
-          >
-            <Plus className="h-3 w-3 text-[var(--text-secondary)]" />
-            <span>Add Node</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Main Content Area: Linux Desktop vs Browser */}
-      {target === "linux" ? (
-        <LinuxDesktopView />
+          <LinuxDesktopView />
+        </>
       ) : (
         <>
-          {/* Browser Toolbar */}
-          <div className="flex min-h-[42px] shrink-0 flex-wrap items-center gap-2 border-b-[1.5px] border-[var(--border-ink)] bg-[var(--bg-pane)] px-3 py-1.5">
+          {/* Single Aligned Browser Toolbar (44px, matches Chat header) */}
+          <div className="flex h-11 shrink-0 items-center gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
             {/* Signature Studio Window Dots */}
-            <div className="window-dots shrink-0 mr-1" aria-hidden="true">
+            <div className="window-dots hidden sm:flex shrink-0 mr-0.5" aria-hidden="true">
               <span className="window-dot window-dot-coral" />
               <span className="window-dot window-dot-butter" />
               <span className="window-dot window-dot-lilac" />
@@ -1585,7 +1549,7 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={handleBack}
                 disabled={!canGoBack}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:hover:bg-transparent"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:hover:bg-transparent cursor-pointer"
                 title="Back"
                 aria-label="Back"
               >
@@ -1595,7 +1559,7 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={handleForward}
                 disabled={!canGoForward}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:hover:bg-transparent"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] disabled:opacity-35 disabled:hover:bg-transparent cursor-pointer"
                 title="Forward"
                 aria-label="Forward"
               >
@@ -1605,7 +1569,7 @@ export const LivePreviewView: React.FC = () => {
                 type="button"
                 onClick={handleReload}
                 disabled={!activePort}
-                className="flex h-7 w-7 items-center justify-center rounded-md text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
+                className="flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] disabled:opacity-35 cursor-pointer"
                 title="Reload preview"
                 aria-label="Reload preview"
               >
@@ -1613,314 +1577,191 @@ export const LivePreviewView: React.FC = () => {
               </button>
             </div>
 
-            {/* Port Switcher Dropdown + Manual Port Connect */}
-            <div ref={portDropdownRef} className="relative shrink-0">
-              <button
-                type="button"
-                onClick={() => setPortDropdownOpen((v) => !v)}
-                className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]"
-                title={
-                  activePortInfo?.branch
-                    ? `Port :${activePort} (${activePortInfo.branch}${activePortInfo.managed ? " · managed" : ""})`
-                    : "Switch or enter preview port"
-                }
-              >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    activePort && discoveredPorts.includes(activePort)
-                      ? "bg-[var(--state-ok)]"
-                      : activePort
-                        ? "bg-[var(--accent-cobalt)]"
-                        : "bg-[var(--text-muted)]"
-                  }`}
-                />
-                <span>{activePort ? `:${activePort}` : "Port"}</span>
-                {activePortInfo?.branch && (
-                  <span className="hidden md:inline max-w-[96px] truncate rounded bg-[var(--hover-wash)] px-1 py-0.5 text-[10px] text-[var(--text-secondary)]">
-                    {activePortInfo.branch}
-                  </span>
-                )}
-                <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
-              </button>
+            {/* Unified Address + Port Switcher Bar */}
+            <div className="flex h-8 min-w-[160px] flex-1 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-1.5 focus-within:border-[var(--border-focus)]">
+              {/* Inline Port Dropdown */}
+              <div ref={portDropdownRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setToolsMenuOpen(false);
+                    setPortDropdownOpen((v) => !v);
+                  }}
+                  className="inline-flex h-6 items-center gap-1.5 rounded-md bg-[var(--bg-surface)] px-2 font-mono text-[11px] tabular-nums text-[var(--text-primary)] border border-[var(--border-hairline)] hover:border-[var(--border-subtle)] transition-colors cursor-pointer"
+                  title={
+                    activePortInfo?.branch
+                      ? `Port :${activePort} (${activePortInfo.branch})`
+                      : "Switch or start preview port"
+                  }
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      hmrState.tone === "ok"
+                        ? "bg-[var(--state-ok)]"
+                        : hmrState.tone === "warn"
+                          ? "bg-[var(--state-warn)] animate-pulse-dot"
+                          : hmrState.tone === "error"
+                            ? "bg-[var(--state-err)]"
+                            : "bg-[var(--text-muted)]"
+                    }`}
+                  />
+                  <span>{activePort ? `:${activePort}` : "No port"}</span>
+                  <ChevronDown className="h-3 w-3 text-[var(--text-muted)]" />
+                </button>
 
-              {portDropdownOpen && (
-                <div className="absolute left-0 top-full z-40 mt-1.5 w-72 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-pane)] p-2 shadow-[var(--shadow-popover)]">
-                  <div className="mb-1.5 flex items-center justify-between px-1">
-                    <span className="text-[10.5px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
-                      Workspace Ports
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void scanWorkspacePorts(false)}
-                      disabled={isScanningPorts || !activeWorkspace}
-                      className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-40"
-                    >
-                      <RefreshCw className={`h-2.5 w-2.5 ${isScanningPorts ? "animate-spin" : ""}`} />
-                      Scan
-                    </button>
-                  </div>
-
-                  {allAvailablePorts.length > 0 ? (
-                    <div className="max-h-48 space-y-0.5 overflow-y-auto">
-                      {allAvailablePorts.map((port) => {
-                        const isLive = discoveredPorts.includes(port);
-                        const isActive = port === activePort;
-                        const info = previewByPort.get(port);
-                        const isCurrentBranch = Boolean(
-                          activeThread && info?.thread_id === activeThread.id,
-                        );
-                        return (
-                          <button
-                            key={port}
-                            type="button"
-                            onClick={() => selectPrimaryPort(port)}
-                            className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 font-mono text-[11.5px] tabular-nums transition-colors ${
-                              isActive
-                                ? "bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
-                                : "text-[var(--text-primary)] hover:bg-[var(--bg-surface)]"
-                            }`}
-                          >
-                            <span className="flex min-w-0 items-center gap-1.5">
-                              <span
-                                className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                  isLive ? "bg-[var(--state-ok)]" : "bg-[var(--accent-cobalt)]"
-                                }`}
-                              />
-                              <span className="shrink-0">:{port}</span>
-                              {info?.branch && (
-                                <span
-                                  className="truncate text-[10px] text-[var(--text-secondary)]"
-                                  title={info.cwd || info.branch}
-                                >
-                                  · {info.branch}
-                                </span>
-                              )}
-                            </span>
-                            <span className="flex shrink-0 items-center gap-1">
-                              {isCurrentBranch && (
-                                <span className="rounded bg-[var(--state-accent-bg)] px-1 py-0.5 text-[9.5px] text-[var(--state-accent-text)]">
-                                  active
-                                </span>
-                              )}
-                              <span className="text-[10px] text-[var(--text-muted)]">
-                                {info?.managed ? "managed" : isLive ? "listening" : "manual"}
-                              </span>
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <div className="px-2 py-2 text-[11px] text-[var(--text-muted)]">
-                      No auto-discovered ports yet.
-                    </div>
-                  )}
-
-                  {activeWorkspace && !isRunnerOffline && (
-                    <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
+                {portDropdownOpen && (
+                  <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2 shadow-[var(--shadow-popover)]">
+                    <div className="mb-1.5 flex items-center justify-between px-1">
+                      <span className="text-[10.5px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                        Preview Ports
+                      </span>
                       <button
                         type="button"
-                        onClick={() => void handleStartPreview(true)}
-                        disabled={isStartingPreview}
-                        className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 text-[11px] font-medium text-[var(--state-ok-text)] transition-colors hover:bg-[var(--state-ok-bg)] disabled:opacity-45"
+                        onClick={() => void scanWorkspacePorts(false)}
+                        disabled={isScanningPorts || !activeWorkspace}
+                        className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--text-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] disabled:opacity-40 cursor-pointer"
                       >
-                        {isStartingPreview ? (
-                          <Loader2 className="h-3 w-3 animate-spin" />
-                        ) : (
-                          <Play className="h-3 w-3" />
-                        )}
-                        <span className="truncate">
-                          {activeThread?.git_branch
-                            ? `Start Preview (${activeThread.git_branch})`
-                            : "Start Managed Preview"}
-                        </span>
+                        <RefreshCw className={`h-2.5 w-2.5 ${isScanningPorts ? "animate-spin" : ""}`} />
+                        Scan
                       </button>
                     </div>
-                  )}
 
-                  <form
-                    onSubmit={handleManualPortSubmit}
-                    className="mt-2 border-t border-[var(--border-hairline)] pt-2"
-                  >
-                    <label className="block px-0.5 text-[10.5px] text-[var(--text-secondary)]">
-                      Connect manual port
-                    </label>
-                    <div className="mt-1 flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        value={manualPortInput}
-                        onChange={(e) => {
-                          setManualPortInput(e.target.value);
-                          if (manualPortError) setManualPortError(null);
-                        }}
-                        placeholder="5173, 3000..."
-                        className="h-7 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
-                      />
-                      <button
-                        type="submit"
-                        className="h-7 shrink-0 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
-                      >
-                        Connect
-                      </button>
-                    </div>
-                    {manualPortError && (
-                      <p className="mt-1 font-mono text-[10px] text-[var(--state-err)]">{manualPortError}</p>
+                    {allAvailablePorts.length > 0 ? (
+                      <div className="max-h-48 space-y-0.5 overflow-y-auto">
+                        {allAvailablePorts.map((port) => {
+                          const isLive = discoveredPorts.includes(port);
+                          const isActive = port === activePort;
+                          const info = previewByPort.get(port);
+                          const isCurrentBranch = Boolean(
+                            activeThread && info?.thread_id === activeThread.id,
+                          );
+                          return (
+                            <button
+                              key={port}
+                              type="button"
+                              onClick={() => selectPrimaryPort(port)}
+                              className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 font-mono text-[11.5px] tabular-nums transition-colors cursor-pointer ${
+                                isActive
+                                  ? "bg-[var(--state-accent-bg)] text-[var(--text-primary)]"
+                                  : "text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
+                              }`}
+                            >
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                                    isLive ? "bg-[var(--state-ok)]" : "bg-[var(--accent-cobalt)]"
+                                  }`}
+                                />
+                                <span className="shrink-0">:{port}</span>
+                                {info?.branch && (
+                                  <span
+                                    className="truncate text-[10px] text-[var(--text-secondary)]"
+                                    title={info.cwd || info.branch}
+                                  >
+                                    · {info.branch}
+                                  </span>
+                                )}
+                              </span>
+                              <span className="flex shrink-0 items-center gap-1">
+                                {isCurrentBranch && (
+                                  <span className="rounded bg-[var(--state-accent-bg)] px-1 py-0.5 text-[9.5px] text-[var(--state-accent-text)]">
+                                    active
+                                  </span>
+                                )}
+                                <span className="text-[10px] text-[var(--text-muted)]">
+                                  {info?.managed ? "managed" : isLive ? "live" : "manual"}
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <div className="px-2 py-2 text-[11px] text-[var(--text-muted)]">
+                        No listening dev servers detected yet.
+                      </div>
                     )}
-                  </form>
-                </div>
-              )}
-            </div>
 
-            {/* Managed Per-Worktree Start / Stop Preview Button */}
-            {activeWorkspace && !isRunnerOffline && activePortInfo?.managed ? (
-              <button
-                type="button"
-                onClick={() => void handleStopPreview()}
-                disabled={isStoppingPreview}
-                title={`Stop managed preview server on :${activePort}`}
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 text-[11px] font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)] disabled:opacity-45"
-              >
-                {isStoppingPreview ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Square className="h-2.5 w-2.5 fill-current" />
-                )}
-                <span className="hidden xl:inline">Stop</span>
-              </button>
-            ) : activeWorkspace &&
-              !isRunnerOffline &&
-              (!activePort ||
-                (activeThread?.worktree_mode === "worktree" && !activeThreadPreview)) ? (
-              <button
-                type="button"
-                onClick={() => void handleStartPreview(true)}
-                disabled={isStartingPreview}
-                title={
-                  activeThread?.git_branch
-                    ? `Start isolated preview server for branch ${activeThread.git_branch}`
-                    : "Start managed preview server"
-                }
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 text-[11px] font-medium text-[var(--state-ok-text)] transition-colors hover:bg-[var(--state-ok-bg)] disabled:opacity-45"
-              >
-                {isStartingPreview ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <Play className="h-3 w-3" />
-                )}
-                <span className="hidden lg:inline">
-                  {activeThread?.worktree_mode === "worktree" ? "Start Branch Preview" : "Start Preview"}
-                </span>
-              </button>
-            ) : null}
+                    {activeWorkspace && !isRunnerOffline && (
+                      <div className="mt-2 border-t border-[var(--border-hairline)] pt-2">
+                        <button
+                          type="button"
+                          onClick={() => void handleStartPreview(true)}
+                          disabled={isStartingPreview}
+                          className="flex h-7 w-full items-center justify-center gap-1.5 rounded-lg border border-[var(--state-ok-border)] bg-[var(--state-ok-bg)] px-2 text-[11px] font-medium text-[var(--state-ok-text)] transition-colors disabled:opacity-45 cursor-pointer"
+                        >
+                          {isStartingPreview ? (
+                            <Loader2 className="h-3 w-3 animate-spin" />
+                          ) : (
+                            <Play className="h-3 w-3" />
+                          )}
+                          <span className="truncate">
+                            {activeThread?.git_branch
+                              ? `Start Dev Server (${activeThread.git_branch})`
+                              : "Start Dev Server"}
+                          </span>
+                        </button>
+                      </div>
+                    )}
 
-            {/* Editable Sub-Path URL Bar + HMR Proxy Ready pill */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                navigateToPath(pathInput);
-              }}
-              className="flex h-7 min-w-[170px] flex-1 items-center gap-1.5 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-2 focus-within:border-[var(--state-accent-border)]"
-            >
-              <Lock className="h-3 w-3 shrink-0 text-[var(--state-ok)]" />
-              <span className="shrink-0 font-mono text-[11.5px] tabular-nums text-[var(--text-muted)]">
-                {activePort ? `:${activePort}` : ":—"}
-              </span>
-              <input
-                type="text"
-                value={pathInput}
-                onChange={(e) => setPathInput(e.target.value)}
-                disabled={!activePort}
-                aria-label="Preview sub-path"
-                placeholder="/"
-                className="min-w-0 flex-1 bg-transparent font-mono text-[11.5px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-faint)] disabled:opacity-50"
-              />
-              <span
-                className={`hidden sm:inline-flex shrink-0 items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] ${
-                  hmrState.tone === "ok"
-                    ? "bg-[var(--state-ok-bg)] text-[var(--state-ok)]"
-                    : hmrState.tone === "warn"
-                      ? "bg-[var(--state-warn-bg)] text-[var(--state-warn)]"
-                      : hmrState.tone === "error"
-                        ? "bg-[var(--state-err-bg)] text-[var(--state-err)]"
-                        : "bg-[var(--hover-wash)] text-[var(--text-muted)]"
-                }`}
+                    <form
+                      onSubmit={handleManualPortSubmit}
+                      className="mt-2 border-t border-[var(--border-hairline)] pt-2"
+                    >
+                      <label className="block px-0.5 text-[10.5px] text-[var(--text-secondary)]">
+                        Connect manual port
+                      </label>
+                      <div className="mt-1 flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          value={manualPortInput}
+                          onChange={(e) => {
+                            setManualPortInput(e.target.value);
+                            if (manualPortError) setManualPortError(null);
+                          }}
+                          placeholder="5173, 3000..."
+                          className="h-7 min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-inset)] px-2 font-mono text-[11.5px] tabular-nums text-[var(--text-primary)] outline-none focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-faint)]"
+                        />
+                        <button
+                          type="submit"
+                          className="h-7 shrink-0 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)] cursor-pointer"
+                        >
+                          Go
+                        </button>
+                      </div>
+                      {manualPortError && (
+                        <p className="mt-1 font-mono text-[10px] text-[var(--state-err)]">
+                          {manualPortError}
+                        </p>
+                      )}
+                    </form>
+                  </div>
+                )}
+              </div>
+
+              {/* Editable Path Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  navigateToPath(pathInput);
+                }}
+                className="flex min-w-0 flex-1 items-center gap-1.5 pl-1"
               >
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    hmrState.tone === "ok"
-                      ? "bg-[var(--state-ok)]"
-                      : hmrState.tone === "warn"
-                        ? "bg-[var(--state-warn)] animate-pulse-dot"
-                        : hmrState.tone === "error"
-                          ? "bg-[var(--state-err)]"
-                          : "bg-[var(--text-muted)]"
-                  }`}
+                <Lock className="hidden md:block h-3 w-3 shrink-0 text-[var(--text-faint)]" />
+                <input
+                  type="text"
+                  value={pathInput}
+                  onChange={(e) => setPathInput(e.target.value)}
+                  disabled={!activePort}
+                  aria-label="Preview sub-path"
+                  placeholder="/"
+                  className="min-w-0 flex-1 bg-transparent font-mono text-[11.5px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-faint)] disabled:opacity-50"
                 />
-                <span>{hmrState.label}</span>
-              </span>
-            </form>
-
-            {/* Viewport Width Switcher */}
-            <div className="flex shrink-0 items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
-              <button
-                type="button"
-                onClick={() => setViewport("desktop")}
-                className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
-                  viewport === "desktop"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-                title="Desktop (100%)"
-                aria-label="Desktop viewport"
-              >
-                <Monitor className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewport("tablet")}
-                className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
-                  viewport === "tablet"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-                title="Tablet (768px)"
-                aria-label="Tablet viewport"
-              >
-                <Tablet className="h-3.5 w-3.5" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewport("mobile")}
-                className={`flex h-6 w-6 items-center justify-center rounded transition-colors ${
-                  viewport === "mobile"
-                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)]"
-                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                }`}
-                title="Mobile (390px)"
-                aria-label="Mobile viewport"
-              >
-                <Smartphone className="h-3.5 w-3.5" />
-              </button>
+              </form>
             </div>
 
-            {/* Side-by-Side Worktree Compare Toggle */}
-            <button
-              type="button"
-              onClick={handleToggleCompare}
-              disabled={!activePort}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-[11.5px] font-medium transition-colors disabled:opacity-40 ${
-                compareMode
-                  ? "border-[var(--state-accent-border)] bg-[var(--state-accent-bg)] text-[var(--state-accent-text)]"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)]"
-              }`}
-              title="Side-by-side worktree port comparison"
-            >
-              <Columns2 className="h-3.5 w-3.5" />
-              <span className="hidden lg:inline">Compare</span>
-            </button>
-
-            {/* Click-to-Prompt Toggle */}
+            {/* Hero Point-to-Prompt CTA */}
             <button
               type="button"
               onClick={() => {
@@ -1932,43 +1773,218 @@ export const LivePreviewView: React.FC = () => {
                 }
               }}
               disabled={!activePort || primarySession.status !== "ready"}
-              className={`inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-[11.5px] font-medium transition-colors disabled:opacity-40 ${
+              className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-[12px] font-semibold transition-all disabled:opacity-40 cursor-pointer ${
                 clickToPrompt
-                  ? "border-[#60A5FA]/50 bg-[var(--accent-cobalt)] text-white"
-                  : "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface-hover)]"
+                  ? "border-[var(--accent-cobalt)] bg-[var(--accent-cobalt)] text-white shadow-[var(--shadow-cta)]"
+                  : "border-[var(--accent-cobalt)]/45 bg-[var(--state-accent-bg)] text-[var(--state-accent-text)] hover:bg-[var(--accent-cobalt)] hover:text-white"
               }`}
-              title="Inspect and click any element to prompt the active agent (Esc to exit)"
+              title="Click any element on the page to edit it with AI (Esc to exit)"
             >
               <Crosshair className="h-3.5 w-3.5" />
-              <span>Click-to-Prompt</span>
+              <span>{clickToPrompt ? "Pointing..." : "Point to Prompt"}</span>
             </button>
 
-            {/* Share Preview URL + Open in New Tab */}
-            <div className="flex shrink-0 items-center gap-0.5">
+            {/* Compact Viewport Switcher */}
+            <div className="hidden sm:flex shrink-0 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] p-0.5">
               <button
                 type="button"
-                onClick={() => void handleSharePreviewUrl()}
-                disabled={!activePort || isRunnerOffline}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
-                title="Copy 15-minute signed preview URL"
-                aria-label="Share preview URL"
+                onClick={() => setViewport("desktop")}
+                className={`flex h-6 w-6 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                  viewport === "desktop"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+                title="Desktop (100%)"
+                aria-label="Desktop viewport"
               >
-                {copiedShareLink ? (
-                  <Check className="h-3.5 w-3.5 text-[var(--state-ok)]" />
-                ) : (
-                  <Link2 className="h-3.5 w-3.5" />
+                <Monitor className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport("tablet")}
+                className={`flex h-6 w-6 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                  viewport === "tablet"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+                title="Tablet (768px)"
+                aria-label="Tablet viewport"
+              >
+                <Tablet className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewport("mobile")}
+                className={`flex h-6 w-6 items-center justify-center rounded-md transition-colors cursor-pointer ${
+                  viewport === "mobile"
+                    ? "bg-[var(--bg-surface)] text-[var(--text-primary)] shadow-xs"
+                    : "text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                }`}
+                title="Mobile (390px)"
+                aria-label="Mobile viewport"
+              >
+                <Smartphone className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            {/* Overflow Tools Menu (Compare, Console, Share, Open Tab, Start/Stop, Desktop VMs) */}
+            <div ref={toolsMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setPortDropdownOpen(false);
+                  setToolsMenuOpen((v) => !v);
+                }}
+                aria-label="More preview tools"
+                aria-expanded={toolsMenuOpen}
+                className={`relative flex h-8 w-8 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                  toolsMenuOpen || compareMode || consoleOpen
+                    ? "border-[var(--border-subtle)] bg-[var(--bg-surface)] text-[var(--text-primary)]"
+                    : "border-transparent text-[var(--text-secondary)] hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+                }`}
+                title="More preview options"
+              >
+                <MoreHorizontal className="h-4 w-4" />
+                {errorCount > 0 && (
+                  <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--state-err)]" />
                 )}
               </button>
-              <button
-                type="button"
-                onClick={() => void handleOpenInNewTab()}
-                disabled={!activePort || isRunnerOffline}
-                className="flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-[var(--text-secondary)] transition-colors hover:border-[var(--border-subtle)] hover:bg-[var(--bg-surface)] hover:text-[var(--text-primary)] disabled:opacity-35"
-                title="Open preview in new browser tab"
-                aria-label="Open in new tab"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-              </button>
+
+              {toolsMenuOpen && (
+                <div className="absolute right-0 top-full z-50 mt-1.5 w-60 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1.5 text-[12px] shadow-[var(--shadow-popover)]">
+                  {activeWorkspace && !isRunnerOffline && activePortInfo?.managed ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        void handleStopPreview();
+                      }}
+                      disabled={isStoppingPreview}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--state-err-text)] hover:bg-[var(--state-err-bg)] disabled:opacity-45 cursor-pointer"
+                    >
+                      <Square className="h-3.5 w-3.5 fill-current" />
+                      <span>Stop Dev Server (:{activePort})</span>
+                    </button>
+                  ) : activeWorkspace && !isRunnerOffline ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        void handleStartPreview(true);
+                      }}
+                      disabled={isStartingPreview}
+                      className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] disabled:opacity-45 cursor-pointer"
+                    >
+                      <Play className="h-3.5 w-3.5 text-[var(--state-ok)]" />
+                      <span>Start Managed Dev Server</span>
+                    </button>
+                  ) : null}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setConsoleOpen((v) => !v);
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Terminal className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                      <span>Console &amp; Logs</span>
+                    </span>
+                    <span
+                      className={`font-mono text-[10px] px-1.5 py-0.5 rounded ${
+                        errorCount > 0
+                          ? "bg-[var(--state-err-bg)] text-[var(--state-err-text)]"
+                          : "text-[var(--text-muted)]"
+                      }`}
+                    >
+                      {errorCount > 0 ? `${errorCount} err` : consoleOpen ? "Open" : "Off"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      handleToggleCompare();
+                    }}
+                    disabled={!activePort}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] disabled:opacity-40 cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Columns2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                      <span>Side-by-Side Compare</span>
+                    </span>
+                    {compareMode && (
+                      <span className="font-mono text-[10px] text-[var(--accent-cobalt)]">ON</span>
+                    )}
+                  </button>
+
+                  <div className="my-1 h-px bg-[var(--border-hairline)]" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      void handleOpenInNewTab();
+                    }}
+                    disabled={!activePort || isRunnerOffline}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] disabled:opacity-40 cursor-pointer"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                    <span>Open in New Tab</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      void handleSharePreviewUrl();
+                    }}
+                    disabled={!activePort || isRunnerOffline}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] disabled:opacity-40 cursor-pointer"
+                  >
+                    {copiedShareLink ? (
+                      <Check className="h-3.5 w-3.5 text-[var(--state-ok)]" />
+                    ) : (
+                      <Link2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                    )}
+                    <span>{copiedShareLink ? "Link Copied" : "Copy Shareable Link"}</span>
+                  </button>
+
+                  <div className="my-1 h-px bg-[var(--border-hairline)]" />
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setTarget("linux");
+                    }}
+                    className="flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Monitor className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                      <span>Desktop VM Stream</span>
+                    </span>
+                    {linuxDesktopUrl.trim() && (
+                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--state-ok)]" />
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setAddNodeOpen(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                  >
+                    <Plus className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                    <span>Add Execution Node</span>
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
@@ -2747,6 +2763,11 @@ export const LivePreviewView: React.FC = () => {
                 </div>
 
                 <div className="flex items-center gap-1.5">
+                  {lastNavMeta && (
+                    <span className="hidden sm:inline font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                      {lastNavMeta.status} · {lastNavMeta.durationMs}ms
+                    </span>
+                  )}
                   {sameOriginAccessible === false && (
                     <span className="hidden sm:inline font-mono text-[10px] text-[var(--text-muted)]">
                       Cross-origin: proxy events only
@@ -2817,111 +2838,51 @@ export const LivePreviewView: React.FC = () => {
             </div>
           )}
 
-          {/* Bottom Compact Status Strip */}
-          <button
-            type="button"
-            onClick={() => setConsoleOpen((v) => !v)}
-            className="flex h-7 w-full shrink-0 items-center justify-between gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 text-left font-mono text-[11px] tabular-nums text-[var(--text-secondary)] transition-colors hover:bg-[var(--bg-elevated)]"
-            title="Toggle console and preview events"
-          >
-            <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
-              <span className="flex shrink-0 items-center gap-1.5">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    errorCount > 0
-                      ? "bg-[var(--state-err)]"
-                      : warnCount > 0
-                        ? "bg-[var(--state-warn)]"
-                        : "bg-[var(--state-ok)]"
-                  }`}
-                />
-                <span className={errorCount > 0 ? "text-[var(--state-err-text)]" : "text-[var(--text-primary)]"}>
-                  Console ({errorCount} {errorCount === 1 ? "error" : "errors"}
-                  {warnCount > 0 ? ` · ${warnCount} warn` : ""})
-                </span>
+          {/* Bottom Quick-Ask Bar (shown only when left Chat column is collapsed so there are never duplicate prompt boxes) */}
+          {chatCollapsed && (
+            <form
+              onSubmit={(e) => void handleQuickAskSubmit(e)}
+              className="flex shrink-0 items-center gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-2"
+            >
+              <input
+                type="text"
+                value={quickPrompt}
+                onChange={(e) => setQuickPrompt(e.target.value)}
+                disabled={!activeThread || isSendingQuick}
+                placeholder={
+                  activeThread
+                    ? `Ask ${activeThread.title} or click any element in Preview...`
+                    : "Create a chat to iterate on this app..."
+                }
+                className="h-8 min-w-0 flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-muted)] disabled:opacity-50"
+              />
+
+              <span className="hidden lg:inline-flex h-8 shrink-0 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
+                {activeTierDisplay}
               </span>
 
-              <span className="text-[var(--text-faint)]">&middot;</span>
-
-              <span className="shrink-0 text-[var(--text-secondary)]">
-                {iframeLoading
-                  ? "Loading..."
-                  : lastNavMeta
-                    ? `${lastNavMeta.status} · ${lastNavMeta.durationMs}ms`
-                    : "Idle"}
-              </span>
-
-              <span className="hidden md:inline text-[var(--text-faint)]">&middot;</span>
-
-              <span
-                className={`hidden md:inline truncate ${
-                  hmrState.tone === "ok"
-                    ? "text-[var(--state-ok)]"
-                    : hmrState.tone === "warn"
-                      ? "text-[var(--state-warn)]"
-                      : hmrState.tone === "error"
-                        ? "text-[var(--state-err)]"
-                        : "text-[var(--text-muted)]"
-                }`}
-              >
-                {hmrState.label}
-              </span>
-            </div>
-
-            <div className="flex shrink-0 items-center gap-2 text-[var(--text-muted)]">
-              {activePort && <span className="text-[var(--text-secondary)]">:{activePort}</span>}
-              {warnCount > 0 && <AlertTriangle className="h-3 w-3 text-[var(--state-warn)]" />}
-              {consoleOpen ? (
-                <ChevronDown className="h-3.5 w-3.5" />
+              {activeThread ? (
+                <button
+                  type="submit"
+                  disabled={isSendingQuick || !quickPrompt.trim()}
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--accent-cobalt)] text-white transition-colors hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-40 cursor-pointer"
+                  title="Send prompt to active agent"
+                  aria-label="Send prompt"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                </button>
               ) : (
-                <ChevronUp className="h-3.5 w-3.5" />
+                <button
+                  type="button"
+                  onClick={() => openRunnerModal("thread")}
+                  className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[var(--accent-cobalt)] px-2.5 text-[11.5px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  New Chat
+                </button>
               )}
-            </div>
-          </button>
-
-          {/* Bottom Quick-Ask Bar */}
-          <form
-            onSubmit={(e) => void handleQuickAskSubmit(e)}
-            className="flex shrink-0 items-center gap-2 border-t border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3 py-2"
-          >
-            <input
-              type="text"
-              value={quickPrompt}
-              onChange={(e) => setQuickPrompt(e.target.value)}
-              disabled={!activeThread || isSendingQuick}
-              placeholder={
-                activeThread
-                  ? `Ask ${activeThread.title} or click any element in Browser Preview...`
-                  : "Select or create a thread to iterate on Browser Preview..."
-              }
-              className="h-8 min-w-0 flex-1 rounded-md border border-[var(--border-hairline)] bg-[var(--bg-inset)] px-3 text-[12px] text-[var(--text-primary)] outline-none transition-colors focus:border-[var(--state-accent-border)] placeholder:text-[var(--text-muted)] disabled:opacity-50"
-            />
-
-            <span className="hidden lg:inline-flex h-8 shrink-0 items-center rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-2.5 font-mono text-[11px] text-[var(--text-secondary)]">
-              {activeTierDisplay}
-            </span>
-
-            {activeThread ? (
-              <button
-                type="submit"
-                disabled={isSendingQuick || !quickPrompt.trim()}
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-[var(--accent-cobalt)] text-white transition-colors hover:bg-[var(--accent-cobalt-hover)] disabled:opacity-40"
-                title="Send prompt to active agent"
-                aria-label="Send prompt"
-              >
-                <Send className="h-3.5 w-3.5" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => openRunnerModal("thread")}
-                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-[var(--accent-cobalt)] px-2.5 text-[11.5px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)]"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                New Thread
-              </button>
-            )}
-          </form>
+            </form>
+          )}
         </>
       )}
 

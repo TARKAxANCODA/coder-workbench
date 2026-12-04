@@ -2,12 +2,15 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   AlertTriangle,
   Bot,
-  GitBranch,
+  Check,
+  ChevronDown,
+  FolderGit2,
+  GitCompare,
   Loader2,
   OctagonX,
-  PanelRightClose,
   Plus,
   WifiOff,
+  Workflow,
   X,
 } from "lucide-react";
 import { getBrandName } from "../../config/brand";
@@ -76,13 +79,24 @@ function getThreadStateLabel(state: ThreadState): string {
 
 type StreamStatus = "connecting" | "live" | "reconnecting" | "disconnected";
 
-export const AgentChatPanel: React.FC = () => {
+export interface AgentChatPanelProps {
+  diffCount?: number;
+  onLaunchSwarm?: () => void;
+}
+
+export const AgentChatPanel: React.FC<AgentChatPanelProps> = ({ diffCount = 0, onLaunchSwarm }) => {
   const {
     api,
     me,
+    activeView,
+    setActiveView,
+    activeWorkspace: storeActiveWorkspace,
+    setActiveWorkspaceId,
     activeThread,
+    setActiveThreadId,
     workspaces,
-    toggleChat,
+    runners,
+    threads,
     openRunnerModal,
     pendingApprovalsByThreadId,
     setThreadPendingApprovals,
@@ -93,6 +107,27 @@ export const AgentChatPanel: React.FC = () => {
   } = useWorkbench();
 
   const activeThreadId = activeThread?.id ?? null;
+
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const switcherRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!switcherOpen) return;
+    const onOutside = (e: MouseEvent) => {
+      if (switcherRef.current && !switcherRef.current.contains(e.target as Node)) {
+        setSwitcherOpen(false);
+      }
+    };
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSwitcherOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("keydown", onEsc);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("keydown", onEsc);
+    };
+  }, [switcherOpen]);
 
   const [events, setEvents] = useState<LiveEvent[]>([]);
   const [streamingAssistant, setStreamingAssistant] = useState<
@@ -291,11 +326,161 @@ export const AgentChatPanel: React.FC = () => {
 
   const activeWorkspace = useMemo(
     () =>
-      activeThread
+      (activeThread
         ? workspaces.find((w) => w.id === activeThread.workspace_id) ?? null
-        : null,
-    [workspaces, activeThread],
+        : null) ?? storeActiveWorkspace,
+    [workspaces, activeThread, storeActiveWorkspace],
   );
+
+  const workspaceThreads = useMemo(() => {
+    if (!activeWorkspace) return threads;
+    return threads.filter((t) => t.workspace_id === activeWorkspace.id);
+  }, [threads, activeWorkspace]);
+
+  const runnerOnlineById = useMemo(() => {
+    const map = new Map<string, boolean>();
+    for (const r of runners) {
+      map.set(r.id, r.status === "online");
+    }
+    return map;
+  }, [runners]);
+
+  const renderProjectThreadMenu = () => {
+    if (!switcherOpen) return null;
+    return (
+      <div className="absolute left-0 top-full z-50 mt-1.5 w-[292px] overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-[var(--shadow-popover)]">
+        {/* Workspaces section */}
+        <div className="border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] p-2">
+          <div className="mb-1 flex items-center justify-between px-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Project
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setSwitcherOpen(false);
+                openRunnerModal("workspace");
+              }}
+              className="text-[10.5px] font-medium text-[var(--accent-cobalt)] hover:underline cursor-pointer"
+            >
+              + Add
+            </button>
+          </div>
+          {workspaces.length === 0 ? (
+            <div className="px-2 py-1.5 text-[11px] text-[var(--text-muted)]">No workspaces yet</div>
+          ) : (
+            <div className="space-y-0.5 max-h-32 overflow-y-auto">
+              {workspaces.map((ws) => {
+                const isSelected = activeWorkspace?.id === ws.id;
+                const online = runnerOnlineById.get(ws.runner_id) ?? ws.runner_status === "online";
+                return (
+                  <button
+                    key={ws.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveWorkspaceId(ws.id);
+                      const firstThread = threads.find((t) => t.workspace_id === ws.id);
+                      setActiveThreadId(firstThread?.id ?? null);
+                      setSwitcherOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[var(--bg-surface-active)] font-semibold text-[var(--text-primary)]"
+                        : "text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
+                          online ? "bg-[var(--state-ok)]" : "bg-[var(--text-faint)]"
+                        }`}
+                      />
+                      <FolderGit2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                      <span className="truncate">{ws.name}</span>
+                    </span>
+                    {isSelected && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent-cobalt)]" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* Threads section */}
+        <div className="p-2">
+          <div className="mb-1 px-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Conversations
+          </div>
+          {workspaceThreads.length === 0 ? (
+            <div className="px-2 py-2 text-[11px] text-[var(--text-muted)]">
+              No conversations in this project yet.
+            </div>
+          ) : (
+            <div className="max-h-48 space-y-0.5 overflow-y-auto">
+              {workspaceThreads.map((t) => {
+                const isSelected = t.id === activeThreadId;
+                return (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveThreadId(t.id);
+                      setSwitcherOpen(false);
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-[12px] transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-[var(--bg-surface-active)] font-medium text-[var(--text-primary)]"
+                        : "text-[var(--text-primary)] hover:bg-[var(--hover-wash)]"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`h-2 w-2 shrink-0 rounded-full ${getThreadStateDotClass(t.state)}`}
+                      />
+                      <span className="truncate">{t.title}</span>
+                    </span>
+                    {t.git_branch && (
+                      <span className="max-w-[90px] shrink-0 truncate font-mono text-[10px] text-[var(--text-muted)]">
+                        {t.git_branch}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--border-hairline)] pt-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSwitcherOpen(false);
+                openRunnerModal("thread");
+              }}
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-[var(--accent-cobalt)] px-2.5 py-1.5 text-[11.5px] font-medium text-white hover:bg-[var(--accent-cobalt-hover)] transition-colors cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Chat</span>
+            </button>
+            {onLaunchSwarm && (
+              <button
+                type="button"
+                onClick={() => {
+                  setSwitcherOpen(false);
+                  onLaunchSwarm();
+                }}
+                className="flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2.5 py-1.5 text-[11.5px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-surface-hover)] transition-colors cursor-pointer"
+                title="Launch multi-agent swarm"
+              >
+                <Workflow className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
+                <span>Swarm</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
 
   const handleOptimisticSend = useCallback((msg: OptimisticUserMessage) => {
     setOptimisticMessages((prev) => [...prev.slice(-15), msg]);
@@ -354,38 +539,49 @@ export const AgentChatPanel: React.FC = () => {
   // Empty state when no thread is selected
   if (!activeThread) {
     return (
-      <section className="flex h-full w-full flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-        <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
-            <span className="truncate text-xs font-semibold text-[var(--text-primary)]">Agent</span>
+      <section className="flex h-full w-full flex-col bg-[var(--bg-canvas)]">
+        <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
+          <div ref={switcherRef} className="relative min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => setSwitcherOpen((v) => !v)}
+              className="flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left text-xs font-semibold text-[var(--text-primary)] hover:bg-[var(--hover-wash)] transition-colors cursor-pointer"
+            >
+              <Bot className="h-3.5 w-3.5 shrink-0 text-[var(--accent-cobalt)]" />
+              <span className="truncate">{activeWorkspace?.name || "Select Project"}</span>
+              <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            </button>
+            {renderProjectThreadMenu()}
           </div>
           <button
             type="button"
-            onClick={toggleChat}
-            title="Collapse agent panel"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+            onClick={() => openRunnerModal("thread")}
+            title="Start a new chat"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <PanelRightClose className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
           </button>
         </header>
 
         <div className="flex flex-1 flex-col items-center justify-center p-6 text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
-            <Bot className="h-5 w-5 text-[var(--text-muted)]" />
+          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-pane)]">
+            <Bot className="h-5 w-5 text-[var(--accent-cobalt)]" />
           </div>
-          <h2 className="text-sm font-semibold text-[var(--text-primary)]">No thread selected</h2>
+          <h2 className="text-sm font-semibold text-[var(--text-primary)]">Start building</h2>
           <p className="mt-1 max-w-[260px] text-xs leading-relaxed text-[var(--text-muted)]">
-            Select a thread from the sidebar or launch a new isolated agent thread in{" "}
-            {getBrandName(me?.tenant.name)}.
+            Create a chat in{" "}
+            <span className="font-medium text-[var(--text-primary)]">
+              {activeWorkspace?.name || getBrandName(me?.tenant.name)}
+            </span>{" "}
+            to prompt edits or click elements in Live Preview.
           </p>
           <button
             type="button"
             onClick={() => openRunnerModal("thread")}
-            className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[var(--accent-cobalt)] px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-cobalt-hover)]"
+            className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-cobalt)] px-3.5 py-2 text-xs font-medium text-white shadow-[var(--shadow-cta)] transition-colors hover:bg-[var(--accent-cobalt-hover)] cursor-pointer"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>New Agent Thread</span>
+            <span>New Chat</span>
           </button>
         </div>
       </section>
@@ -397,68 +593,75 @@ export const AgentChatPanel: React.FC = () => {
     Boolean(activeRunId);
   const showDowngradeBanner = lastDowngradeNotice?.threadId === activeThread.id;
   const runnerOffline = activeWorkspace?.runner_status === "offline";
-  const tierModelChip = activeThread.selected_model || activeThread.selected_tier_slug;
-
-  const streamDotClass =
-    streamStatus === "live"
-      ? "bg-[var(--state-ok)]"
-      : streamStatus === "connecting" || streamStatus === "reconnecting"
-        ? "bg-[var(--state-warn)] animate-pulse-dot"
-        : "bg-[var(--text-muted)]";
 
   const streamTooltip =
-    streamStatus === "live"
-      ? "Thread SSE stream live"
-      : streamStatus === "connecting"
-        ? "Connecting thread stream..."
-        : streamStatus === "reconnecting"
-          ? `Reconnecting stream${streamError ? `: ${streamError}` : "..."}`
-          : "Stream disconnected";
+    streamStatus === "connecting"
+      ? "Connecting stream..."
+      : streamStatus === "reconnecting"
+        ? `Reconnecting stream${streamError ? `: ${streamError}` : "..."}`
+        : "Stream disconnected";
 
   return (
-    <section className="flex h-full min-h-0 w-full flex-col border-l border-[var(--border-hairline)] bg-[var(--bg-canvas)]">
-      {/* Header */}
-      <header className="flex h-10 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2">
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full ${getThreadStateDotClass(activeThread.state)}`}
-            title={getThreadStateLabel(activeThread.state)}
-          />
-          <h2
-            className="min-w-0 truncate text-xs font-semibold text-[var(--text-primary)]"
-            title={activeThread.title}
+    <section className="flex h-full min-h-0 w-full flex-col bg-[var(--bg-canvas)]">
+      {/* Clean Aligned Header (44px) with Inline Project/Thread Switcher + Diffs Bridge */}
+      <header className="flex h-11 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[var(--bg-pane)] px-2.5">
+        <div ref={switcherRef} className="relative min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setSwitcherOpen((v) => !v)}
+            className="flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors hover:bg-[var(--hover-wash)] cursor-pointer"
+            title={`${activeWorkspace?.name ? `${activeWorkspace.name} · ` : ""}${activeThread.title}`}
           >
-            {activeThread.title}
-          </h2>
-
-          {activeThread.git_branch && (
             <span
-              className="hidden max-w-[115px] shrink items-center gap-1 overflow-hidden rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] sm:inline-flex"
-              title={`Branch: ${activeThread.git_branch}`}
-            >
-              <GitBranch className="h-2.5 w-2.5 shrink-0 text-[var(--text-muted)]" />
-              <span className="truncate">{activeThread.git_branch}</span>
-            </span>
-          )}
-
-          {tierModelChip && (
-            <span
-              className="hidden max-w-[120px] shrink truncate rounded border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--text-secondary)] md:inline-block"
-              title={`Tier: ${activeThread.selected_tier_slug}${activeThread.selected_model ? ` · Model: ${activeThread.selected_model}` : ""}`}
-            >
-              {tierModelChip}
-            </span>
-          )}
+              className={`h-2 w-2 shrink-0 rounded-full ${getThreadStateDotClass(activeThread.state)}`}
+              title={getThreadStateLabel(activeThread.state)}
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <span className="truncate text-[12.5px] font-semibold text-[var(--text-primary)] leading-tight">
+                  {activeThread.title}
+                </span>
+                {activeWorkspace && (
+                  <span className="hidden sm:inline shrink-0 text-[11px] font-normal text-[var(--text-muted)] truncate max-w-[100px]">
+                    · {activeWorkspace.name}
+                  </span>
+                )}
+              </div>
+            </div>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+          </button>
+          {renderProjectThreadMenu()}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {/* Stream status indicator dot */}
-          <span
-            className="inline-flex h-5 w-5 items-center justify-center rounded"
-            title={streamTooltip}
-          >
-            <span className={`h-1.5 w-1.5 rounded-full ${streamDotClass}`} />
-          </span>
+        <div className="flex shrink-0 items-center gap-1">
+          {/* Show stream dot only when connecting / reconnecting / disconnected */}
+          {streamStatus !== "live" && (
+            <span
+              className="inline-flex h-6 w-5 items-center justify-center"
+              title={streamTooltip}
+            >
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  streamStatus === "connecting" || streamStatus === "reconnecting"
+                    ? "bg-[var(--state-warn)] animate-pulse-dot"
+                    : "bg-[var(--text-muted)]"
+                }`}
+              />
+            </span>
+          )}
+
+          {/* Subtle Bridge Pill to Diffs View whenever files have changed */}
+          {diffCount > 0 && activeView !== "diffs" && (
+            <button
+              type="button"
+              onClick={() => setActiveView("diffs")}
+              title={`Review ${diffCount} modified file${diffCount === 1 ? "" : "s"} (⌘3)`}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-2 font-mono text-[11px] font-semibold tabular-nums text-[var(--text-primary)] transition-colors hover:border-[var(--accent-cobalt)] hover:text-[var(--accent-cobalt)] cursor-pointer"
+            >
+              <GitCompare className="h-3 w-3 text-[var(--accent-cobalt)]" />
+              <span>{diffCount}</span>
+            </button>
+          )}
 
           {/* Abort button when working or waiting_approval */}
           {(activeThread.state === "working" || activeThread.state === "waiting_approval") && (
@@ -466,26 +669,27 @@ export const AgentChatPanel: React.FC = () => {
               type="button"
               disabled={!canAbort || isAborting}
               onClick={() => void handleAbort()}
-              title={canAbort ? "Abort active agent run" : "Waiting for run identifier..."}
-              className="inline-flex h-6 items-center gap-1 rounded border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 text-[11px] font-medium text-[var(--state-err-text)] transition-colors hover:bg-[var(--state-err-bg)] hover:text-[var(--state-err-text)] disabled:cursor-not-allowed disabled:opacity-45"
+              title={canAbort ? "Stop active agent run" : "Waiting for run identifier..."}
+              className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--state-err-border)] bg-[var(--state-err-bg)] px-2 text-[11px] font-medium text-[var(--state-err-text)] transition-colors disabled:cursor-not-allowed disabled:opacity-45 cursor-pointer"
             >
               {isAborting ? (
                 <Loader2 className="h-3 w-3 animate-spin" />
               ) : (
                 <OctagonX className="h-3 w-3" />
               )}
-              <span>Abort</span>
+              <span>Stop</span>
             </button>
           )}
 
-          {/* Collapse button */}
+          {/* Quick New Chat button */}
           <button
             type="button"
-            onClick={toggleChat}
-            title="Collapse agent panel"
-            className="inline-flex h-6 w-6 items-center justify-center rounded text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)]"
+            onClick={() => openRunnerModal("thread")}
+            title="New Chat"
+            aria-label="New Chat"
+            className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-secondary)] transition-colors hover:bg-[var(--hover-wash)] hover:text-[var(--text-primary)] cursor-pointer"
           >
-            <PanelRightClose className="h-3.5 w-3.5" />
+            <Plus className="h-4 w-4" />
           </button>
         </div>
       </header>

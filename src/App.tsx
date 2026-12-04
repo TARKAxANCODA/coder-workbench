@@ -90,13 +90,13 @@ export const App: React.FC = () => {
       mainStage = <AdminConsoleView />;
       break;
     default:
-      mainStage = <SwarmSuiteView />;
+      mainStage = <LivePreviewView />;
   }
 
   return (
     <>
       <WorkbenchShell
-        chatPane={<AgentChatPanel />}
+        chatPane={<AgentChatPanel diffCount={diffCount} onLaunchSwarm={handleLaunchSwarm} />}
         mainStage={mainStage}
         terminalDrawer={<TerminalDrawer />}
         diffCount={diffCount}
